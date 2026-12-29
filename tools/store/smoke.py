@@ -24,7 +24,7 @@ def main(apk):
     tap(text["page_watch"])
     tap(text["send_all"])
     if find(text["state_no_watch"]) is None:
-        raise SystemExit("The app did not answer after sending.\n" + shell("cat /sdcard/ui.xml"))
+        raise SystemExit("The app did not answer after sending.\n" + shell(f"logcat -d --pid=$(pidof {APP}) | tail -60"))
     crashes = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
     running = subprocess.run(["adb", "shell", "pidof", APP], capture_output=True).stdout.strip()
     if APP in crashes or not running:

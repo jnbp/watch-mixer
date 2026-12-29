@@ -1,6 +1,8 @@
 package io.github.jnbp.watchmixer.link
 
 import android.content.Context
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Node
@@ -31,7 +33,14 @@ class WatchLink(context: Context) {
      * The connected watch, one with the watch app first. It can take minutes until a watch announces
      * a newly installed app, so without an announcement any connected watch is taken.
      */
-    suspend fun watch(): Watch? {
+    suspend fun watch(): Watch? = try {
+        find()
+    } catch (e: ApiException) {
+        // A phone that was never paired with a watch does not offer the connection at all.
+        if (e.statusCode == CommonStatusCodes.API_NOT_CONNECTED) null else throw e
+    }
+
+    private suspend fun find(): Watch? {
         val withApp = capabilities.getCapability("watch_mixer_watch", CapabilityClient.FILTER_REACHABLE).await().nodes
         val nodes = withApp.ifEmpty { this.nodes.connectedNodes.await() }
         val node = nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull() ?: return null
