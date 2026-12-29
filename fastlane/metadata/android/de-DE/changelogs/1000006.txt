@@ -1,0 +1,4 @@
+• Ganz neue Uhr-App: dein Zifferblatt im Bild und alle Looks zum Antippen
+• Kacheln für Akkus, Countdown, Tagesziel und Looks
+• Neue Felder: Text, Countdown, Datum, Zeitzone, Tagesziel, Mond, Foto, Akkutemperatur
+• Ziffern und Datum stehen jetzt richtig

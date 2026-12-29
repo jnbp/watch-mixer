@@ -1,0 +1,4 @@
+• All new watch app: a picture of your face, and all looks to tap
+• Tiles for the batteries, the countdown, the daily goal and your looks
+• New fields: text, countdown, date, time zone, daily goal, moon, photo, battery temperature
+• Numerals and date now stand in the right place

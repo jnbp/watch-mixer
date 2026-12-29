@@ -1,0 +1,8 @@
+• Fixed: numerals and date now stand in the right place on the watch
+• Weather, moon, lines along the rim, landscapes, wood, your own photo
+• Mix your own colours, black dials, seconds in digits
+• New fields: text, countdown, time zone, daily goal and more
+• Tiles for the watch and an all new watch app
+• Colours of the phone are followed by themselves
+• Move looks, share them as a QR code, or use one as a widget
+• 40 templates, new icon

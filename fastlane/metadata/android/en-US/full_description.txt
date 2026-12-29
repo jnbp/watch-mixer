@@ -1,16 +1,27 @@
 Pick a face, change every part of it, send it to your wrist.
 
-• 30 templates to start from
-• Change numerals, font, markers, hands, seconds, date, surface and colours
+• 40 templates to start from
+• Change numerals, markers, hands, seconds, date, surface and colours
 • 20 fonts, and your own as a file
+• Weather, moon phase or weekdays on the dial
+• Lines along the rim for battery, steps or the course of the day
+• Landscapes with sun and moon, wood, metal or your own photo
+• Mix your own colours, take them from a photo or from your phone (Material You)
 • Your watch in 3D: turn it and take it apart
 • Shuffle: lock what you like and roll the dice for the rest
-• Analogue, digital or both
+• Analogue, digital or both, light, dark or all black
+
+FIELDS AND TILES
 • Four round fields for steps, heart rate, the next appointment and more
+• Fields of your own: text, countdown, second time zone, daily goal, moon, photo
 • Battery of phone and watch in one field
-• Time plan: one look for work, one for the weekend
-• Colours of your phone (Material You), light and dark
+• Tiles for the batteries, the countdown, the daily goal and your looks
+
+AUTOMATIC
+• One look for work, one for the weekend, one for rain
 • Quiet always-on display
+
+Share looks as a QR code, and put your first look on the home screen as a clock.
 
 No account, no ads, no tracking. The code is open source: github.com/jnbp/watch-mixer
 

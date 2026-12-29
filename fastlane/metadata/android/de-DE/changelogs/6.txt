@@ -1,0 +1,8 @@
+• Fehler behoben: Ziffern und Datum stehen auf der Uhr jetzt richtig
+• Wetter, Mond, Bögen am Rand, Landschaften, Holz, eigenes Foto
+• Eigene Farben mischen, schwarzes Zifferblatt, digitale Sekunden
+• Neue Felder: Text, Countdown, Zeitzone, Tagesziel und mehr
+• Kacheln für die Uhr und eine ganz neue Uhr-App
+• Farben vom Handy ziehen von selbst nach
+• Looks verschieben, per QR-Code teilen, als Widget
+• 40 Vorlagen, neues Logo

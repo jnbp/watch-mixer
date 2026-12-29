@@ -21,8 +21,8 @@
 
 <br>
 
-<p align="center"><img src="docs/images/templates.png" width="760" alt="The 30 templates of Watch Mixer"></p>
-<p align="center"><i>30 templates to start from. Each of them is only a starting point.</i></p>
+<p align="center"><img src="docs/images/templates.png" width="820" alt="The 40 templates of Watch Mixer"></p>
+<p align="center"><i>40 templates to start from. Each of them is only a starting point.</i></p>
 
 <table>
 <tr>
@@ -40,24 +40,34 @@
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Mix every part</b><br>Numerals, font, markers, hands, seconds, date, surface and colours: every part can be changed on its own, and the preview follows at once.</td>
+<td width="33%" valign="top"><b>Mix every part</b><br>Numerals, 20 fonts or one of your own, markers, hands, seconds, date, surface and colours: every part can be changed on its own, and the preview follows at once.</td>
 <td width="33%" valign="top"><b>Shuffle</b><br>Lock what you like and roll the dice for the rest. Undo brings the last mix back.</td>
 <td width="33%" valign="top"><b>Analogue, digital or both</b><br>Classic dials, large stacked digits, or a small digital time on an analogue face.</td>
 </tr>
 <tr>
-<td valign="top"><b>Four round fields</b><br>Steps, heart rate, the next appointment, sunrise and other short complications of your watch. Size and distance are adjustable.</td>
-<td valign="top"><b>Battery of phone and watch</b><br>As two fields, or both in a single one.</td>
-<td valign="top"><b>Time plan</b><br>One look for work, one for the weekend, one for the rest. The watch changes by itself.</td>
+<td valign="top"><b>Weather, moon, weekdays</b><br>Right on the dial, with lines along the rim for battery, steps or the course of the day.</td>
+<td valign="top"><b>Landscapes and materials</b><br>Hills, mountains, sea or city with a sun and a moon that follow the time. Wood, brushed metal, gradients, or a photo of yours.</td>
+<td valign="top"><b>Fields of your own</b><br>Own text, countdown, date in your format, second time zone, a daily goal to tap, moon, photo and battery temperature. They work on any watch face.</td>
 </tr>
 <tr>
-<td valign="top"><b>Your colours</b><br>Ready-made colour sets, your own accent, or the Material You colours of your phone, for the whole face or just its accents.</td>
-<td valign="top"><b>Light and dark</b><br>Always light, always dark, or light by day and dark by night.</td>
+<td valign="top"><b>Four round fields</b><br>Steps, heart rate, the next appointment, sunrise and other short complications of your watch. Size and distance are adjustable.</td>
+<td valign="top"><b>Battery of phone and watch</b><br>As two fields, or both in a single one.</td>
+<td valign="top"><b>Automatic looks</b><br>One look for work, one for the weekend, others for rain or a low battery. The watch changes by itself.</td>
+</tr>
+<tr>
+<td valign="top"><b>Your colours</b><br>Ready-made sets, your own mix, colours out of a photo, or the Material You colours of your phone. The watch follows when they change.</td>
+<td valign="top"><b>Light and dark</b><br>Always light, always dark, black, or light by day and dark by night.</td>
 <td valign="top"><b>Quiet always-on display</b><br>Thin shapes on black, so that few pixels are lit.</td>
 </tr>
 <tr>
 <td valign="top"><b>See it in 3D</b><br>Turn your watch, take it apart into its layers, or look at it as on your wrist.</td>
 <td valign="top"><b>Guided setup</b><br>Finds your watch, gets the app onto it and sends the first look.</td>
 <td valign="top"><b>Backup</b><br>Looks, fields and time plan are part of Android's own backup, and the settings show when Android last collected them.</td>
+</tr>
+<tr>
+<td valign="top"><b>Tiles</b><br>Both batteries, the countdown, the daily goal, and your looks to switch between with a tap.</td>
+<td valign="top"><b>Share a look</b><br>As a QR code or a link. Everything is in the code itself, nothing is uploaded.</td>
+<td valign="top"><b>On the home screen</b><br>Your first look as a clock widget on the phone.</td>
 </tr>
 </table>
 
@@ -103,9 +113,9 @@ All saved looks travel in one watch face. You can switch between them on the wat
 | Module | What it is |
 |---|---|
 | [`app`](app) | The phone app: templates, mixer, saved looks, packaging (Kotlin, Jetpack Compose) |
-| [`wear`](wear) | The watch app: receives and installs the face, offers the battery complications |
+| [`wear`](wear) | The watch app: receives and installs the face, offers complications and tiles |
 | [`watchface`](watchface) | The resource-only template that every face is made from |
-| [`shared`](shared) | Fonts used by the preview and the watch face |
+| [`shared`](shared) | Fonts and surfaces used by the preview and the watch face |
 
 ## Build
 
@@ -121,17 +131,16 @@ You do not need a computer for it: every push to `main` and every pull request b
 ## Privacy and battery
 
 - No account, no ads, no analytics. The app has no server, and your looks stay on your phone and watch (and in Android's own backup, if you use it).
-- The watch face is drawn by the system, not by this app. Only the battery fields come from the watch app.
-- The phone app does nothing in the background. Its setup guide looks for the watch only while it is on screen. Only if a field shows the phone's battery, the watch asks for it about every 15 minutes.
+- The watch face is drawn by the system, not by this app. Weather and steps come from Wear OS, and only the fields of Watch Mixer come from the watch app.
+- The phone app does not run in the background. Android wakes it for a moment when the colours of the system change and your watch face uses them, or when the watch asks: for the battery of the phone, about every 15 minutes and only while a field shows it, or for another look.
 
 The full text is in [docs/privacy.md](docs/privacy.md).
 
 ## Roadmap
 
-- A watch face from a photo of a watch, and photos as background
-- Sharing a look as a QR code
-- Own text, moon phase, countdown
-- Readability check, more field positions
+- A watch face from a photo of a watch
+- More field positions
+- Music, notifications and appointments, only if you turn them on
 - Google Play
 
 Ideas and bug reports are welcome in the [issues](https://github.com/jnbp/watch-mixer/issues).

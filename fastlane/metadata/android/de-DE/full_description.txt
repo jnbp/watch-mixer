@@ -1,16 +1,27 @@
 Such dir ein Zifferblatt aus, ändere jedes Teil davon und schick es auf deine Uhr.
 
-• 30 Vorlagen für den Anfang
-• Ziffern, Schrift, Striche, Zeiger, Sekunden, Datum, Fläche und Farben ändern
+• 40 Vorlagen für den Anfang
+• Ziffern, Striche, Zeiger, Sekunden, Datum, Fläche und Farben ändern
 • 20 Schriften, dazu deine eigene als Datei
+• Wetter, Mondphase oder Wochentage auf dem Zifferblatt
+• Bögen am Rand für Akku, Schritte oder den Tagesverlauf
+• Landschaften mit Sonne und Mond, Holz, Metall oder dein eigenes Foto
+• Eigene Farben mischen, aus einem Foto übernehmen oder vom Handy (Material You)
 • Deine Uhr in 3D: drehen und zerlegen
 • Würfeln: Behalte, was dir gefällt, und lass den Rest neu mischen
-• Analog, digital oder beides
+• Analog, digital oder beides, hell, dunkel oder ganz schwarz
+
+FELDER UND KACHELN
 • Vier runde Felder für Schritte, Puls, den nächsten Termin und mehr
+• Eigene Felder: Text, Countdown, zweite Zeitzone, Tagesziel, Mond, Foto
 • Akku von Handy und Uhr in einem Feld
-• Zeitplan: ein Look für die Arbeit, einer fürs Wochenende
-• Farben deines Handys (Material You), hell und dunkel
+• Kacheln für Akkus, Countdown, Tagesziel und deine Looks
+
+AUTOMATISCH
+• Ein Look für die Arbeit, einer fürs Wochenende, einer für Regen
 • Ruhige Daueranzeige
+
+Looks teilst du per QR-Code, und dein erster Look passt als Uhr auf den Startbildschirm.
 
 Kein Konto, keine Werbung, kein Tracking. Der Quellcode ist offen: github.com/jnbp/watch-mixer
 

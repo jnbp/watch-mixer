@@ -218,6 +218,7 @@ def main(apk, out):
         tap(text["edit"])
         tap(text["part_markers"])
         tap(text["part_colors"])
+        tap(text["black_dial"])
         shot("6_colors")
     shell("cmd uimode night no")
 

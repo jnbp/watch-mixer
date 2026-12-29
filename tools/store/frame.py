@@ -14,14 +14,14 @@ from html import escape
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CAPTIONS = {
-    "1_discover": ("30 faces to start from", "30 Zifferblätter für den Anfang"),
+    "1_discover": ("Mix your own watch face", "Mix dir dein Zifferblatt"),
     "2_mixer": ("Change every part", "Ändere jedes Teil"),
-    "3_hands": ("Find your hands", "Finde deine Zeiger"),
+    "8_apart": ("Your watch in 3D", "Deine Uhr in 3D"),
+    "own_colors": ("Your colours, your mix", "Deine Farben, dein Mix"),
+    "nature": ("Landscapes, weather, moon", "Landschaft, Wetter, Mond"),
     "4_looks": ("All your looks in one face", "Alle Looks in einem Zifferblatt"),
     "5_watch": ("Fields for what matters", "Felder für das, was zählt"),
-    "6_colors": ("Light, dark, your colours", "Hell, dunkel, deine Farben"),
-    "7_solid": ("See it from every side", "Sieh sie von allen Seiten"),
-    "8_apart": ("Take it apart", "Nimm sie auseinander"),
+    "6_colors": ("Light, dark, all black", "Hell, dunkel, ganz schwarz"),
 }
 PAGE = """<!DOCTYPE html><meta charset="utf-8"><style>
 @font-face {{ font-family: Caption; src: url("file://{root}/shared/res/font/wm_jost.ttf") }}
@@ -36,7 +36,11 @@ def main(raw, metadata=os.path.join(ROOT, "fastlane", "metadata", "android")):
     for index, locale in enumerate(("en-US", "de-DE")):
         target = os.path.join(metadata, locale, "images", "phoneScreenshots")
         os.makedirs(target, exist_ok=True)
-        for name, captions in CAPTIONS.items():
+        for old in os.listdir(target):
+            os.remove(os.path.join(target, old))
+        # Google Play shows them in the order of their names.
+        for number, (name, captions) in enumerate(CAPTIONS.items(), 1):
+            file = f"{number}_{name.lstrip('0123456789_')}.png"
             dark = name == "6_colors"
             page = PAGE.format(
                 root=ROOT, caption=escape(captions[index]), picture=os.path.abspath(os.path.join(raw, locale, name + ".png")),
@@ -48,7 +52,7 @@ def main(raw, metadata=os.path.join(ROOT, "fastlane", "metadata", "android")):
                     f.write(page)
                 subprocess.run(
                     [chrome, "--headless", "--no-sandbox", "--hide-scrollbars", "--allow-file-access-from-files", "--window-size=1080,1920",
-                     f"--user-data-dir={folder}/profile", f"--screenshot={os.path.join(target, name + '.png')}", f"file://{html}"],
+                     f"--user-data-dir={folder}/profile", f"--screenshot={os.path.join(target, file)}", f"file://{html}"],
                     check=True, capture_output=True, timeout=120,
                 )
 
