@@ -1,4 +1,7 @@
-# Release of Watch Mixer when a version tag (v0.1.0, ...) is pushed. Two independent jobs:
+# Release of Watch Mixer. Started by hand on main (Actions > Release > Run workflow), it builds and
+# signs the APKs and puts them on a draft release. Publishing the draft creates the version tag
+# (v0.1.0, ...), and the tag starts the upload to Google Play. A tag pushed without a release before
+# it does both. Two independent jobs:
 #
 # - "github": the phone APK and the watch APK, both signed with the GitHub release key, attached to
 #   the GitHub release of the tag with their SHA-256. Without its secrets it stops with a message.
@@ -10,6 +13,7 @@
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -27,6 +31,7 @@ jobs:
       contents: read
     outputs:
       name: ${{ steps.read.outputs.name }}
+      build: ${{ steps.release.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,9 +40,17 @@ jobs:
         name: The tag names the version of both apps
         run: |
           read -r name code wear_name wear_code <<< "$(python3 tools/play_release.py versions)"
-          tag="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Releases are built from main only"
+              exit 1
+            fi
+            tag="$name"
+          else
+            tag="${GITHUB_REF_NAME#v}"
+          fi
           if [ "$tag" != "$name" ] || [ "$tag" != "$wear_name" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName (phone $name, watch $wear_name)"
+            echo "::error::Version $tag does not match versionName (phone $name, watch $wear_name)"
             exit 1
           fi
           if [ "$wear_code" -ne $((1000000 + code)) ]; then
@@ -45,12 +58,31 @@ jobs:
             exit 1
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
+      - id: release
+        name: Are the APKs still to be built?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.read.outputs.name }}
+        run: |
+          # A published release keeps its files: its tag must not replace them with a second build.
+          assets=$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+            --jq 'select(.isDraft | not) | .assets | length' 2>/dev/null || true)
+          if [ "${assets:-0}" -gt 0 ]; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              echo "::error::v$VERSION is already published, raise the version first"
+              exit 1
+            fi
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Unit tests of the release tools
         run: python3 -m unittest tools/test_play_release.py
 
   github:
     name: GitHub release (APKs)
     needs: version
+    if: needs.version.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -117,25 +149,30 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/github-release.jks" "$RUNNER_TEMP"/aligned-*.apk
 
-      - name: Attach the APKs to the release of the tag
+      - name: Attach the APKs to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
+          tag="v$VERSION"
           files="dist/watch-mixer-$VERSION.apk dist/watch-mixer-$VERSION.apk.sha256 dist/watch-mixer-wear-$VERSION.apk dist/watch-mixer-wear-$VERSION.apk.sha256"
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" $files --clobber --repo "$GITHUB_REPOSITORY"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              gh release edit "$tag" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+            fi
+            gh release upload "$tag" $files --clobber --repo "$GITHUB_REPOSITORY"
           else
             # A draft from the template: the owner writes the notes and publishes it.
             # docs/release-notes-<version>.md (English only) fills in the changes.
             python3 tools/play_release.py github-notes --version "$VERSION" --out "$RUNNER_TEMP/notes.md"
-            gh release create "$GITHUB_REF_NAME" $files --draft --title "Watch Mixer $VERSION" \
+            gh release create "$tag" $files --draft --target "$GITHUB_SHA" --title "Watch Mixer $VERSION" \
               --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
           fi
 
   play-ready:
     name: Are the Play secrets there?
     needs: version
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions: {}
     outputs:

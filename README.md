@@ -111,7 +111,7 @@ Open the folder in Android Studio and run `app` on the phone and `wear` on the w
 ./gradlew :app:testDebugUnitTest
 ```
 
-You do not need a computer for it: every push to `main` and every pull request builds both apps on GitHub, and the APKs are attached to the [run](https://github.com/jnbp/watch-mixer/actions/workflows/build.yml). A version tag builds the signed release as a draft, see [docs/release.md](docs/release.md).
+You do not need a computer for it: every push to `main` and every pull request builds both apps on GitHub, and the APKs are attached to the [run](https://github.com/jnbp/watch-mixer/actions/workflows/build.yml). The Release workflow builds the signed release as a draft, see [docs/release.md](docs/release.md).
 
 ## Privacy and battery
 

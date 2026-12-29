@@ -6,15 +6,15 @@ Everything is built on GitHub. No computer is needed once the keys are set up.
 |---|---|---|
 | `build.yml` | on every push to `main`, on pull requests, or by hand | tests, phone and watch APK attached to the run |
 | `screenshots.yml` | by hand | store pictures of the app in English and German, attached to the run and pushed to the branch `store-pictures` |
-| `release.yml` | when a version tag is pushed | signed APKs with checksums on a draft release, and drafts on Google Play if its secrets exist |
+| `release.yml` | by hand on `main`, and when a version tag appears | signed APKs with checksums on a draft release, and drafts on Google Play if its secrets exist |
 
 ## A new version
 
 1. Raise `versionName` in `app`, `wear` and `watchface`, and `versionCode` too. The watch's code is the phone's plus 1,000,000.
 2. Write `docs/release-notes-<version>.md`, and for Google Play `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt` in German and English (at most 500 characters).
 3. Push to `main` and wait for the build.
-4. Push the tag `v<version>`. It must match `versionName`.
-5. Read the draft release and publish it.
+4. Start the workflow **Release** on `main` (Actions > Release > Run workflow). It puts the signed APKs on a draft release.
+5. Read the draft, try the APKs and publish it. That creates the tag `v<version>`, and the tag starts the upload to Google Play if its secrets exist.
 
 ## Set up the keys once
 
