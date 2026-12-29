@@ -143,6 +143,8 @@ def main(apk, out):
         tap(text["back"])
         tap(text["discard"])
         tap(text["look_dome"])
+        # The bar follows the chosen part, so its beginning is two steps away.
+        tap(text["part_numerals"])
         tap(text["part_hands"])
         shot("3_hands")
         tap(text["solid"])
