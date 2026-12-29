@@ -34,6 +34,7 @@ import io.github.jnbp.watchmixer.link.ColorWatch
 import io.github.jnbp.watchmixer.link.FieldLink
 import io.github.jnbp.watchmixer.link.WatchLink
 import io.github.jnbp.watchmixer.ui.shuffle
+import io.github.jnbp.watchmixer.widget.LookWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -154,6 +155,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     fun change(change: (Library) -> Library) {
         library = change(library)
         store.save(library)
+        LookWidget.refresh(getApplication())
     }
 
     private var sharing: Job? = null
@@ -253,6 +255,16 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     /** An own look from scratch, beginning with [design]. */
     fun openNew(design: Design) = open(Draft(null, null, null, design))
+
+    /** A look from somebody else. It is only kept when the user saves it. */
+    fun openShared(look: SavedLook) {
+        // What is in the mixer right now is not thrown away.
+        if (changed && !save()) return
+        if (guide != null) closeGuide(Page.MINE)
+        page = Page.MINE
+        open(Draft(null, look.template, look.name, look.design))
+        changed = true
+    }
 
     fun openRandom() {
         open(Draft(null, null, null, shuffle(beginning(Design()), emptySet())))

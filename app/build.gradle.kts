@@ -64,6 +64,8 @@ dependencies {
     implementation(libs.play.services.wearable)
     implementation(libs.androidx.wear.remote.interactions)
     implementation(libs.guava)
+    implementation(libs.zxing.core)
+    implementation(libs.play.services.code.scanner)
     implementation(libs.apksig)
     implementation(libs.validator.push.android)
 

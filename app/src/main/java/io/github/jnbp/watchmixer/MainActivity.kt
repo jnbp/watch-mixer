@@ -1,5 +1,6 @@
 package io.github.jnbp.watchmixer
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -8,6 +9,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import io.github.jnbp.watchmixer.data.LookCode
 import io.github.jnbp.watchmixer.ui.FacePainter
 import io.github.jnbp.watchmixer.ui.LocalFacePainter
 import io.github.jnbp.watchmixer.ui.LocalPhonePalette
@@ -20,6 +22,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openShared(intent)
         enableEdgeToEdge()
         setContent {
             // A new wallpaper changes the colours and with them the configuration.
@@ -30,6 +33,17 @@ class MainActivity : ComponentActivity() {
                 WatchMixerTheme { Pages(model) }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openShared(intent)
+    }
+
+    /** A link with a look, from a message or a QR code. */
+    private fun openShared(intent: Intent) {
+        val link = intent.dataString ?: return
+        LookCode.read(link)?.let(model::openShared)
     }
 
     override fun onResume() {

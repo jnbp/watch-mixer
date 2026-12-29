@@ -15,6 +15,7 @@ import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.LibraryStore
 import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.ui.phonePalette
+import io.github.jnbp.watchmixer.widget.LookWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,6 +65,7 @@ class ColorWatch : JobService() {
 
         /** Another occasion to look: the watch asked for something and is in reach. */
         fun check(context: Context) {
+            LookWidget.refresh(context)
             if (changed(context)) schedule(context, JobInfo.Builder(NOW, ComponentName(context, ColorWatch::class.java)).setOverrideDeadline(0))
         }
 
@@ -80,6 +82,7 @@ class ColorWatch : JobService() {
         }
 
         private suspend fun follow(context: Context) {
+            LookWidget.refresh(context)
             if (!changed(context)) return
             val link = WatchLink(context)
             val watch = link.watch() ?: return

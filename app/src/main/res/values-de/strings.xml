@@ -356,4 +356,11 @@
     <string name="black_dial">Schwarzes Zifferblatt</string>
     <string name="black_text">Geht bei vielen Uhren in den Rand über</string>
     <string name="seconds_digits">Ziffern</string>
+    <string name="share">Teilen</string>
+    <string name="share_text">Scanne diesen Code mit Watch Mixer auf einem anderen Handy: Meine Looks, ganz unten.</string>
+    <string name="share_link">Link senden</string>
+    <string name="share_code">QR-Code dieses Looks</string>
+    <string name="scan">Look scannen</string>
+    <string name="scan_nothing">Kein Look gefunden.</string>
+    <string name="widget_text">Dein erster Look als Uhr</string>
 </resources>

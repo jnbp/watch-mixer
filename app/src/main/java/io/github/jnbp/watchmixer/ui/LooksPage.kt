@@ -1,5 +1,8 @@
 package io.github.jnbp.watchmixer.ui
 
+import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -45,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -148,13 +152,21 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
                     Text(name, Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (!model.isFull) item(key = "new") { NewTile(Modifier.animateItem(), onNew) }
+            if (!model.isFull) {
+                item(key = "new") { NewTile(R.drawable.ic_plus, R.string.create_title, Modifier.animateItem(), onNew) }
+                item(key = "scan") {
+                    val context = LocalContext.current
+                    NewTile(R.drawable.ic_scan, R.string.scan, Modifier.animateItem()) {
+                        scanLook(context) { look -> if (look == null) Toast.makeText(context, R.string.scan_nothing, Toast.LENGTH_LONG).show() else model.openShared(look) }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun NewTile(modifier: Modifier, onClick: () -> Unit) {
+private fun NewTile(@DrawableRes icon: Int, @StringRes title: Int, modifier: Modifier, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.outline
     Surface(onClick, modifier.aspectRatio(1f), shape = RoundedCornerShape(34.dp), color = Color.Transparent) {
         Box(
@@ -166,7 +178,7 @@ private fun NewTile(modifier: Modifier, onClick: () -> Unit) {
                 )
             },
             Alignment.Center,
-        ) { Icon(painterResource(R.drawable.ic_plus), stringResource(R.string.create_title), Modifier.size(30.dp)) }
+        ) { Icon(painterResource(icon), stringResource(title), Modifier.size(30.dp)) }
     }
 }
 
@@ -177,6 +189,8 @@ fun SavedLook.title(): String = name ?: stringResource(templateName(template))
 private fun LookMenu(model: AppModel, look: SavedLook) {
     var open by remember { mutableStateOf(false) }
     var asked by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing) ShareLook(look) { sharing = false }
     Box {
         IconButton(onClick = { open = true; asked = false }) {
             Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_for, look.title()))
@@ -184,6 +198,7 @@ private fun LookMenu(model: AppModel, look: SavedLook) {
         DropdownMenu(open, onDismissRequest = { open = false }, shape = MaterialTheme.shapes.medium) {
             val copyName = stringResource(R.string.copy_of, look.title())
             DropdownMenuItem(text = { Text(stringResource(R.string.duplicate)) }, enabled = !model.isFull, onClick = { open = false; model.duplicate(look, copyName) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, onClick = { open = false; sharing = true })
             DropdownMenuItem(text = { Text(stringResource(R.string.to_front)) }, onClick = { open = false; model.moveToFront(look) })
             DropdownMenuItem(
                 text = {

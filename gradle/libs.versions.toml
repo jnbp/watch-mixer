@@ -16,6 +16,8 @@ wearProtolayout = "1.4.0"
 concurrentFutures = "1.2.0"
 # The versions that the other libraries bring along; named here because code uses ListenableFuture.
 guava = "33.3.1-android"
+zxing = "3.5.3"
+codeScanner = "16.1.0"
 listenableFuture = "1.0"
 # 1.0.0-alpha10 is documented, but Google has not published it for Android (as of 2026-12-29).
 validatorPush = "1.0.0-alpha09"
@@ -37,6 +39,8 @@ androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "co
 androidx-wear-complications-data-source-ktx = { group = "androidx.wear.watchface", name = "watchface-complications-data-source-ktx", version.ref = "wearWatchface" }
 androidx-wear-watchfacepush = { group = "androidx.wear.watchfacepush", name = "watchfacepush", version.ref = "watchFacePush" }
 androidx-wear-remote-interactions = { group = "androidx.wear", name = "wear-remote-interactions", version.ref = "wearRemoteInteractions" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
 androidx-wear-tiles = { group = "androidx.wear.tiles", name = "tiles", version.ref = "wearTiles" }
 androidx-wear-protolayout = { group = "androidx.wear.protolayout", name = "protolayout", version.ref = "wearProtolayout" }
 androidx-concurrent-futures = { group = "androidx.concurrent", name = "concurrent-futures", version.ref = "concurrentFutures" }
