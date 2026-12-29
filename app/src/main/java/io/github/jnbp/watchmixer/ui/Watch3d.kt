@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -39,6 +40,7 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 
 /** Draws whole watches: case and strap from [WatchBody], and the face in layers between them. */
 class WatchPainter(private val faces: FacePainter) {
@@ -248,6 +250,48 @@ fun Stage(
             }
         }
     }
+}
+
+/**
+ * One watch that shows what has changed in its [design]: the part lifts off, is exchanged in the air and
+ * settles again. It lies in [rest], and while a finger turns it, in [held].
+ */
+@Composable
+fun ChangingWatch(design: Design, modifier: Modifier, fields: Fields, time: FaceTime, fill: Float, rest: Pose = Pose(), held: Pose? = null) {
+    var shown by remember { mutableStateOf(design) }
+    var lifted by remember { mutableStateOf<Part3d?>(null) }
+    LaunchedEffect(design) {
+        val part = design.changedFrom(shown)
+        if (part != null && ValueAnimator.areAnimatorsEnabled()) {
+            lifted = part
+            delay(420)
+            shown = design
+            delay(330)
+        }
+        shown = design
+        lifted = null
+    }
+    val watches = remember(shown, fields) { listOf(StageWatch(shown, fields)) }
+    Stage(
+        watches,
+        modifier,
+        time,
+        fill = fill,
+        // Under a finger the watch follows at once, by itself it moves calmly.
+        speed = if (held != null) 14f else 4.5f,
+    ) { _, _ ->
+        val part = lifted
+        held ?: if (part == null) rest else rest.copy(pitch = rest.pitch - 0.3f, yaw = rest.yaw + 0.32f, scale = rest.scale * 0.94f, lift = 0.8f, liftFrom = part)
+    }
+}
+
+/** The lowest layer of the watch that looks different, or null if only settings changed. */
+private fun Design.changedFrom(other: Design): Part3d? = when {
+    this == other -> null
+    colors != other.colors || phoneColors != other.phoneColors || mode != other.mode || surface != other.surface || display != other.display -> Part3d.GROUND
+    numerals != other.numerals || markers != other.markers || font != other.font || date != other.date -> Part3d.DIAL
+    hands != other.hands || seconds != other.seconds -> Part3d.HANDS
+    else -> null
 }
 
 private fun Pose.towards(goal: Pose, part: Float): Pose {

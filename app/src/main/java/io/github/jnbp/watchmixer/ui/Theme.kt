@@ -58,6 +58,15 @@ private val dark = darkColorScheme(
     outlineVariant = Color(0xFF3B4753),
 )
 
+/** The dark stage that shows watches in space, the same in every theme. */
+object StageColors {
+    val background = Color(0xFF090D14)
+    val glow = Color(0xFF22406E)
+    val soft = Color(0xFFB4C1D6)
+    val button = Color(0xFFD5E2F3)
+    val onButton = Color(0xFF0C1E3E)
+}
+
 private val shapes = Shapes(
     small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(20.dp),

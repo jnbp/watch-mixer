@@ -6,8 +6,6 @@
     <string name="page_watch">Watch</string>
     <string name="discover_title">Watch faces</string>
     <string name="random">Random</string>
-    <string name="first_look">Your first look</string>
-    <string name="customize">Customize</string>
     <string name="filter_all">All</string>
     <string name="own_look">Own look</string>
     <string name="mine_empty">Still empty. Pick something and customize it, or let chance do the mixing.</string>
@@ -247,4 +245,8 @@
     <string name="guide_repeat">Set up the watch</string>
     <string name="guide_repeat_text">Get the app onto the watch, send a look, switch it on</string>
     <string name="locked">stays when shuffling</string>
+    <string name="create_title">Create your own</string>
+    <string name="create_text">Every part is yours to choose.</string>
+    <string name="create_start">Start mixing</string>
+    <string name="templates_title">Or start from a template</string>
 </resources>

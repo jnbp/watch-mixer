@@ -6,8 +6,6 @@
     <string name="page_watch">Uhr</string>
     <string name="discover_title">Watchfaces</string>
     <string name="random">Zufall</string>
-    <string name="first_look">Dein erster Look</string>
-    <string name="customize">Anpassen</string>
     <string name="filter_all">Alle</string>
     <string name="own_look">Eigener Look</string>
     <string name="mine_empty">Noch leer. Such dir etwas aus und passe es an, oder lass den Zufall mischen.</string>
@@ -247,4 +245,8 @@
     <string name="guide_repeat">Uhr einrichten</string>
     <string name="guide_repeat_text">App auf die Uhr holen, Look senden, einschalten</string>
     <string name="locked">bleibt beim Mischen</string>
+    <string name="create_title">Mix deine eigene</string>
+    <string name="create_text">Jedes Teil wählst du selbst.</string>
+    <string name="create_start">Loslegen</string>
+    <string name="templates_title">Oder starte mit einer Vorlage</string>
 </resources>

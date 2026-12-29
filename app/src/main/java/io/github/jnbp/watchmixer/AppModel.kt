@@ -174,6 +174,9 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         draft?.let { edit(shuffle(it.design, locked)) }
     }
 
+    /** A plain start for an own look. */
+    fun openNew() = open(Draft(null, null, null, Design()))
+
     fun openRandom() {
         open(Draft(null, null, null, shuffle(Design(), emptySet())))
         changed = true

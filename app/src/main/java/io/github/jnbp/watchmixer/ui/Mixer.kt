@@ -1,6 +1,5 @@
 package io.github.jnbp.watchmixer.ui
 
-import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -74,7 +73,6 @@ import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.PhoneColors
 import kotlin.math.hypot
-import kotlinx.coroutines.delay
 
 /** The live watch above, its parts as reels below. */
 @Composable
@@ -207,51 +205,17 @@ private fun LiveFace(model: AppModel, design: Design, modifier: Modifier, onSoli
 
 @Composable
 private fun LiveWatch(design: Design, fields: Fields, time: FaceTime, modifier: Modifier) {
-    // What has changed lifts off, is exchanged in the air and settles again.
-    var shown by remember { mutableStateOf(design) }
-    var lifted by remember { mutableStateOf<Part3d?>(null) }
-    LaunchedEffect(design) {
-        val part = design.changedFrom(shown)
-        if (part != null && ValueAnimator.areAnimatorsEnabled()) {
-            lifted = part
-            delay(420)
-            shown = design
-            delay(330)
-        }
-        shown = design
-        lifted = null
-    }
     var turn by remember { mutableStateOf<Offset?>(null) }
-    val watches = remember(shown, fields) { listOf(StageWatch(shown, fields)) }
-    Stage(
-        watches,
+    val by = turn
+    ChangingWatch(
+        design,
         modifier.fadedEdges(MaterialTheme.colorScheme.surfaceContainerHigh).turnable(Unit, onEnd = { turn = null }) { turn = (turn ?: Offset.Zero) + it },
+        fields,
         time,
-        fill = DIAL,
-        // Under a finger the watch follows at once, by itself it moves calmly.
-        speed = if (turn != null) 14f else 4.5f,
-    ) { _, _ ->
-        val part = lifted
-        val by = turn
-        when {
-            by != null -> Pose(
-                pitch = (by.y * 3).coerceIn(-1.1f, 1.1f), yaw = (by.x * 3.5f).coerceIn(-1.2f, 1.2f),
-                // With depth the hands float above the dial.
-                lift = if (design.depth) 0.3f else 0f,
-            )
-            part != null -> Pose(pitch = -0.3f, yaw = 0.32f, scale = 0.94f, lift = 0.8f, liftFrom = part)
-            else -> Pose()
-        }
-    }
-}
-
-/** The lowest layer of the watch that looks different, or null if only settings changed. */
-private fun Design.changedFrom(other: Design): Part3d? = when {
-    this == other -> null
-    colors != other.colors || phoneColors != other.phoneColors || mode != other.mode || surface != other.surface || display != other.display -> Part3d.GROUND
-    numerals != other.numerals || markers != other.markers || font != other.font || date != other.date -> Part3d.DIAL
-    hands != other.hands || seconds != other.seconds -> Part3d.HANDS
-    else -> null
+        DIAL,
+        // With depth the hands float above the dial.
+        held = by?.let { Pose(pitch = (it.y * 3).coerceIn(-1.1f, 1.1f), yaw = (it.x * 3.5f).coerceIn(-1.2f, 1.2f), lift = if (design.depth) 0.3f else 0f) },
+    )
 }
 
 /** Lets the strap run out softly into the [background] at the top and the bottom. */

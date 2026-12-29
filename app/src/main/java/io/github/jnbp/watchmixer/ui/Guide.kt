@@ -1,5 +1,6 @@
 package io.github.jnbp.watchmixer.ui
 
+import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -78,11 +79,11 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val background = Color(0xFF090D14)
-private val glow = Color(0xFF22406E)
-private val soft = Color(0xFFB4C1D6)
-private val button = Color(0xFFD5E2F3)
-private val onButton = Color(0xFF0C1E3E)
+private val background = StageColors.background
+private val glow = StageColors.glow
+private val soft = StageColors.soft
+private val button = StageColors.button
+private val onButton = StageColors.onButton
 
 /** The looks to start with, very different from each other. */
 private val starters = listOf("plain_text", "panorama", "dome", "ink", "small_time").mapNotNull { Templates.byId(it) }
@@ -104,6 +105,24 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
         shown = look
         delay(380)
         apart = false
+    }
+    // On the first page the watch goes together and comes apart again as the next look, on and on.
+    var together by remember { mutableStateOf(false) }
+    if (step == GuideStep.START) {
+        LaunchedEffect(Unit) {
+            if (!ValueAnimator.areAnimatorsEnabled()) return@LaunchedEffect
+            delay(1800)
+            while (true) {
+                withFrameMillis { }
+                together = true
+                delay(3200)
+                together = false
+                delay(1300)
+                shown = (shown + 1) % looks.size
+                look = shown
+                delay(700)
+            }
+        }
     }
     var turn by remember { mutableStateOf(Offset.Zero) }
     val time by runningTime(glide = false)
@@ -160,7 +179,7 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
             time,
             alive = true,
             speed = if (turn != Offset.Zero) 14f else 4.5f,
-        ) { _, seconds -> pose(step, apart, lost, turn, seconds) }
+        ) { _, seconds -> pose(step, if (step == GuideStep.START) !together else apart, lost, turn, seconds) }
     }
     val sheet: @Composable (Modifier) -> Unit = { modifier ->
         Column(
@@ -217,7 +236,9 @@ private fun pose(step: GuideStep, apart: Boolean, lost: Boolean, turn: Offset, s
     val yaw = turn.x * 3.5f
     val pitch = turn.y * 2.5f
     return when (step) {
-        GuideStep.START -> Pose(x = -0.42f, y = -0.28f, pitch = -0.6f + pitch, yaw = 0.62f + sway * 0.12f + yaw, scale = 0.72f, explode = 0.8f + 0.07f * sin(seconds * 0.8f))
+        GuideStep.START ->
+            if (!apart) Pose(pitch = -0.28f + pitch, yaw = 0.75f * sin(seconds * 0.9f) + yaw, scale = 1.05f)
+            else Pose(x = -0.42f, y = -0.28f, pitch = -0.6f + pitch, yaw = 0.6f + 0.22f * sin(seconds * 0.9f) + yaw, scale = 0.72f, explode = 0.8f + 0.07f * sin(seconds * 0.8f))
         GuideStep.CONNECT ->
             if (lost) Pose(z = -1.2f, pitch = -0.7f + pitch, yaw = -0.45f + sway * 0.2f + yaw, scale = 0.95f, screen = 1f)
             else Pose(pitch = -0.12f + pitch, yaw = -0.6f + sway * 0.12f + yaw, scale = 1.05f, screen = 1f)

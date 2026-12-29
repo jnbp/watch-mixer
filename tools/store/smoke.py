@@ -24,7 +24,7 @@ def main(apk):
     tap(text["guide_skip"])
     # From a template into the mixer, save it and send it. There is no watch here, and the app has
     # to say so.
-    tap(text["look_forum"])
+    tap(text["look_shadow"])
     tap(text["tab_hands"])
     tap(text["save"])
     tap(text["page_watch"])
