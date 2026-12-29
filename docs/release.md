@@ -5,7 +5,7 @@ Everything is built on GitHub. No computer is needed once the keys are set up.
 | Workflow | Runs | Result |
 |---|---|---|
 | `build.yml` | on every push to `main`, on pull requests, or by hand | tests, phone and watch APK attached to the run |
-| `screenshots.yml` | by hand | store pictures of the app in English and German, attached to the run |
+| `screenshots.yml` | by hand | store pictures of the app in English and German, attached to the run and pushed to the branch `store-pictures` |
 | `release.yml` | when a version tag is pushed | signed APKs with checksums on a draft release, and drafts on Google Play if its secrets exist |
 
 ## A new version

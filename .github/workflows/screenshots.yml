@@ -1,12 +1,13 @@
 # Takes the pictures for Google Play and the README on an emulator, in English and German. Started
-# by hand (Actions > Screenshots > Run workflow); the pictures are attached to the run.
+# by hand (Actions > Screenshots > Run workflow). The pictures are attached to the run and pushed to
+# the branch store-pictures, from where they are merged after a look at them.
 name: Screenshots
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   phone:
@@ -33,7 +34,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - uses: ReactiveCircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           target: google_apis
@@ -51,3 +52,19 @@ jobs:
           name: screenshots
           path: screenshots
           retention-days: 30
+
+      - name: Push them to the branch store-pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python3 tools/store/frame.py screenshots/raw
+          mkdir -p docs/images/app
+          cp screenshots/raw/en-US/*.png docs/images/app/
+          git config user.name jnbp
+          git config user.email 50960701+jnbp@users.noreply.github.com
+          git checkout -B store-pictures
+          git add fastlane docs/images/app
+          git diff --cached --quiet && exit 0
+          git commit -m "Update the store pictures"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-pictures

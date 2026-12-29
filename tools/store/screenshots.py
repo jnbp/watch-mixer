@@ -52,6 +52,7 @@ def find(text):
 def tap(text):
     spot = find(text)
     if spot is None:
+        print(shell("cat /sdcard/ui.xml || true"))
         raise SystemExit(f"Not on screen: {text}")
     shell(f"input tap {spot[0]} {spot[1]}")
     time.sleep(1.5)
