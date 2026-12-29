@@ -11,6 +11,6 @@ Much more to mix, fields and tiles of your own, and a new watch app.
 - Looks for rain and for a low battery
 - With the colours of the phone, the watch follows when they change
 - A new watch app with a picture of your face and all looks to switch between
-- Share a look as a QR code or a link, and put your first look on the home screen
+- Share a look as a QR code, and put your first look on the home screen
 - Move your looks by hand; the variants in the mixer stand in two rows
 - A new icon

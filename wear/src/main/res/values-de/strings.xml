@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Watch Mixer</string>
-    <string name="battery_phone">Akku Telefon</string>
+    <string name="battery_phone">Akku Handy</string>
     <string name="battery_watch">Akku Uhr</string>
     <string name="battery_both">Beide Akkus</string>
     <string name="none_installed">Such dir auf dem Handy einen Look aus und schick ihn hierher.</string>
-    <string name="open_on_phone">Auf dem Telefon öffnen</string>
-    <string name="look_at_phone">Schau auf dein Telefon.</string>
-    <string name="no_phone">Kein Telefon verbunden.</string>
-    <string name="phone_failed">Es hat sich nichts geöffnet. Öffne Watch Mixer selbst auf dem Telefon.</string>
+    <string name="open_on_phone">Auf dem Handy öffnen</string>
+    <string name="look_at_phone">Schau auf dein Handy.</string>
+    <string name="no_phone">Kein Handy verbunden.</string>
+    <string name="phone_failed">Es hat sich nichts geöffnet. Öffne Watch Mixer selbst auf dem Handy.</string>
     <string name="installed">Es ist da. Jetzt nur noch einschalten.</string>
     <string name="activate">Einschalten</string>
-    <string name="activate_help">Aktuelles Watchface halten und Watch Mixer wählen.</string>
+    <string name="activate_help">Aktuelles Zifferblatt halten und Watch Mixer wählen.</string>
     <string name="remove">Zifferblatt entfernen</string>
     <string name="unsupported">Diese Uhr kann keine Zifferblätter aus Apps installieren. Sie braucht Wear OS 6 oder neuer.</string>
-    <string name="battery_description">Telefon %1$s Prozent, Uhr %2$d Prozent</string>
+    <string name="battery_description">Handy %1$s Prozent, Uhr %2$d Prozent</string>
     <string name="percent">%1$s Prozent</string>
     <string name="own_text">Eigener Text</string>
     <string name="countdown">Countdown</string>
@@ -33,7 +33,7 @@
     <string name="countdown_empty">Wähl in der App auf dem Handy einen Tag aus.</string>
     <string name="counter_of">von %1$d</string>
     <string name="look_coming">Der Look ist unterwegs …</string>
-    <string name="look_sent">Er ist da. Ändert sich nichts, stell beim Anpassen des Zifferblatts „Automatisch“ ein.</string>
+    <string name="look_sent">Gleich ist er da. Ändert sich nichts, stell beim Anpassen des Zifferblatts „Automatisch“ ein.</string>
     <string name="look_failed">Das hat nicht geklappt. Öffne Watch Mixer auf dem Handy und versuch es noch mal.</string>
     <plurals name="days">
         <item quantity="one">Tag</item>

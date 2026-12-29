@@ -11,13 +11,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -255,13 +252,9 @@ private fun Controls(model: AppModel, design: Design, choices: Modifier, loaders
     Column(choices.verticalScroll(rememberScrollState())) {
         val part = parts.firstOrNull { it.id == model.part }
         Heading(model, part, design)
-        // A part further to the right comes in from the right.
         AnimatedContent(
             model.part,
-            transitionSpec = {
-                val way = if (place(targetState) >= place(initialState)) 1 else -1
-                (fadeIn(tween(240)) + slideInHorizontally(tween(320)) { way * it / 5 }) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(tween(240)) { -way * it / 5 })
-            },
+            transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(80)) },
             label = "reel",
         ) { id ->
             val shown = parts.firstOrNull { it.id == id }
@@ -392,10 +385,10 @@ private fun Variants(indices: List<Int>, selected: Int, variant: @Composable (In
     ) { gridItems(indices, key = { it }) { Box(contentAlignment = Alignment.Center) { variant(it) } } }
 }
 
-/** A round variant. Chosen, it grows with a small bounce and gets a ring. */
+/** A round variant. Chosen, it grows and gets a ring. */
 @Composable
 private fun Variant(name: String, chosen: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
-    val scale by animateFloatAsState(if (chosen) 1f else 0.8f, spring(dampingRatio = 0.45f, stiffness = 380f), label = "size")
+    val scale by animateFloatAsState(if (chosen) 1f else 0.8f, tween(120), label = "size")
     val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, label = "ring")
     val color = MaterialTheme.colorScheme.primary
     Box(

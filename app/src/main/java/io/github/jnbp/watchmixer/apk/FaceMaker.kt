@@ -9,6 +9,7 @@ import io.github.jnbp.watchmixer.face.Look
 import io.github.jnbp.watchmixer.face.Occasions
 import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Surface
+import io.github.jnbp.watchmixer.face.Templates
 import io.github.jnbp.watchmixer.ui.FacePainter
 import io.github.jnbp.watchmixer.ui.colorsWith
 import io.github.jnbp.watchmixer.ui.phonePalette
@@ -37,7 +38,7 @@ class FaceMaker(private val context: Context) {
             looks = looks.mapIndexed { index, look ->
                 val colors = look.design.colorsWith(phone)
                 // Names have to be in the package already, so looks with a name of their own are numbered.
-                Look(if (look.name == null && look.template != null) "look_${look.template}" else "look_${index + 1}", look.design, colors.light, colors.dark)
+                Look(if (look.name == null && look.template != null && Templates.byId(look.template) != null) "look_${look.template}" else "look_${index + 1}", look.design, colors.light, colors.dark)
             },
             fields = library.fields,
             schedule = library.plan.takeIf { it.on }?.let { Schedule(index(it.work), index(it.weekend), index(it.otherwise), it.from, it.to) },

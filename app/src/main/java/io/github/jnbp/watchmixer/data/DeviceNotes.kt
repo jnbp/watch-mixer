@@ -12,6 +12,16 @@ class DeviceNotes(context: Context) {
         get() = preferences.getBoolean("guideSeen", false)
         set(value) = preferences.edit { putBoolean("guideSeen", value) }
 
+    /** The look the watch has asked for, and which "Automatic" shows since then, by its id. */
+    var nowLook: Long?
+        get() = preferences.getLong("nowLook", 0).takeIf { it != 0L }
+        set(value) = preferences.edit { putLong("nowLook", value ?: 0) }
+
+    /** How often new colours could not be sent in a row. */
+    var colorTries: Int
+        get() = preferences.getInt("colorTries", 0)
+        set(value) = preferences.edit { putInt("colorTries", value) }
+
     /** Templates and new looks start on a black dial. */
     var black: Boolean
         get() = preferences.getBoolean("black", false)

@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Path
 import android.graphics.drawable.Icon
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.graphics.createBitmap
@@ -45,6 +46,8 @@ class LookWidget : AppWidgetProvider() {
         thread {
             try {
                 manager.updateAppWidget(ids, views(context))
+            } catch (e: Exception) {
+                Log.w("WatchMixer", "Widget not drawn", e)
             } finally {
                 pending.finish()
             }

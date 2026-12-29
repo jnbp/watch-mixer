@@ -6,8 +6,6 @@ import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.WearableListenerService
-import io.github.jnbp.watchmixer.apk.FaceMaker
-import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.LibraryStore
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -18,7 +16,7 @@ class WatchRequests : WearableListenerService() {
     override fun onRequest(nodeId: String, path: String, request: ByteArray): Task<ByteArray>? = when (path) {
         "/battery" -> {
             val percent = getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            ColorWatch.check(applicationContext)
+            thread { ColorWatch.check(applicationContext) }
             Tasks.forResult(byteArrayOf(percent.coerceIn(0, 100).toByte()))
         }
         "/look" -> show(String(request))
@@ -33,11 +31,7 @@ class WatchRequests : WearableListenerService() {
                 runBlocking {
                     val library = LibraryStore(applicationContext).load()
                     val look = library.looks.firstOrNull { "${it.id}" == id } ?: throw IOException("No look $id")
-                    val link = WatchLink(applicationContext)
-                    val watch = link.watch() ?: throw IOException("No watch in reach")
-                    val colors = ColorWatch.colors(applicationContext)
-                    link.send(watch.node, FaceMaker(applicationContext).make(library, now = look.id))
-                    DeviceNotes(applicationContext).sentColors = colors
+                    FaceSender.send(applicationContext, library, now = look.id)
                 }
                 "ok"
             } catch (e: Exception) {

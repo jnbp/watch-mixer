@@ -1,6 +1,7 @@
 package io.github.jnbp.watchmixer.ui
 
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
@@ -8,12 +9,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.IntOffset
 
 /** An element of a grid that a finger carries to another place. Elements with a number as their key can be moved. */
 class Reorder(private val grid: LazyGridState) {
@@ -29,8 +30,8 @@ class Reorder(private val grid: LazyGridState) {
     var order by mutableStateOf<List<Long>?>(null)
         private set
 
-    /** Where the element lies once the grid has followed the last change. */
-    private var expected: IntOffset? = null
+    /** Where the element stands once the grid has followed the last change. */
+    private var expected: Int? = null
 
     private val places get() = grid.layoutInfo.visibleItemsInfo.filter { it.key is Long }
 
@@ -51,7 +52,7 @@ class Reorder(private val grid: LazyGridState) {
         val id = held ?: return false
         offset += by
         val own = places.firstOrNull { it.key == id } ?: return false
-        if (expected != null && own.offset != expected) return false
+        if (expected != null && own.index != expected) return false
         expected = null
         val center = Offset(own.offset.x + own.size.width / 2f, own.offset.y + own.size.height / 2f) + offset
         val target = places.firstOrNull { it.key != id && it.contains(center) } ?: return false
@@ -62,8 +63,31 @@ class Reorder(private val grid: LazyGridState) {
         order = ids
         // It stays under the finger, although its place in the grid is another one now.
         offset += Offset((own.offset.x - target.offset.x).toFloat(), (own.offset.y - target.offset.y).toFloat())
-        expected = target.offset
+        expected = target.index
         return true
+    }
+
+    /** Moves the grid as long as the element is held at its upper or lower edge. */
+    suspend fun scrollAtTheEdge() {
+        while (true) {
+            withFrameMillis { }
+            val own = places.firstOrNull { it.key == held } ?: continue
+            val layout = grid.layoutInfo
+            val top = own.offset.y + offset.y
+            val bottom = top + own.size.height
+            val step = when {
+                top < layout.viewportStartOffset + layout.beforeContentPadding -> -STEP
+                bottom > layout.viewportEndOffset - layout.afterContentPadding -> STEP
+                else -> continue
+            }
+            // It stays under the finger while the others pass by.
+            val way = grid.scrollBy(step)
+            if (way != 0f) move(Offset(0f, way))
+        }
+    }
+
+    private companion object {
+        const val STEP = 14f
     }
 
     fun end(): List<Long>? = order.also {

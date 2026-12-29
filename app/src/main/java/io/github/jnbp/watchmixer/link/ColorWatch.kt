@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.util.Log
-import io.github.jnbp.watchmixer.apk.FaceMaker
 import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.LibraryStore
 import io.github.jnbp.watchmixer.face.PhoneColors
@@ -31,14 +30,23 @@ class ColorWatch : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         scope.launch {
-            try {
+            val again = try {
                 follow(applicationContext)
+                false
             } catch (e: Exception) {
-                // The watch is out of reach. The next occasion tries again, because the old colours stay noted.
                 Log.i("WatchMixer", "New colours not sent: $e")
+                true
             }
-            jobFinished(params, false)
-            if (params.jobId == WAIT) wait(applicationContext)
+            val notes = DeviceNotes(applicationContext)
+            notes.colorTries = if (again) notes.colorTries + 1 else 0
+            if (params.jobId == WAIT) {
+                if (again) soon(applicationContext)
+                // To wait for the next change takes the place of the end of this job.
+                wait(applicationContext)
+            } else {
+                // With every try the pause becomes longer. After some the next occasion has to do.
+                jobFinished(params, again && notes.colorTries < TRIES)
+            }
         }
         return true
     }
@@ -53,6 +61,7 @@ class ColorWatch : JobService() {
     companion object {
         private const val WAIT = 1
         private const val NOW = 2
+        private const val TRIES = 6
 
         /** Where Android keeps the choice of colours that belongs to the wallpaper. */
         private const val SETTING = "theme_customization_overlay_packages"
@@ -63,14 +72,23 @@ class ColorWatch : JobService() {
             schedule(context, JobInfo.Builder(WAIT, ComponentName(context, ColorWatch::class.java)).addTriggerContentUri(uri).setTriggerContentUpdateDelay(4_000).setTriggerContentMaxDelay(30_000))
         }
 
-        /** Another occasion to look: the watch asked for something and is in reach. */
+        /** Another occasion to look: the watch asked for something or the app was opened. */
         fun check(context: Context) {
-            LookWidget.refresh(context)
-            if (changed(context)) schedule(context, JobInfo.Builder(NOW, ComponentName(context, ColorWatch::class.java)).setOverrideDeadline(0))
+            if (!changed(context)) return
+            DeviceNotes(context).colorTries = 0
+            soon(context)
         }
 
+        private fun soon(context: Context) =
+            schedule(context, JobInfo.Builder(NOW, ComponentName(context, ColorWatch::class.java)).setMinimumLatency(1).setBackoffCriteria(5 * 60_000, JobInfo.BACKOFF_POLICY_EXPONENTIAL))
+
         private fun schedule(context: Context, job: JobInfo.Builder) {
-            context.getSystemService(JobScheduler::class.java).schedule(job.build())
+            try {
+                context.getSystemService(JobScheduler::class.java).schedule(job.build())
+            } catch (e: RuntimeException) {
+                // Following the colours is a comfort. Nothing else may fail because of it.
+                Log.w("WatchMixer", "Job not accepted", e)
+            }
         }
 
         fun colors(context: Context): String = phonePalette(context).toString()
@@ -84,11 +102,8 @@ class ColorWatch : JobService() {
         private suspend fun follow(context: Context) {
             LookWidget.refresh(context)
             if (!changed(context)) return
-            val link = WatchLink(context)
-            val watch = link.watch() ?: return
-            val colors = colors(context)
-            link.send(watch.node, FaceMaker(context).make(LibraryStore(context).load()))
-            DeviceNotes(context).sentColors = colors
+            val library = LibraryStore(context).load()
+            FaceSender.send(context, library, DeviceNotes(context).nowLook?.takeIf { id -> library.looks.any { it.id == id } })
         }
     }
 }

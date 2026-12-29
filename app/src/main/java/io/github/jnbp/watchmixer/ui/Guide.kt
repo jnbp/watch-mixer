@@ -312,8 +312,9 @@ private fun Connect(model: AppModel, back: () -> Unit, search: () -> Unit) = whe
     WatchApp.NO_WATCH -> {
         Words(R.string.guide_lost_title, R.string.guide_lost_text)
         Hint(stringResource(R.string.guide_lost_check))
-        Go(R.string.guide_again, onClick = search)
-        Ways(back, R.string.guide_without) { model.guideTo(GuideStep.LOOK) }
+        // The search goes on by itself, so the large button leads on.
+        Go(R.string.guide_without) { model.guideTo(GuideStep.LOOK) }
+        Ways(back, R.string.guide_again, search)
     }
     WatchApp.MISSING -> {
         Words(R.string.guide_missing_title, R.string.guide_missing_text)

@@ -87,6 +87,7 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
     }
     val grid = rememberLazyGridState()
     val moving = remember(grid) { Reorder(grid) }
+    if (moving.held != null) LaunchedEffect(moving) { moving.scrollAtTheEdge() }
     // While one is on its way, the page has its own order.
     val order = moving.order?.mapNotNull { id -> looks.firstOrNull { it.id == id } } ?: looks
     BoxWithConstraints {
@@ -157,7 +158,10 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
                 item(key = "scan") {
                     val context = LocalContext.current
                     NewTile(R.drawable.ic_scan, R.string.scan, Modifier.animateItem()) {
-                        scanLook(context) { look -> if (look == null) Toast.makeText(context, R.string.scan_nothing, Toast.LENGTH_LONG).show() else model.openShared(look) }
+                        scanLook(context) { look ->
+                            val problem = if (look == null) R.string.scan_nothing else if (!model.openShared(look)) R.string.full_title else null
+                            problem?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                        }
                     }
                 }
             }

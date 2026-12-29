@@ -2,6 +2,7 @@ package io.github.jnbp.watchmixer.data
 
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.Surface
+import io.github.jnbp.watchmixer.face.Templates
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.zip.DeflaterOutputStream
@@ -40,7 +41,9 @@ object LookCode {
                 }
                 String(bytes, 0, size)
             }
-            LibraryJson.readLook(text).let { it.copy(name = it.name?.take(30)) }
+            LibraryJson.readLook(text).let { look ->
+                look.copy(template = look.template?.takeIf { Templates.byId(it) != null }, name = look.name?.replace(Regex("\\s+"), " ")?.trim()?.take(30)?.ifEmpty { null })
+            }
         } catch (_: Exception) {
             null
         }

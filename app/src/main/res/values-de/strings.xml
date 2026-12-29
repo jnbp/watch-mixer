@@ -32,10 +32,10 @@
     <string name="date_note">Liegt dort ein Feld, weicht das Datum aus oder entfällt.</string>
     <string name="always_on_note">So sieht die Uhr aus, wenn sie ruht. Wenig Licht spart Akku.</string>
     <string name="send_all">Alle Looks senden</string>
-    <string name="state_busy">Das Watchface wird gebaut und geprüft.</string>
+    <string name="state_busy">Das Zifferblatt wird gebaut und geprüft.</string>
     <string name="state_waiting">Gesendet. Die Uhr installiert gerade.</string>
-    <string name="state_done">Fertig, das Watchface ist auf deiner Uhr.</string>
-    <string name="state_installed">Installiert. Tippe in Watch Mixer auf der Uhr auf „Einschalten“, oder halte das aktuelle Watchface gedrückt und wähle Watch Mixer.</string>
+    <string name="state_done">Fertig, das Zifferblatt ist auf deiner Uhr.</string>
+    <string name="state_installed">Installiert. Tippe in Watch Mixer auf der Uhr auf „Einschalten“, oder halte das aktuelle Zifferblatt gedrückt und wähle Watch Mixer.</string>
     <string name="state_no_watch">Deine Uhr ist gerade nicht erreichbar. Leg sie neben das Handy und prüfe, ob Bluetooth an ist.</string>
     <string name="state_no_answer">Die Uhr antwortet nicht. Ist Watch Mixer dort installiert?</string>
     <string name="state_failed">Das hat nicht geklappt. Mehr steht im Protokoll unter „Uhr“.</string>
@@ -162,7 +162,7 @@
     <string name="source_steps">Schritte</string>
     <string name="source_heart_rate">Puls</string>
     <string name="source_watch_battery">Akku der Uhr</string>
-    <string name="source_phone_battery">Akku vom Telefon</string>
+    <string name="source_phone_battery">Akku vom Handy</string>
     <string name="source_both_batteries">Beide Akkus</string>
     <string name="source_next_event">Nächster Termin</string>
     <string name="source_sunrise_sunset">Sonnenauf- und -untergang</string>
@@ -204,7 +204,7 @@
     <string name="part_phone_colors">Handyfarben</string>
     <string name="phone_colors_accents">Nur Akzente</string>
     <string name="phone_colors_all">Alles</string>
-    <string name="phone_colors_note">Farben vom Telefon passen zum Hintergrundbild. Ändern sie sich, zieht die Uhr von selbst nach. Bei „Nur Akzente“ behält das Zifferblatt die Farben, die du unter „Farben“ auswählst.</string>
+    <string name="phone_colors_note">Farben vom Handy passen zum Hintergrundbild. Ändern sie sich, zieht die Uhr von selbst nach. Bei „Nur Akzente“ behält das Zifferblatt die Farben, die du unter „Farben“ auswählst.</string>
     <string name="settings">Einstellungen</string>
     <string name="solid">In 3D ansehen</string>
     <string name="solid_turn">Drehen</string>
@@ -234,7 +234,7 @@
     <string name="guide_send">Auf die Uhr senden</string>
     <string name="guide_keep">Look behalten</string>
     <string name="guide_on_title">Schalt sie ein</string>
-    <string name="guide_on_text">Watch Mixer öffnet sich auf der Uhr. Tippe dort auf „Einschalten“. Fehlt der Knopf, halte das aktuelle Watchface gedrückt und wähle Watch Mixer.</string>
+    <string name="guide_on_text">Watch Mixer öffnet sich auf der Uhr. Tippe dort auf „Einschalten“. Fehlt der Knopf, halte das aktuelle Zifferblatt gedrückt und wähle Watch Mixer.</string>
     <string name="guide_on">Einschalten</string>
     <string name="guide_done_title">Sie gehört dir</string>
     <string name="guide_done_text">Halte das Zifferblatt auf der Uhr gedrückt, um den Look zu wechseln.</string>
@@ -358,7 +358,6 @@
     <string name="seconds_digits">Ziffern</string>
     <string name="share">Teilen</string>
     <string name="share_text">Scanne diesen Code mit Watch Mixer auf einem anderen Handy: Meine Looks, ganz unten.</string>
-    <string name="share_link">Link senden</string>
     <string name="share_code">QR-Code dieses Looks</string>
     <string name="scan">Look scannen</string>
     <string name="scan_nothing">Kein Look gefunden.</string>

@@ -2,6 +2,7 @@ package io.github.jnbp.watchmixer
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -43,7 +44,8 @@ class MainActivity : ComponentActivity() {
     /** A link with a look, from a message or a QR code. */
     private fun openShared(intent: Intent) {
         val link = intent.dataString ?: return
-        LookCode.read(link)?.let(model::openShared)
+        val look = LookCode.read(link) ?: return
+        if (!model.openShared(look)) Toast.makeText(this, R.string.full_title, Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {

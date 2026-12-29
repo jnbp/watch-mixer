@@ -69,8 +69,8 @@ class FieldValues(private val context: Context) {
             putString("date", data.getString("date"))
             putInt("goal", data.getInt("goal", 8))
             putString("looks", data.getString("looks"))
-            // A new watch face starts with the first look again.
-            remove("current")
+            // The look the watch has asked for, or nothing for the usual order.
+            putString("current", data.getString("now"))
         }
         val photo = data.getAsset("photo")
         if (photo == null) photoFile.delete() else keep(photo, photoFile)

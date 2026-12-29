@@ -9,7 +9,7 @@
     <string name="look_at_phone">Look at your phone.</string>
     <string name="no_phone">No phone connected.</string>
     <string name="phone_failed">Nothing opened. Open Watch Mixer on the phone yourself.</string>
-    <string name="installed">It is here. Only switch it on.</string>
+    <string name="installed">It is here. Just switch it on.</string>
     <string name="activate">Use this face</string>
     <string name="activate_help">Hold the current watch face and pick Watch Mixer.</string>
     <string name="remove">Remove watch face</string>

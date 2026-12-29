@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import io.github.jnbp.watchmixer.apk.FaceMaker
 import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.Library
 import io.github.jnbp.watchmixer.data.LibraryJson
@@ -31,7 +30,7 @@ import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
 import io.github.jnbp.watchmixer.link.ColorWatch
-import io.github.jnbp.watchmixer.link.FieldLink
+import io.github.jnbp.watchmixer.link.FaceSender
 import io.github.jnbp.watchmixer.link.WatchLink
 import io.github.jnbp.watchmixer.ui.shuffle
 import io.github.jnbp.watchmixer.widget.LookWidget
@@ -166,17 +165,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         sharing?.cancel()
         sharing = viewModelScope.launch {
             delay(1_000)
-            shareValues()
+            FaceSender.share(getApplication(), library)
         }
-    }
-
-    private suspend fun shareValues() = try {
-        FieldLink.share(getApplication(), library, OwnPhoto.bytes(getApplication()))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        // A phone without a watch has nowhere to put them.
-        Log.i(TAG, "Field values not shared: $e")
     }
 
     private val blackState = mutableStateOf(device.black)
@@ -212,6 +202,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     fun adjust(design: Design) {
         val current = draft ?: return
+        if (current.design == design) return
         if (!adjusting) return edit(design).also { adjusting = true }
         draft = current.copy(design = design)
     }
@@ -256,14 +247,15 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     /** An own look from scratch, beginning with [design]. */
     fun openNew(design: Design) = open(Draft(null, null, null, design))
 
-    /** A look from somebody else. It is only kept when the user saves it. */
-    fun openShared(look: SavedLook) {
+    /** A look from somebody else. It is only kept when the user saves it. False if unsaved changes have no room. */
+    fun openShared(look: SavedLook): Boolean {
         // What is in the mixer right now is not thrown away.
-        if (changed && !save()) return
+        if (changed && !save()) return false
         if (guide != null) closeGuide(Page.MINE)
         page = Page.MINE
         open(Draft(null, look.template, look.name, look.design))
         changed = true
+        return true
     }
 
     fun openRandom() {
@@ -400,7 +392,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         opened = Opened.NO
         viewModelScope.launch {
             findWatch()
-            ColorWatch.check(getApplication())
+            withContext(Dispatchers.Default) { ColorWatch.check(getApplication()) }
         }
     }
 
@@ -511,22 +503,12 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         }
     }
 
-    private suspend fun transfer(): SendState {
-        val watch = link.watch()
-        if (watch == null) {
-            note("No watch in reach. It has to be paired with this phone, and Bluetooth has to be on.")
-            return SendState.NO_WATCH
-        }
-        if (!watch.announced) note("${watch.node.displayName} has not announced the watch app yet, trying anyway")
-        val colors = ColorWatch.colors(getApplication())
-        val face = FaceMaker(getApplication()).make(library)
-        note("${library.looks.size} looks, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms, ${face.file.length() / 1024} KB")
-        shareValues()
-        link.send(watch.node, face)
-        device.sentColors = colors
-        ColorWatch.wait(getApplication())
-        note("Sent to ${watch.node.displayName}")
-        return SendState.WAITING
+    private suspend fun transfer(): SendState = try {
+        note(FaceSender.send(getApplication(), library, now = null))
+        SendState.WAITING
+    } catch (_: FaceSender.NoWatch) {
+        note("No watch in reach. It has to be paired with this phone, and Bluetooth has to be on.")
+        SendState.NO_WATCH
     }
 
     private fun note(line: String) {

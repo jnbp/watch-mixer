@@ -66,7 +66,7 @@
 </tr>
 <tr>
 <td valign="top"><b>Tiles</b><br>Both batteries, the countdown, the daily goal, and your looks to switch between with a tap.</td>
-<td valign="top"><b>Share a look</b><br>As a QR code or a link. Everything is in the code itself, nothing is uploaded.</td>
+<td valign="top"><b>Share a look</b><br>As a QR code. Everything is in the code itself, nothing is uploaded.</td>
 <td valign="top"><b>On the home screen</b><br>Your first look as a clock widget on the phone.</td>
 </tr>
 </table>

@@ -1,7 +1,6 @@
 package io.github.jnbp.watchmixer.ui
 
 import android.content.Context
-import android.content.Intent
 import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,10 +33,9 @@ import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.data.LookCode
 import io.github.jnbp.watchmixer.data.SavedLook
 
-/** The look as a QR code for somebody beside you, or as a link. */
+/** The look as a QR code for somebody beside you. */
 @Composable
 fun ShareLook(look: SavedLook, onClose: () -> Unit) {
-    val context = LocalContext.current
     val link = remember(look) { LookCode.write(look) }
     AlertDialog(
         onDismissRequest = onClose,
@@ -49,13 +46,7 @@ fun ShareLook(look: SavedLook, onClose: () -> Unit) {
                 Text(stringResource(R.string.share_text))
             }
         },
-        confirmButton = {
-            TextButton(onClick = {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
-                context.startActivity(Intent.createChooser(send, null))
-            }) { Text(stringResource(R.string.share_link)) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(android.R.string.ok)) } },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(android.R.string.ok)) } },
     )
 }
 

@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 /** Lays the values of the fields and the names of the looks down for the watch. They arrive once it is in reach, and nothing has to run for that. */
 object FieldLink {
-    suspend fun share(context: Context, library: Library, photo: ByteArray?) {
+    suspend fun share(context: Context, library: Library, now: Long?, photo: ByteArray?) {
         val values = library.fields.values
         val pictures = pictures(context, library)
         val request = PutDataMapRequest.create("/fields").apply {
@@ -27,6 +27,7 @@ object FieldLink {
             dataMap.putString("zone", values.zone)
             dataMap.putString("date", values.date.pattern)
             dataMap.putInt("goal", values.goal)
+            dataMap.putString("now", now?.toString().orEmpty())
             // One line for each look: its id and its name.
             dataMap.putString("looks", library.looks.joinToString("\n") { "${it.id} ${it.name ?: context.getString(templateName(it.template))}" })
             for ((id, picture) in pictures) dataMap.putAsset("look_$id", Asset.createFromBytes(picture))

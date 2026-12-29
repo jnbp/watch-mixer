@@ -358,7 +358,6 @@
     <string name="seconds_digits">Digits</string>
     <string name="share">Share</string>
     <string name="share_text">Scan this code with Watch Mixer on another phone: My looks, at the very bottom.</string>
-    <string name="share_link">Send a link</string>
     <string name="share_code">QR code of this look</string>
     <string name="scan">Scan a look</string>
     <string name="scan_nothing">No look found.</string>
