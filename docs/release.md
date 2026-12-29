@@ -18,7 +18,7 @@ Everything is built on GitHub. No computer is needed once the keys are set up.
 
 ## Set up the keys once
 
-`tools/setup-release-secrets.command` creates the GitHub release key outside of the repository and stores the secrets. Keep the key and its password in two places: without them, installed apps cannot be updated.
+`tools/setup-release-secrets.command` creates the GitHub release key outside of the repository and stores the secrets. It can also write a text file with all four values next to the key, as a backup for a password manager. Keep the key and its password in two places: without them, installed apps cannot be updated.
 
 | Secret | What it is |
 |---|---|

@@ -7,8 +7,10 @@
 # - Setzt die Secrets nur mit "gh secret set", nur wenn gh installiert und angemeldet ist, und
 #   fragt vor jedem einzelnen. Ohne gh zeigt es, was wo einzutragen ist.
 # - Bietet an, die Repository-Variable PLAY_TRACK=internal zu setzen (fragt vorher).
-# - Passwörter werden verdeckt eingegeben, nie angezeigt, nie in eine Datei geschrieben und nur
-#   über die Standardeingabe an gh gegeben (nicht als Argument, also nicht in der Prozessliste).
+# - Passwörter werden verdeckt eingegeben, nie angezeigt und nur über die Standardeingabe an gh
+#   gegeben (nicht als Argument, also nicht in der Prozessliste).
+# - Schreibt auf Wunsch eine Sicherung als Textdatei neben den Schlüssel, mit allen vier Werten im
+#   Klartext. Nur diese Datei enthält das Passwort; sie gehört in einen Passwort-Manager.
 set -u
 set +x
 umask 077
@@ -37,6 +39,19 @@ read_secret() {
         if [ -n "$a" ] && [ "$a" = "$b" ]; then printf -v "$2" '%s' "$a"; return; fi
         echo "Leer oder nicht gleich, bitte noch einmal."
     done
+}
+write_backup() {
+    # write_backup <Datei>: alle vier Werte im Klartext, nur für den eigenen Benutzer lesbar.
+    {
+        echo "Watch Mixer: Schlüssel für die APKs auf GitHub ($REPO)"
+        echo "Geheim halten. Ohne diese Werte lassen sich installierte Versionen nicht mehr aktualisieren."
+        echo
+        echo "KEYSTORE_PASSWORD"; printf '%s\n\n' "$GH_STORE_PASS"
+        echo "KEY_ALIAS"; printf '%s\n\n' "$GH_ALIAS"
+        echo "KEY_PASSWORD"; printf '%s\n\n' "$GH_KEY_PASS"
+        echo "KEYSTORE_BASE64 (die Schlüsseldatei $(basename "$GH_KS") als Text, eine Zeile)"
+        base64 < "$GH_KS" | tr -d '\n'; echo
+    } > "$1" && chmod 600 "$1"
 }
 inside_repo() {
     # 0, wenn der Ordner $1 im Repository liegt (dort darf kein Schlüssel hin).
@@ -93,6 +108,7 @@ if inside_repo "$KEYDIR"; then
 fi
 GH_KS="$KEYDIR/watch-mixer-github.jks"
 GH_ALIAS="watchmixer-github"
+GENERATED=0
 if [ -f "$GH_KS" ]; then
     echo "Es gibt schon $GH_KS: der wird verwendet (nie überschreiben, sonst lassen sich installierte APKs nicht mehr aktualisieren)."
     read -r -p "Alias des Schlüssels [$GH_ALIAS]: " a; GH_ALIAS="${a:-$GH_ALIAS}"
@@ -104,7 +120,11 @@ if [ -f "$GH_KS" ]; then
     fi
 else
     if ask_yes "Neuen GitHub-Release-Schlüssel in $GH_KS anlegen?"; then
-        read_secret "Neues Passwort (mindestens 6 Zeichen; im Passwort-Manager notieren)" GH_STORE_PASS
+        if ask_yes "Ein sicheres Passwort automatisch erzeugen? (Es steht danach in der Sicherungsdatei)"; then
+            GH_STORE_PASS="$(openssl rand -hex 20)"; GENERATED=1
+        else
+            read_secret "Neues Passwort (mindestens 6 Zeichen)" GH_STORE_PASS
+        fi
         GH_KEY_PASS="$GH_STORE_PASS"
         export GH_STORE_PASS GH_KEY_PASS
         "$KEYTOOL" -genkeypair -keystore "$GH_KS" -storetype PKCS12 -alias "$GH_ALIAS" -keyalg RSA -keysize 4096 \
@@ -120,6 +140,17 @@ if [ -n "$GH_KS" ]; then
     export GH_STORE_PASS
     echo; echo "SHA-256 des Zertifikats (öffentlich, für README/Release-Notes):"
     "$KEYTOOL" -list -v -keystore "$GH_KS" -alias "$GH_ALIAS" -storepass:env GH_STORE_PASS 2>/dev/null | grep -i "SHA256:" | head -1
+    BACKUP="$KEYDIR/WatchMixer-Secrets.txt"
+    # Ein erzeugtes Passwort kennt sonst niemand, deshalb dann ohne Frage.
+    if [ "$GENERATED" = 1 ] || ask_yes "Alle vier Werte als Textdatei sichern ($BACKUP)?"; then
+        if write_backup "$BACKUP"; then
+            echo "  Gesichert: $BACKUP"
+            open -e "$BACKUP" 2>/dev/null || true
+        else
+            echo "  Die Sicherung ist gescheitert. Abgebrochen, es wurde kein Secret gesetzt."
+            read -r -p "Enter zum Schließen. " _; exit 1
+        fi
+    fi
     if [ "$GH_OK" != 1 ] && ask_yes "Base64 des Keystores für das Secret KEYSTORE_BASE64 in die Zwischenablage kopieren?"; then
         base64 < "$GH_KS" | tr -d '\n' | pbcopy && echo "  In der Zwischenablage (danach etwas anderes kopieren)."
     fi
