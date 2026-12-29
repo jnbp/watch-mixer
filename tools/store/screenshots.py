@@ -7,10 +7,12 @@ The looks in library.json are put into the app first, so every run shows the sam
 """
 import os
 import re
+import struct
 import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
+import zlib
 from xml.sax.saxutils import escape
 
 APP = "io.github.jnbp.watchmixer"
@@ -96,6 +98,24 @@ def load_own_font():
         shell(f"run-as {APP} sh -c 'mkdir -p files; cat > files/own_font.ttf'", input=f.read())
 
 
+def load_own_photo():
+    """Puts a painted evening sky where the app keeps the photo that the user has picked."""
+    size = 450
+    rows = bytearray()
+    for y in range(size):
+        rows.append(0)
+        for x in range(size):
+            sun = max(0.0, 1 - ((x - 300) ** 2 + (y - 250) ** 2) ** 0.5 / 170)
+            rows += bytes(int(min(255, low + (high - low) * y / size + sun * 90)) for low, high in ((38, 226), (60, 142), (112, 96)))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b"")
+    shell(f"run-as {APP} sh -c 'cat > files/own_photo.png'", input=png)
+
+
 def main(apk, out):
     adb("install", "-r", apk)
     shell("settings put global hide_error_dialogs 1")
@@ -134,6 +154,7 @@ def main(apk, out):
         shot("guide_3_look")
         seed()
         load_own_font()
+        load_own_photo()
         start()
         shot("1_discover")
         tap(text["create_start"])
@@ -148,9 +169,22 @@ def main(apk, out):
         shot("own_font")
         tap(text["shows_all"])
         shot("all_variants")
+        tap(text["part_surface"])
+        shot("all_surfaces")
+        tap(text["surface_photo"])
+        shot("own_photo")
         tap(text["shows_all"])
+        tap(text["part_colors"])
+        tap(text["colors_own"])
+        tap(text["own_hands"])
+        shot("own_colors")
         tap(text["back"])
         tap(text["discard"])
+        tap(text["mood_nature"])
+        scroll()
+        shot("nature")
+        shell("input swipe 540 900 540 1900 400")
+        tap(text["mood_classic"])
         scroll()
         tap(text["look_dome"])
         tap(text["part_hands"])

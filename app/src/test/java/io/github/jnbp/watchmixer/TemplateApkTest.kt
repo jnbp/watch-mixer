@@ -32,4 +32,30 @@ class TemplateApkTest {
         template.delete()
         target.delete()
     }
+
+    @Test
+    fun theOwnPhotoReplacesOnlyItsStandIn() {
+        val template = File.createTempFile("template", ".apk")
+        val target = File.createTempFile("target", ".apk")
+        val pictures = File("../watchface/src/main/res/drawable-nodpi").listFiles()!!.toList() + File("../shared/res/drawable-nodpi").listFiles()!!
+        ZipOutputStream(template.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("res/a.xml"))
+            zip.write("<WatchFace/>".toByteArray())
+            for (picture in pictures) {
+                zip.putNextEntry(ZipEntry("res/${picture.name}"))
+                zip.write(picture.readBytes())
+            }
+        }
+        val photo = "a photo".toByteArray()
+        val preview = "a preview".toByteArray()
+        TemplateApk.fill(template, "<WatchFace/>", preview, target, ownPhoto = photo)
+        ZipFile(target).use { zip ->
+            for (picture in pictures) {
+                val expected = if (picture.name == "wm_photo.png") photo else if (picture.name == "preview.png") preview else picture.readBytes()
+                assertArrayEquals(picture.name, expected, zip.getInputStream(zip.getEntry("res/${picture.name}")).use { it.readBytes() })
+            }
+        }
+        template.delete()
+        target.delete()
+    }
 }

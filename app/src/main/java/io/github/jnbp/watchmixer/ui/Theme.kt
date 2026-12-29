@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 import io.github.jnbp.watchmixer.R
+import io.github.jnbp.watchmixer.face.Colors
 import io.github.jnbp.watchmixer.face.Design
 
 private val light = lightColorScheme(
@@ -110,7 +111,9 @@ fun Design.lookColors(phone: PhonePalette, hour: Int): LookColors {
     val dark = isDark(hour)
     val palette = colorsWith(phone).let { if (dark) it.dark else it.light }
     fun color(text: String) = Color(text.toColorInt())
-    return LookColors(color(palette.dial), color(palette.ink), color(palette.accent), dark)
+    // Own colours can lie close together. The app stays readable all the same.
+    val ink = if (Colors.contrast(palette.dial, palette.ink) < 4.5f) Colors.readable(palette.dial) else palette.ink
+    return LookColors(color(palette.dial), color(ink), color(palette.accent), dark)
 }
 
 val LocalLookColors = staticCompositionLocalOf<LookColors> { error("No look") }

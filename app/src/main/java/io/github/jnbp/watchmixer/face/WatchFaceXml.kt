@@ -115,6 +115,26 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     // ---- shapes ----
 
     private fun layers(layers: List<Layer>) = layers.forEach { layer ->
+        val shown = layer.shown ?: return@forEach shapes(layer)
+        tag("Condition") {
+            tag("Expressions") { expression("shown", condition(shown)) }
+            tag("Compare", "expression" to "shown") { group("shown") { shapes(layer) } }
+        }
+    }
+
+    private fun condition(shown: Shown): String = when (shown) {
+        is Shown.Weekday -> "[DAY_OF_WEEK] == ${shown.day}"
+        is Shown.Moon -> "[MOON_PHASE_TYPE] == ${shown.phase}"
+        is Shown.Weather -> "[WEATHER.IS_AVAILABLE] && (" + shown.sky.codes.joinToString(" || ") { "[WEATHER.CONDITION] == $it" } + ")" +
+            when (shown.sky.day) {
+                null -> ""
+                true -> " && [WEATHER.IS_DAY]"
+                false -> " && ![WEATHER.IS_DAY]"
+            }
+        Shown.WeatherKnown -> "[WEATHER.IS_AVAILABLE]"
+    }
+
+    private fun shapes(layer: Layer) {
         val plain = mutableListOf<Shape>()
         fun flush() {
             if (plain.isEmpty()) return
@@ -128,6 +148,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             when (shape) {
                 is Label -> { flush(); label(shape, layer.y) }
                 is Picture -> { flush(); picture(shape, layer.turn) }
+                is Cover -> { flush(); cover(shape) }
                 else -> plain += shape
             }
         }
@@ -144,6 +165,10 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         Turn.MINUTE -> "[MINUTE] * 6"
         Turn.SECOND -> "[SECOND] * 6"
         Turn.SECOND_SMOOTH -> "[SECOND_MILLISECOND] * 6"
+        Turn.DAY -> "[HOUR_0_23] * 15 + [MINUTE] * 0.25"
+        Turn.BATTERY -> "[BATTERY_PERCENT] * 3.6"
+        Turn.STEPS -> "clamp([STEP_PERCENT], 0, 100) * 3.6"
+        Turn.FULL -> "360"
     }
 
     private fun draw(shape: Shape) {
@@ -151,6 +176,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         fun stroke(width: Float) = tag("Stroke", "color" to shape.color, "thickness" to width * PX)
         when (shape) {
             is Disc -> box("Ellipse", shape.x - shape.r, shape.y - shape.r, 2 * shape.r, 2 * shape.r) { fill() }
+            is Oval -> box("Ellipse", shape.x - shape.width / 2, shape.y - shape.height / 2, shape.width, shape.height) { fill() }
             is Ring -> box("Ellipse", shape.x - shape.r, shape.y - shape.r, 2 * shape.r, 2 * shape.r) { stroke(shape.width) }
             is Line -> tag("Line", "startX" to at(shape.x1), "startY" to at(shape.y1), "endX" to at(shape.x2), "endY" to at(shape.y2)) { stroke(shape.width) }
             is Bar -> box(
@@ -162,16 +188,25 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 "cornerRadiusX" to shape.round * PX, "cornerRadiusY" to shape.round * PX,
             ) { fill() }
             // The format has no filled slices. A stroke as wide as the radius gives the same.
-            is Slice -> arc(shape.r / 2, shape.start, shape.end, shape.endTurn) { stroke(shape.r) }
-            is RimArc -> arc(shape.r, 0f, 0f, shape.end) { tag("Stroke", "color" to shape.color, "thickness" to shape.width * PX, "cap" to "ROUND") }
-            is Label, is Picture -> error("Not part of a drawing")
+            is Slice -> arc(shape.x, shape.y, shape.r / 2, shape.start, shape.end, "endAngle", shape.endTurn.takeIf { it != Turn.NONE }?.let(::angle)) { stroke(shape.r) }
+            is RimArc -> {
+                val far = shape.start + shape.sweep
+                val full = shape.end == Turn.FULL
+                val grown = "(${angle(shape.end)}) * ${number(shape.sweep / 360)}"
+                arc(
+                    0f, 0f, shape.r, if (shape.backwards) far else shape.start, if (shape.backwards || full) far else shape.start,
+                    if (shape.backwards) "startAngle" else "endAngle", if (full) null else if (shape.backwards) "${number(far)} - $grown" else "${number(shape.start)} + $grown",
+                ) { tag("Stroke", "color" to shape.color, "thickness" to shape.width * PX, "cap" to "ROUND") }
+            }
+            is Label, is Picture, is Cover -> error("Not part of a drawing")
         }
     }
 
-    private fun arc(r: Float, start: Float, end: Float, endTurn: Turn, paint: () -> Unit) =
-        tag("Arc", "centerX" to CENTER, "centerY" to CENTER, "width" to 2 * r * PX, "height" to 2 * r * PX, "startAngle" to start, "endAngle" to end) {
+    /** [moving] is the angle that follows [value]. */
+    private fun arc(x: Float, y: Float, r: Float, start: Float, end: Float, moving: String, value: String?, paint: () -> Unit) =
+        tag("Arc", "centerX" to at(x), "centerY" to at(y), "width" to 2 * r * PX, "height" to 2 * r * PX, "startAngle" to start, "endAngle" to end) {
             paint()
-            if (endTurn != Turn.NONE) tag("Transform", "target" to "endAngle", "value" to angle(endTurn))
+            if (value != null) tag("Transform", "target" to moving, "value" to value)
         }
 
     private fun box(type: String, x: Float, y: Float, width: Float, height: Float, vararg more: Pair<String, Any>, paint: () -> Unit) =
@@ -183,6 +218,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             LabelValue.Hours, LabelValue.Minutes, LabelValue.Day -> 2
             LabelValue.Time -> 5
             LabelValue.WeekdayAndDay -> 8
+            LabelValue.Temperature -> 4
         }
         val width = (label.size * (letters * 0.8f + 0.8f) * PX).roundToInt()
         val height = (label.size * 1.6f * PX).roundToInt()
@@ -201,6 +237,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             LabelValue.Minutes -> clock("mm")
             LabelValue.Time -> clock("hh:mm")
             LabelValue.Day -> text("<Template><![CDATA[%s]]><Parameter expression=\"[DAY]\"/></Template>")
+            LabelValue.Temperature -> text("<Template><![CDATA[%s°]]><Parameter expression=\"[WEATHER.TEMPERATURE]\"/></Template>")
             LabelValue.WeekdayAndDay ->
                 text("<Template><![CDATA[%s %s]]><Parameter expression=\"[DAY_OF_WEEK_S]\"/><Parameter expression=\"[DAY]\"/></Template>")
         }
@@ -208,10 +245,10 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
 
     private fun picture(picture: Picture, turn: Turn) {
         // Parts only take whole pixels, so the pivot is worked out from the rounded box.
-        val x = at(PictureHand.LEFT).roundToInt()
-        val y = at(PictureHand.TOP).roundToInt()
-        val width = (PictureHand.WIDTH * PX).roundToInt()
-        val height = (PictureHand.HEIGHT * PX).roundToInt()
+        val x = at(PictureHand.LEFT * picture.width).roundToInt()
+        val y = at(PictureHand.TOP * picture.length).roundToInt()
+        val width = (PictureHand.WIDTH * picture.width * PX).roundToInt()
+        val height = (PictureHand.HEIGHT * picture.length * PX).roundToInt()
         tag(
             "PartImage", "x" to x, "y" to y, "width" to width, "height" to height,
             "pivotX" to (CENTER - x) / width, "pivotY" to (CENTER - y) / height, "tintColor" to picture.color,
@@ -220,6 +257,13 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             tag("Image", "resource" to picture.hand.resource)
         }
     }
+
+    private fun cover(cover: Cover) {
+        val tint = if (cover.resource == Cover.PHOTO) emptyArray() else arrayOf<Pair<String, Any>>("tintColor" to cover.color)
+        tag("PartImage", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE, *tint) { tag("Image", "resource" to cover.resource) }
+    }
+
+    private fun number(value: Float) = String.format(Locale.ROOT, "%.4f", value)
 
     private fun at(value: Float) = CENTER + value * PX
 

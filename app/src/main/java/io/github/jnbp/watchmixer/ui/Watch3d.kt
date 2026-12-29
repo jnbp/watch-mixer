@@ -234,7 +234,7 @@ fun Stage(
             }
         }
     }
-    val font = LocalOwnFont.current
+    val font = LocalOwnFiles.current
     androidx.compose.foundation.Canvas(modifier) {
         frame
         font
@@ -255,9 +255,9 @@ fun Stage(
 /** The lowest layer of the watch that looks different, or null if only settings changed. */
 fun Design.changedFrom(other: Design): Part3d? = when {
     this == other -> null
-    colors != other.colors || phoneColors != other.phoneColors || mode != other.mode || surface != other.surface || display != other.display -> Part3d.GROUND
-    numerals != other.numerals || markers != other.markers || font != other.font || date != other.date -> Part3d.DIAL
-    hands != other.hands || seconds != other.seconds -> Part3d.HANDS
+    colors != other.colors || phoneColors != other.phoneColors || mode != other.mode || surface != other.surface || display != other.display || rim != other.rim -> Part3d.GROUND
+    numerals != other.numerals || markers != other.markers || font != other.font || date != other.date || extra != other.extra || numeralSize != other.numeralSize -> Part3d.DIAL
+    hands != other.hands || seconds != other.seconds || handLength != other.handLength || handWidth != other.handWidth -> Part3d.HANDS
     else -> null
 }
 

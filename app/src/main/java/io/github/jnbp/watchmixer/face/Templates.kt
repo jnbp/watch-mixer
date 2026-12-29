@@ -37,6 +37,16 @@ object Templates {
         Template("time_slice", Design(numerals = Numerals.NONE, markers = Markers.DOTS, hands = Hands.STRAIGHT, seconds = Seconds.NONE, surface = Surface.SWEEP, date = DateStyle.WINDOW_BOTTOM, colors = ColorSets.ink)),
         Template("duet", Design(display = Display.BOTH, numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.TRACK, hands = Hands.STRAIGHT, mode = dark, colors = ColorSets.midnight)),
         Template("candy", Design(font = FaceFont.FREDOKA, markers = Markers.DOTS, hands = Hands.CIRCLE, seconds = Seconds.RING, surface = Surface.INNER, colors = ColorSets.plum)),
+        Template("evening_hills", Design(numerals = Numerals.NONE, markers = Markers.HOURS, hands = Hands.BATON, seconds = Seconds.DOT, surface = Surface.HILLS, mode = Mode.DAY_NIGHT, colors = ColorSets.copper)),
+        Template("summit", Design(numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.QUARTERS, hands = Hands.SWORD, surface = Surface.MOUNTAINS, extra = Extra.WEATHER, mode = dark, colors = ColorSets.harbour)),
+        Template("coast", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.NONE, seconds = Seconds.NONE, surface = Surface.SEA, extra = Extra.WEATHER, mode = Mode.DAY_NIGHT, colors = ColorSets.lagoon)),
+        Template("skyline", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.HEADLINE, markers = Markers.NONE, seconds = Seconds.RING, surface = Surface.CITY, date = DateStyle.TEXT, mode = dark, colors = ColorSets.midnight)),
+        Template("energy", Design(font = FaceFont.OUTFIT, markers = Markers.HOURS, hands = Hands.BATON, rim = Rim.BOTH, colors = ColorSets.ink)),
+        Template("sunburst", Design(numerals = Numerals.NONE, markers = Markers.DOUBLE, hands = Hands.SWORD, surface = Surface.BRUSHED, date = DateStyle.WINDOW_RIGHT, mode = dark, colors = ColorSets.stone)),
+        Template("cabin", Design(numerals = Numerals.ARABIC_QUARTERS, font = FaceFont.BOOK, markers = Markers.DOTS, hands = Hands.ARROW, surface = Surface.WOOD, colors = ColorSets.walnut)),
+        Template("moonlight", Design(numerals = Numerals.ROMAN, font = FaceFont.BODONI, markers = Markers.FINE, hands = Hands.NEEDLE, surface = Surface.EDGE, extra = Extra.MOON, mode = dark, colors = ColorSets.ink)),
+        Template("week", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.FUTURE, markers = Markers.NONE, seconds = Seconds.NONE, date = DateStyle.WINDOW_BOTTOM, rim = Rim.DAY, extra = Extra.WEEKDAYS, colors = ColorSets.plum)),
+        Template("dawn", Design(numerals = Numerals.NONE, markers = Markers.PEARLS, hands = Hands.FLOATING, surface = Surface.GRADIENT, mode = Mode.DAY_NIGHT, colors = ColorSets.copper)),
     )
 
     fun byId(id: String): Template? = all.firstOrNull { it.id == id }

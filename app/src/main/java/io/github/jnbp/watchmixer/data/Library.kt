@@ -93,6 +93,7 @@ object LibraryJson {
         JSONObject()
             .put("display", display.name).put("numerals", numerals.name).put("font", font.name).put("markers", markers.name)
             .put("hands", hands.name).put("seconds", seconds.name).put("surface", surface.name).put("date", date.name)
+            .put("rim", rim.name).put("extra", extra.name).put("numeralSize", numeralSize.name).put("handLength", handLength.name).put("handWidth", handWidth.name)
             .put("alwaysOn", alwaysOn.name).put("mode", mode.name)
             .put("colors", JSONObject().put("id", colors.id).put("light", palette(colors.light)).put("dark", palette(colors.dark)))
             .put("phoneColors", phoneColors.name).put("glide", glide).put("depth", depth)
@@ -111,6 +112,11 @@ object LibraryJson {
             seconds = json.choice("seconds", standard.seconds),
             surface = json.choice("surface", standard.surface),
             date = json.choice("date", standard.date),
+            rim = json.choice("rim", standard.rim),
+            extra = json.choice("extra", standard.extra),
+            numeralSize = json.choice("numeralSize", standard.numeralSize),
+            handLength = json.choice("handLength", standard.handLength),
+            handWidth = json.choice("handWidth", standard.handWidth),
             alwaysOn = json.choice("alwaysOn", standard.alwaysOn),
             mode = json.choice("mode", standard.mode),
             colors = ColorSets.byId(colors.getString("id"))
@@ -121,8 +127,8 @@ object LibraryJson {
         )
     }
 
-    private fun palette(palette: Palette) = JSONArray().put(palette.dial).put(palette.ink).put(palette.accent)
-    private fun palette(json: JSONArray) = Palette(json.getString(0), json.getString(1), json.getString(2))
+    private fun palette(palette: Palette) = JSONArray().put(palette.dial).put(palette.ink).put(palette.accent).apply { palette.hands?.let { put(it) } }
+    private fun palette(json: JSONArray) = Palette(json.getString(0), json.getString(1), json.getString(2), json.optString(3).ifEmpty { null })
 
     private inline fun <reified T : Enum<T>> JSONObject.choice(key: String, standard: T): T =
         enumValues<T>().firstOrNull { it.name == optString(key) } ?: standard

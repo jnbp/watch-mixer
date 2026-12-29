@@ -49,4 +49,14 @@
     <string name="slot_right">Rechts</string>
     <string name="slot_bottom">Unten</string>
     <string name="slot_top">Oben</string>
+    <string name="look_evening_hills">Abendhügel</string>
+    <string name="look_summit">Gipfel</string>
+    <string name="look_coast">Küste</string>
+    <string name="look_skyline">Skyline</string>
+    <string name="look_energy">Energie</string>
+    <string name="look_sunburst">Sonnenschliff</string>
+    <string name="look_cabin">Blockhütte</string>
+    <string name="look_moonlight">Mondschein</string>
+    <string name="look_week">Woche</string>
+    <string name="look_dawn">Morgengrauen</string>
 </resources>

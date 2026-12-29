@@ -173,7 +173,7 @@ fun HeroStage(hero: Hero, wanted: Design, fields: Fields, time: FaceTime, modifi
             }
         }
     }
-    val font = LocalOwnFont.current
+    val font = LocalOwnFiles.current
     androidx.compose.foundation.Canvas(modifier) {
         frame
         font

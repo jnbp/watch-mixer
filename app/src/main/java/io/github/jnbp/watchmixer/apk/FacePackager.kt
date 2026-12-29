@@ -3,8 +3,10 @@ package io.github.jnbp.watchmixer.apk
 import android.content.Context
 import com.google.android.wearable.watchface.validator.client.DwfValidatorFactory
 import io.github.jnbp.watchmixer.data.OwnFont
+import io.github.jnbp.watchmixer.data.OwnPhoto
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
+import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.WatchFaceXml
 import java.io.File
 import java.io.IOException
@@ -22,7 +24,11 @@ class FacePackager(private val context: Context) {
         val signed = File(folder, "watchface.apk")
         val start = System.currentTimeMillis()
         context.assets.open("watchface-template.apk").use { input -> template.outputStream().use { input.copyTo(it) } }
-        TemplateApk.fill(template, WatchFaceXml(spec, context.packageName).write(), preview, unsigned, if (spec.looks.any { it.design.font == FaceFont.OWN }) OwnFont.bytes(context) else null)
+        TemplateApk.fill(
+            template, WatchFaceXml(spec, context.packageName).write(), preview, unsigned,
+            ownFont = if (spec.looks.any { it.design.font == FaceFont.OWN }) OwnFont.bytes(context) else null,
+            ownPhoto = if (spec.looks.any { it.design.surface == Surface.PHOTO }) OwnPhoto.bytes(context) else null,
+        )
         ApkSigning.sign(unsigned, signed, DeviceKey.signer())
         val built = System.currentTimeMillis()
         val result = DwfValidatorFactory.create().validate(signed, context.packageName)

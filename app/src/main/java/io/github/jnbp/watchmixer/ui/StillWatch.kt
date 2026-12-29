@@ -58,7 +58,7 @@ private object StillPictures {
 @Composable
 fun StillWatch(design: Design, modifier: Modifier, fields: Fields = Fields(), fill: Float = 0.36f) = BoxWithConstraints(modifier) {
     val context = LocalContext.current
-    val still = Still(design, fields, LocalPhonePalette.current, sampleTime(), fill, constraints.maxWidth, constraints.maxHeight, LocalOwnFont.current)
+    val still = Still(design, fields, LocalPhonePalette.current, sampleTime(), fill, constraints.maxWidth, constraints.maxHeight, LocalOwnFiles.current)
     var picture by remember { mutableStateOf(StillPictures.ready(still)) }
     val shown by animateFloatAsState(if (picture == null) 0f else 1f, tween(220), label = "picture")
     LaunchedEffect(still) { if (still.width > 0 && still.height > 0) picture = StillPictures.draw(context, still) }

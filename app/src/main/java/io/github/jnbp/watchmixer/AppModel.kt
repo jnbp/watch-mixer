@@ -18,12 +18,18 @@ import io.github.jnbp.watchmixer.data.Library
 import io.github.jnbp.watchmixer.data.LibraryJson
 import io.github.jnbp.watchmixer.data.LibraryStore
 import io.github.jnbp.watchmixer.data.OwnFont
+import io.github.jnbp.watchmixer.data.OwnPhoto
 import io.github.jnbp.watchmixer.data.SavedLook
+import io.github.jnbp.watchmixer.face.ColorSets
+import io.github.jnbp.watchmixer.face.Colors
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.Look
+import io.github.jnbp.watchmixer.face.Mode
+import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Schedule
+import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
 import io.github.jnbp.watchmixer.link.WatchLink
 import io.github.jnbp.watchmixer.ui.FacePainter
@@ -163,12 +169,29 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         changed = false
         part = "hands"
         ownFontFailed = false
+        ownPhotoFailed = false
+        adjusting = false
         locked = emptySet()
         history.clear()
     }
 
+    /** A finger is moving a slider. The watch follows at once, and undo goes back to before it. */
+    var adjusting by mutableStateOf(false)
+        private set
+
+    fun adjust(design: Design) {
+        val current = draft ?: return
+        if (!adjusting) return edit(design).also { adjusting = true }
+        draft = current.copy(design = design)
+    }
+
+    fun adjusted() {
+        adjusting = false
+    }
+
     fun edit(design: Design) {
         val current = draft ?: return
+        adjusting = false
         if (current.design == design) return
         history += current.design
         if (history.size > 50) history.removeAt(0)
@@ -211,10 +234,46 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     var hasOwnFont by mutableStateOf(OwnFont.exists(application))
         private set
 
-    /** Another number with every loaded font, so that all drawings of it start over. */
-    var ownFontVersion by mutableIntStateOf(OwnFont.version(application))
+    var hasOwnPhoto by mutableStateOf(OwnPhoto.exists(application))
+        private set
+    var ownPhotoFailed by mutableStateOf(false)
+
+    /** Another number with every loaded font or photo, so that all drawings of them start over. */
+    var ownFilesVersion by mutableIntStateOf(ownFiles())
         private set
     var ownFontFailed by mutableStateOf(false)
+
+    private fun ownFiles() = 31 * OwnFont.version(getApplication()) + OwnPhoto.version(getApplication())
+
+    /** Puts the photo behind [uri] on the dial. */
+    fun loadOwnPhoto(uri: Uri) = fromPhoto({ OwnPhoto.load(getApplication(), uri) }) {
+        hasOwnPhoto = true
+        ownFilesVersion = ownFiles()
+        draft?.let { edit(it.design.copy(surface = Surface.PHOTO)) }
+    }
+
+    /** Takes only the colours of the photo behind [uri]. */
+    fun loadColors(uri: Uri) = fromPhoto({ Colors.ofPhoto(OwnPhoto.points(getApplication(), uri)) }) { palette ->
+        draft?.let { draft ->
+            val dark = Colors.contrast(palette.dial, "#ffffff") > Colors.contrast(palette.dial, "#000000")
+            edit(draft.design.copy(colors = ColorSets.own(palette, dark), mode = if (draft.design.mode == Mode.DAY_NIGHT) Mode.DAY_NIGHT else if (dark) Mode.DARK else Mode.LIGHT, phoneColors = PhoneColors.OFF))
+        }
+    }
+
+    private fun <T : Any> fromPhoto(read: () -> T, use: (T) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    read()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Photo not loaded", e)
+                    null
+                }
+            }
+            ownPhotoFailed = result == null
+            result?.let(use)
+        }
+    }
 
     fun loadOwnFont(uri: Uri) {
         viewModelScope.launch {
@@ -229,7 +288,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             ownFontFailed = !loaded
             if (!loaded) return@launch
             hasOwnFont = true
-            ownFontVersion = OwnFont.version(getApplication())
+            ownFilesVersion = ownFiles()
             draft?.let { edit(it.design.copy(font = FaceFont.OWN)) }
         }
     }
@@ -412,7 +471,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     private fun spec(): FaceSpec {
         val phone = phonePalette(getApplication())
-        val looks = library.looks.take(FaceSpec.MAX_LOOKS)
+        // A photo can be missing on a new phone.
+        val looks = library.looks.take(FaceSpec.MAX_LOOKS).map { if (it.design.surface == Surface.PHOTO && !hasOwnPhoto) it.copy(design = it.design.copy(surface = Surface.PLAIN)) else it }
         fun index(id: Long) = looks.indexOfFirst { it.id == id }.coerceAtLeast(0)
         return FaceSpec(
             looks = looks.mapIndexed { index, look ->

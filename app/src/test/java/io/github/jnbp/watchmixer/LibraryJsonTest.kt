@@ -4,11 +4,16 @@ import io.github.jnbp.watchmixer.data.Library
 import io.github.jnbp.watchmixer.data.LibraryJson
 import io.github.jnbp.watchmixer.data.SavedLook
 import io.github.jnbp.watchmixer.data.TimePlan
+import io.github.jnbp.watchmixer.face.ColorSets
+import io.github.jnbp.watchmixer.face.Extra
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.Hands
+import io.github.jnbp.watchmixer.face.Palette
 import io.github.jnbp.watchmixer.face.PhoneColors
+import io.github.jnbp.watchmixer.face.Rim
+import io.github.jnbp.watchmixer.face.Scale
 import io.github.jnbp.watchmixer.face.Templates
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -22,7 +27,10 @@ class LibraryJsonTest {
                     id = index + 1L,
                     template = template.id.takeIf { index % 2 == 0 },
                     name = "Look \"$index\"".takeIf { index % 3 == 0 },
-                    design = template.design.copy(glide = index % 2 == 0, depth = index % 3 == 0, phoneColors = PhoneColors.entries[index % 3]),
+                    design = template.design.copy(glide = index % 2 == 0, depth = index % 3 == 0, phoneColors = PhoneColors.entries[index % 3],
+                        rim = Rim.entries[index % 5], extra = Extra.entries[index % 4], numeralSize = Scale.entries[index % 3], handLength = Scale.entries[(index + 1) % 3],
+                        handWidth = Scale.entries[(index + 2) % 3], colors = if (index % 4 == 0) ColorSets.own(Palette("#102030", "#ffffff", "#aa5500", "#00aa55".takeIf { index % 8 == 0 }), index % 3 == 0) else template.design.colors,
+                    ),
                 )
             },
             fields = Fields(mapOf(Field.TOP to FieldSource.TIME, Field.LEFT to FieldSource.STEPS), size = 70, gap = 3),

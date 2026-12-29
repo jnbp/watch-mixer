@@ -8,6 +8,7 @@ import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.DateStyle
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Display
+import io.github.jnbp.watchmixer.face.Extra
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Field
@@ -16,6 +17,7 @@ import io.github.jnbp.watchmixer.face.Markers
 import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.PhoneColors
+import io.github.jnbp.watchmixer.face.Rim
 import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
@@ -34,7 +36,7 @@ val parts: List<Part> = listOf(
         "hands", R.drawable.ic_hands, R.string.part_hands, Design::hands, { copy(hands = it) },
         Hands.STRAIGHT to R.string.hands_straight, Hands.BATON to R.string.hands_baton, Hands.FLOATING to R.string.hands_floating,
         Hands.NEEDLE to R.string.hands_needle, Hands.OUTLINE to R.string.hands_outline, Hands.KITE to R.string.hands_kite,
-        Hands.CIRCLE to R.string.hands_circle,
+        Hands.CIRCLE to R.string.hands_circle, Hands.SWORD to R.string.hands_sword, Hands.ARROW to R.string.hands_arrow,
     ),
     part(
         "numerals", R.drawable.ic_numerals, R.string.part_numerals, Design::numerals, { copy(numerals = it) },
@@ -56,13 +58,17 @@ val parts: List<Part> = listOf(
         "markers", R.drawable.ic_markers, R.string.part_markers, Design::markers, { copy(markers = it) },
         Markers.FINE to R.string.markers_fine, Markers.TRACK to R.string.markers_track, Markers.LONG to R.string.markers_long,
         Markers.BLOCK to R.string.markers_block, Markers.DOTS to R.string.markers_dots, Markers.QUARTERS to R.string.markers_quarters,
+        Markers.HOURS to R.string.markers_hours, Markers.DOUBLE to R.string.markers_double, Markers.PEARLS to R.string.markers_pearls,
+        Markers.DASHES to R.string.markers_dashes,
         Markers.NONE to R.string.none,
     ),
     part(
         "surface", R.drawable.ic_surface, R.string.part_surface, Design::surface, { copy(surface = it) },
         Surface.PLAIN to R.string.surface_plain, Surface.SPLIT to R.string.surface_split, Surface.RAYS to R.string.surface_rays,
         Surface.INNER to R.string.surface_inner, Surface.HOLES to R.string.surface_holes, Surface.GROOVES to R.string.surface_grooves,
-        Surface.SWEEP to R.string.surface_sweep,
+        Surface.SWEEP to R.string.surface_sweep, Surface.GRADIENT to R.string.surface_gradient, Surface.EDGE to R.string.surface_edge,
+        Surface.BRUSHED to R.string.surface_brushed, Surface.WOOD to R.string.surface_wood, Surface.HILLS to R.string.surface_hills,
+        Surface.MOUNTAINS to R.string.surface_mountains, Surface.SEA to R.string.surface_sea, Surface.CITY to R.string.surface_city,
     ),
     part(
         "colors", R.drawable.ic_colors, R.string.part_colors, { it.colors.id },
@@ -77,6 +83,15 @@ val parts: List<Part> = listOf(
         "seconds", R.drawable.ic_seconds, R.string.part_seconds, Design::seconds, { copy(seconds = it) },
         Seconds.HAND to R.string.seconds_hand, Seconds.RING to R.string.seconds_ring, Seconds.DOT to R.string.seconds_dot,
         Seconds.SMALL_DIAL to R.string.seconds_small_dial, Seconds.LOOP to R.string.seconds_loop, Seconds.NONE to R.string.none,
+    ),
+    part(
+        "rim", R.drawable.ic_rim, R.string.part_rim, Design::rim, { copy(rim = it) },
+        Rim.NONE to R.string.none, Rim.BATTERY to R.string.rim_battery, Rim.STEPS to R.string.rim_steps, Rim.BOTH to R.string.rim_both,
+        Rim.DAY to R.string.rim_day,
+    ),
+    part(
+        "extra", R.drawable.ic_extra, R.string.part_extra, Design::extra, { copy(extra = it) },
+        Extra.NONE to R.string.none, Extra.WEATHER to R.string.extra_weather, Extra.MOON to R.string.extra_moon, Extra.WEEKDAYS to R.string.extra_weekdays,
     ),
     part(
         "date", R.drawable.ic_date, R.string.part_date, Design::date, { copy(date = it) },
@@ -106,8 +121,8 @@ val parts: List<Part> = listOf(
 /** A new mix in which the parts named in [locked] stay. */
 fun shuffle(design: Design, locked: Set<String>): Design =
     parts.filter { it.id !in locked && it.id !in setOf("alwaysOn", "phoneColors") && !(it.id == "colors" && design.phoneColors == PhoneColors.ALL) }.fold(design) { mix, part ->
-        // Digital time is the exception among watch faces, and a date is not always wanted.
-        val choices = if (part.id == "display") part.choices.take(1) + part.choices.take(1) + part.choices else part.choices
+        // Digital time is the exception among watch faces, and the additions are not always wanted.
+        val choices = if (part.id in setOf("display", "rim", "extra")) List(part.choices.size) { part.choices.first() } + part.choices else part.choices
         choices.random().apply(mix)
     }
 
@@ -185,15 +200,26 @@ fun templateName(id: String?): Int = when (id) {
     "time_slice" -> R.string.look_time_slice
     "duet" -> R.string.look_duet
     "candy" -> R.string.look_candy
+    "evening_hills" -> R.string.look_evening_hills
+    "summit" -> R.string.look_summit
+    "coast" -> R.string.look_coast
+    "skyline" -> R.string.look_skyline
+    "energy" -> R.string.look_energy
+    "sunburst" -> R.string.look_sunburst
+    "cabin" -> R.string.look_cabin
+    "moonlight" -> R.string.look_moonlight
+    "week" -> R.string.look_week
+    "dawn" -> R.string.look_dawn
     else -> R.string.own_look
 }
 
 /** The shelf is sorted by mood. A look can be in several. */
 enum class Mood(@param:StringRes val title: Int, private vararg val ids: String) {
-    START(R.string.mood_start, "dome", "ink", "sunrise", "digits", "plain_text", "playground", "espresso", "regatta"),
-    CALM(R.string.mood_calm, "panorama", "morning_light", "shadow", "night_line", "ink", "time_slice", "norm"),
-    CLASSIC(R.string.mood_classic, "forum", "espresso", "dome", "aviator", "small_time", "daily", "plain_text"),
-    DIGITAL(R.string.mood_digital, "stack", "digits", "poster", "terminal", "duet"),
+    START(R.string.mood_start, "dome", "ink", "sunrise", "digits", "evening_hills", "playground", "moonlight", "energy"),
+    NATURE(R.string.mood_nature, "evening_hills", "summit", "coast", "skyline", "moonlight", "dawn", "cabin"),
+    CALM(R.string.mood_calm, "panorama", "morning_light", "shadow", "night_line", "ink", "time_slice", "norm", "dawn"),
+    CLASSIC(R.string.mood_classic, "forum", "dome", "aviator", "small_time", "daily", "plain_text", "sunburst", "moonlight", "espresso", "regatta"),
+    DIGITAL(R.string.mood_digital, "stack", "digits", "poster", "terminal", "duet", "week", "coast", "skyline"),
     PLAYFUL(R.string.mood_playful, "candy", "playground", "sunrise", "vinyl", "grid", "gauge"),
     ALL(R.string.filter_all),
     ;

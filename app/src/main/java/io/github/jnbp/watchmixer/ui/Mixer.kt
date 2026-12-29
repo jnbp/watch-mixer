@@ -3,8 +3,10 @@ package io.github.jnbp.watchmixer.ui
 import android.graphics.Canvas
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -95,10 +97,16 @@ import io.github.jnbp.watchmixer.Draft
 import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.face.ColorSet
+import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.Extra
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.PhoneColors
+import io.github.jnbp.watchmixer.face.Rim
+import io.github.jnbp.watchmixer.face.Scale
+import io.github.jnbp.watchmixer.face.Surface
 import kotlin.math.hypot
 
 /** Names the mixer as the page of the large watch. */
@@ -109,6 +117,9 @@ private const val MOTION = "motion"
 
 /** One of the variants in the reel. */
 private val OPTION = 74.dp
+
+/** What the user can bring along. */
+private class Loaders(val font: () -> Unit, val photo: () -> Unit, val colors: () -> Unit)
 
 /** The live watch above, and below it one part after the other with all its variants. */
 @Composable
@@ -122,6 +133,13 @@ fun Mixer(model: AppModel, draft: Draft) {
         model.ownFontFailed = false
         picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
     }
+    val dial = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::loadOwnPhoto) }
+    val colors = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::loadColors) }
+    val loaders = Loaders(
+        font = load,
+        photo = { model.ownPhotoFailed = false; dial.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        colors = { model.ownPhotoFailed = false; colors.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+    )
     if (solid) return Preview3d(model, draft) { solid = false }
     fun save(then: () -> Unit) = if (model.save()) then() else full = true
     val leave = { if (model.changed) leaving = true else model.close() }
@@ -136,7 +154,7 @@ fun Mixer(model: AppModel, draft: Draft) {
                     MixerTop(model, draft, leave, keep)
                     LiveWatch(model, draft.design, Modifier.weight(1f).fillMaxWidth()) { solid = true }
                 }
-                Column(Modifier.weight(1.1f).fillMaxHeight(), Arrangement.Center) { Controls(model, draft.design, Modifier.weight(1f, fill = false), load, send) }
+                Column(Modifier.weight(1.1f).fillMaxHeight(), Arrangement.Center) { Controls(model, draft.design, Modifier.weight(1f, fill = false), loaders, send) }
             }
         } else {
             // With large letters or in a low window the choices scroll, and the watch stays in sight.
@@ -144,7 +162,7 @@ fun Mixer(model: AppModel, draft: Draft) {
             Column {
                 MixerTop(model, draft, leave, keep)
                 LiveWatch(model, draft.design, Modifier.weight(1f).fillMaxWidth()) { solid = true }
-                Controls(model, draft.design, Modifier.heightIn(max = choices), load, send)
+                Controls(model, draft.design, Modifier.heightIn(max = choices), loaders, send)
             }
         }
     }
@@ -235,7 +253,7 @@ private fun restingFace(design: Design, fields: Fields): (Canvas) -> Unit {
 }
 
 @Composable
-private fun Controls(model: AppModel, design: Design, choices: Modifier, onLoadFont: () -> Unit, onSend: () -> Unit) {
+private fun Controls(model: AppModel, design: Design, choices: Modifier, loaders: Loaders, onSend: () -> Unit) {
     Column(choices.verticalScroll(rememberScrollState())) {
         val part = parts.firstOrNull { it.id == model.part }
         Heading(model, part, design)
@@ -249,7 +267,12 @@ private fun Controls(model: AppModel, design: Design, choices: Modifier, onLoadF
             label = "reel",
         ) { id ->
             val shown = parts.firstOrNull { it.id == id }
-            if (shown == null) Motion(model, design) else key(id) { Reel(model, shown, design, onLoadFont) }
+            if (shown == null) Motion(model, design) else key(id) {
+                Column {
+                    Reel(model, shown, design, loaders)
+                    More(model, id, design, loaders)
+                }
+            }
         }
     }
     PartBar(model)
@@ -271,6 +294,8 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
             val value = when {
                 part == null -> ""
                 part.id == "font" && design.font == FaceFont.OWN -> stringResource(R.string.font_own)
+                part.id == "surface" && design.surface == Surface.PHOTO -> stringResource(R.string.surface_photo)
+                part.id == "colors" && design.phoneColors == PhoneColors.OFF && design.colors.id == ColorSets.OWN -> stringResource(R.string.colors_own)
                 part.id == "colors" && design.phoneColors == PhoneColors.ALL -> ""
                 else -> part.choices.firstOrNull { it.isIn(design) }?.let { stringResource(it.label) }.orEmpty()
             }
@@ -291,6 +316,9 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
         }
         val note = when (part?.id) {
             "font" -> if (model.ownFontFailed) R.string.font_failed else null
+            "surface", "colors" -> if (model.ownPhotoFailed) R.string.photo_failed else null
+            "rim" -> R.string.rim_note.takeIf { design.rim == Rim.STEPS || design.rim == Rim.BOTH }
+            "extra" -> if (design.extra == Extra.WEATHER) R.string.weather_note else null
             "date" -> R.string.date_note
             "phoneColors" -> R.string.phone_colors_note
             "alwaysOn" -> R.string.always_on_note
@@ -302,21 +330,39 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
 
 /** The variants of a part, in a row or all at once. The chosen one is the largest. */
 @Composable
-private fun Reel(model: AppModel, part: Part, design: Design, onLoadFont: () -> Unit) {
-    val isFont = part.id == "font"
-    // Loading a font of one's own comes first, so the others move on by one.
-    val before = if (isFont) 1 else 0
-    val own = isFont && design.font == FaceFont.OWN
+private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) {
+    // Something of one's own comes first, so the others move on by one.
+    val before = if (part.id in setOf("font", "surface", "colors")) 1 else 0
+    val own = when (part.id) {
+        "font" -> design.font == FaceFont.OWN
+        "surface" -> design.surface == Surface.PHOTO
+        "colors" -> design.colors.id == ColorSets.OWN && design.phoneColors != PhoneColors.ALL
+        else -> false
+    }
     val selected = when {
         own -> 0
         part.id == "colors" && design.phoneColors == PhoneColors.ALL -> -1
         else -> part.choices.indexOfFirst { it.isIn(design) }.let { if (it < 0) -1 else it + before }
     }
     val touch = LocalHapticFeedback.current
-    // Index -1 is the own font.
+    // Index -1 is the own one.
     val variant: @Composable (Int) -> Unit = { index ->
         if (index < 0) {
-            OwnFontOption(model, own, onUse = { model.edit(design.copy(font = FaceFont.OWN)) }, onLoad = onLoadFont)
+            when (part.id) {
+                "font" -> OwnOption(
+                    stringResource(if (model.hasOwnFont && !own) R.string.font_own else R.string.font_load), own, model.hasOwnFont,
+                    onClick = { if (model.hasOwnFont && !own) model.edit(design.copy(font = FaceFont.OWN)) else loaders.font() },
+                ) { Digits(FaceFont.OWN) }
+                "surface" -> OwnOption(
+                    stringResource(if (model.hasOwnPhoto && !own) R.string.surface_photo else R.string.photo_load), own, model.hasOwnPhoto,
+                    onClick = { if (model.hasOwnPhoto && !own) model.edit(design.copy(surface = Surface.PHOTO)) else loaders.photo() },
+                ) { FaceView(design.copy(surface = Surface.PHOTO), Modifier.fillMaxSize()) }
+                else -> {
+                    val phone = LocalPhonePalette.current
+                    val hour = sampleTime().hour
+                    OwnOption(stringResource(R.string.colors_own), own, own, onClick = { if (!own) model.edit(design.asOwnColors(phone, hour)) }) { Swatch(design.colors) }
+                }
+            }
         } else {
             val choice = part.choices[index]
             Variant(stringResource(choice.label), index + before == selected, onClick = { touch.performHapticFeedback(HapticFeedbackType.SegmentTick); model.edit(choice.apply(design)) }) {
@@ -377,7 +423,7 @@ private fun Variant(name: String, chosen: Boolean, onClick: () -> Unit, content:
 @Composable
 private fun Digits(font: FaceFont) {
     val painter = LocalFacePainter.current
-    val version = LocalOwnFont.current
+    val version = LocalOwnFiles.current
     val colors = LocalLookColors.current
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize().clip(CircleShape).background(colors.dial)) {
         version
@@ -403,13 +449,12 @@ private fun Swatch(colors: ColorSet) {
     }
 }
 
-/** Loads a font file, and once there is one, uses it. Tapped again it loads another. */
+/** Shows [content] once there is something of one's own, and a plus until then. */
 @Composable
-private fun OwnFontOption(model: AppModel, chosen: Boolean, onUse: () -> Unit, onLoad: () -> Unit) {
-    val name = stringResource(if (model.hasOwnFont && !chosen) R.string.font_own else R.string.font_load)
-    Variant(name, chosen, onClick = { if (model.hasOwnFont && !chosen) onUse() else onLoad() }) {
-        if (model.hasOwnFont) {
-            Digits(FaceFont.OWN)
+private fun OwnOption(name: String, chosen: Boolean, there: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Variant(name, chosen, onClick) {
+        if (there) {
+            content()
         } else {
             val ink = MaterialTheme.colorScheme.onBackground
             Box(
@@ -418,6 +463,34 @@ private fun OwnFontOption(model: AppModel, chosen: Boolean, onUse: () -> Unit, o
                 },
                 Alignment.Center,
             ) { Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(28.dp)) }
+        }
+    }
+}
+
+/** What else can be set for a part, below its variants. */
+@Composable
+private fun More(model: AppModel, part: String, design: Design, loaders: Loaders) = when (part) {
+    "numerals" -> if (design.numerals != Numerals.NONE) Sizes(R.string.numeral_size, design.numeralSize, R.string.size_small, R.string.size_large) { model.edit(design.copy(numeralSize = it)) } else Unit
+    "hands" -> Column {
+        Sizes(R.string.hand_length, design.handLength, R.string.length_short, R.string.length_long) { model.edit(design.copy(handLength = it)) }
+        Sizes(R.string.hand_width, design.handWidth, R.string.width_slim, R.string.width_wide) { model.edit(design.copy(handWidth = it)) }
+    }
+    "colors" -> if (design.colors.id == ColorSets.OWN && design.phoneColors != PhoneColors.ALL) OwnColors(model, design, loaders.colors) else Unit
+    else -> Unit
+}
+
+@Composable
+private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @StringRes large: Int, onPick: (Scale) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Row(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            for ((scale, label) in listOf(Scale.SMALL to small, Scale.NORMAL to R.string.size_normal, Scale.LARGE to large)) {
+                val back by animateColorAsState(if (scale == value) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent, label = "back")
+                Box(
+                    Modifier.clip(CircleShape).background(back).selectable(scale == value, role = Role.RadioButton) { onPick(scale) }.heightIn(min = 44.dp).padding(horizontal = 14.dp),
+                    Alignment.Center,
+                ) { Text(stringResource(label), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+            }
         }
     }
 }

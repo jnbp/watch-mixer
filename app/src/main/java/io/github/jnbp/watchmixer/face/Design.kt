@@ -4,24 +4,32 @@ enum class Display { ANALOG, DIGITAL, STACKED, BOTH }
 
 enum class Numerals { ARABIC, ARABIC_QUARTERS, ROMAN, ROMAN_QUARTERS, MINUTES, HOURS_24, NONE }
 
-/** [resource] is the name of the font file, both in the app and in the watch face package. */
-enum class FaceFont(val resource: String) {
-    JOST("wm_jost"), OUTFIT("wm_outfit"), BODONI("wm_bodoni"), OSWALD("wm_oswald"), MONO("wm_mono"), FREDOKA("wm_fredoka"),
-    SALON("wm_salon"), GROTESK("wm_grotesk"), HEADLINE("wm_headline"), FUTURE("wm_future"), DISCO("wm_disco"),
-    HANDWRITING("wm_handwriting"), FINE("wm_fine"), BOLD("wm_bold"), ANGULAR("wm_angular"), COCKPIT("wm_cockpit"),
-    PIXEL("wm_pixel"), ROUND("wm_round"), BOOK("wm_book"), LINES("wm_lines"),
+/** [resource] is the name of the font file, both in the app and in the watch face package, and [wide] how much wider the time runs than usual. */
+enum class FaceFont(val resource: String, val wide: Float = 1f) {
+    JOST("wm_jost"), OUTFIT("wm_outfit"), BODONI("wm_bodoni"), OSWALD("wm_oswald"), MONO("wm_mono", 1.12f), FREDOKA("wm_fredoka"),
+    SALON("wm_salon", 1.2f), GROTESK("wm_grotesk"), HEADLINE("wm_headline"), FUTURE("wm_future", 1.11f), DISCO("wm_disco"),
+    HANDWRITING("wm_handwriting"), FINE("wm_fine"), BOLD("wm_bold"), ANGULAR("wm_angular"), COCKPIT("wm_cockpit", 1.25f),
+    PIXEL("wm_pixel", 1.09f), ROUND("wm_round", 1.16f), BOOK("wm_book"), LINES("wm_lines"),
 
     /** The font file the user has loaded. The package holds a stand-in, which the phone exchanges. */
     OWN("wm_own"),
 }
 
-enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, NONE }
+enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, HOURS, DOUBLE, PEARLS, DASHES, NONE }
 
-enum class Hands { STRAIGHT, BATON, FLOATING, NEEDLE, OUTLINE, KITE, CIRCLE }
+enum class Hands { STRAIGHT, BATON, FLOATING, NEEDLE, OUTLINE, KITE, CIRCLE, SWORD, ARROW }
 
 enum class Seconds { HAND, RING, DOT, SMALL_DIAL, LOOP, NONE }
 
-enum class Surface { PLAIN, SPLIT, RAYS, INNER, HOLES, GROOVES, SWEEP }
+enum class Surface { PLAIN, SPLIT, RAYS, INNER, HOLES, GROOVES, SWEEP, GRADIENT, EDGE, BRUSHED, WOOD, HILLS, MOUNTAINS, SEA, CITY, PHOTO }
+
+/** What the line along the rim shows. */
+enum class Rim { NONE, BATTERY, STEPS, BOTH, DAY }
+
+/** One more thing on the dial, above or below the centre. */
+enum class Extra { NONE, WEATHER, MOON, WEEKDAYS }
+
+enum class Scale { SMALL, NORMAL, LARGE }
 
 enum class DateStyle { NONE, WINDOW_RIGHT, WINDOW_BOTTOM, TEXT, LARGE }
 
@@ -32,10 +40,13 @@ enum class Mode { LIGHT, DARK, DAY_NIGHT }
 /** What the colours of the phone apply to: nothing, only the accents, or everything. */
 enum class PhoneColors { OFF, ACCENTS, ALL }
 
-/** Three colours as "#rrggbb": the dial, everything drawn on it, and the seconds with other accents. */
-data class Palette(val dial: String, val ink: String, val accent: String) {
+/**
+ * Colours as "#rrggbb": the dial, everything drawn on it, and the seconds with other accents. The
+ * [hands] can have a colour of their own.
+ */
+data class Palette(val dial: String, val ink: String, val accent: String, val hands: String? = null) {
     init {
-        for (color in listOf(dial, ink, accent)) require(COLOR.matches(color)) { "Not a colour: $color" }
+        for (color in listOfNotNull(dial, ink, accent, hands)) require(COLOR.matches(color)) { "Not a colour: $color" }
     }
 
     private companion object {
@@ -55,6 +66,11 @@ data class Design(
     val seconds: Seconds = Seconds.HAND,
     val surface: Surface = Surface.PLAIN,
     val date: DateStyle = DateStyle.NONE,
+    val rim: Rim = Rim.NONE,
+    val extra: Extra = Extra.NONE,
+    val numeralSize: Scale = Scale.NORMAL,
+    val handLength: Scale = Scale.NORMAL,
+    val handWidth: Scale = Scale.NORMAL,
     val alwaysOn: AlwaysOn = AlwaysOn.OUTLINE,
     val mode: Mode = Mode.LIGHT,
     val colors: ColorSet = ColorSets.mist,
@@ -82,6 +98,14 @@ object ColorSets {
     val harbour = set("harbour", "#eef3f5", "#122029", "#b05f34", "#122029", "#eef3f5", "#e08a5a")
 
     val all = listOf(ink, mist, midnight, forest, copper, lagoon, plum, stone, paper, signal, walnut, black, harbour)
+
+    const val OWN = "own"
+
+    /** Colours mixed by the user for the light or the [dark] dial. The other one swaps dial and ink. */
+    fun own(palette: Palette, dark: Boolean): ColorSet {
+        val other = Palette(dial = palette.ink, ink = palette.dial, accent = palette.accent)
+        return if (dark) ColorSet(OWN, other, palette) else ColorSet(OWN, palette, other)
+    }
 
     fun byId(id: String): ColorSet? = all.firstOrNull { it.id == id }
 

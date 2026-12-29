@@ -29,6 +29,8 @@ import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.SceneBuilder
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 val LocalFacePainter = staticCompositionLocalOf<FacePainter> { error("No painter") }
@@ -36,8 +38,8 @@ val LocalFacePainter = staticCompositionLocalOf<FacePainter> { error("No painter
 /** The Material You colours of this phone: a full set, and accents that go with any dial. */
 data class PhonePalette(val full: ColorSet, val lightAccent: String, val darkAccent: String)
 
-/** Another number with every own font that is loaded. */
-val LocalOwnFont = compositionLocalOf { 0 }
+/** Another number with every own font or photo that is loaded. */
+val LocalOwnFiles = compositionLocalOf { 0 }
 
 val LocalPhonePalette = staticCompositionLocalOf<PhonePalette> { error("No phone colours") }
 
@@ -81,10 +83,10 @@ fun FaceView(
     val painter = LocalFacePainter.current
     val phone = LocalPhonePalette.current
     val scene = remember(design, fields, phone, time.hour) { design.scene(phone, fields, time.hour) }
-    val font = LocalOwnFont.current
+    val files = LocalOwnFiles.current
     Canvas(modifier.aspectRatio(1f)) {
-        // Another own font has to be drawn anew.
-        font
+        // Another own font or photo has to be drawn anew.
+        files
         drawIntoCanvas { painter.draw(it.nativeCanvas, size.minDimension, scene, time, fields, ambient) }
     }
 }
@@ -112,6 +114,12 @@ fun runningTime(glide: Boolean): State<FaceTime> {
     }
 }
 
+/** The phase from 0, the new moon, to 7. Counts the moons since the one of 6 January 2000. */
+private fun moonPhase(millis: Long): Int {
+    val moons = (millis - 947_182_440_000) / 86_400_000.0 / 29.530588853
+    return ((moons - floor(moons)) * 8).roundToInt() % 8
+}
+
 private fun now(context: Context): FaceTime {
     val calendar = Calendar.getInstance()
     return FaceTime(
@@ -121,5 +129,7 @@ private fun now(context: Context): FaceTime {
         day = calendar.get(Calendar.DAY_OF_MONTH),
         weekday = calendar.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()).orEmpty(),
         hours24 = DateFormat.is24HourFormat(context),
+        dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK),
+        moon = moonPhase(calendar.timeInMillis),
     )
 }

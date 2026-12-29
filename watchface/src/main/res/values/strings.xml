@@ -49,4 +49,14 @@
     <string name="slot_right">Right</string>
     <string name="slot_bottom">Bottom</string>
     <string name="slot_top">Top</string>
+    <string name="look_evening_hills">Evening hills</string>
+    <string name="look_summit">Summit</string>
+    <string name="look_coast">Coast</string>
+    <string name="look_skyline">Skyline</string>
+    <string name="look_energy">Energy</string>
+    <string name="look_sunburst">Sunburst</string>
+    <string name="look_cabin">Cabin</string>
+    <string name="look_moonlight">Moonlight</string>
+    <string name="look_week">Week</string>
+    <string name="look_dawn">Dawn</string>
 </resources>

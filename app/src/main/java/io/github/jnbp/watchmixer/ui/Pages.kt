@@ -126,9 +126,9 @@ private val mixing: List<Design> = buildList {
 @Composable
 fun Pages(model: AppModel) {
     val guide = model.guide
-    CompositionLocalProvider(LocalOwnFont provides model.ownFontVersion) {
+    CompositionLocalProvider(LocalOwnFiles provides model.ownFilesVersion) {
         val painter = LocalFacePainter.current
-        remember(model.ownFontVersion) { painter.ownFontChanged() }
+        remember(model.ownFilesVersion) { painter.ownFilesChanged() }
         if (guide != null) Guide(model, guide) else Rooms(model)
     }
 }
@@ -180,7 +180,7 @@ private fun Rooms(model: AppModel) {
     val colors = remember(hero.design, phone, time.hour) { hero.design.lookColors(phone, time.hour) }
 
     // On the home page the watch always mixes itself, the switch is for the own work.
-    val move = model.partsMove || screen == Screen.DISCOVER
+    val move = (model.partsMove && !model.adjusting) || screen == Screen.DISCOVER
     LookTheme(colors, flowing = move) {
         BarIcons(light = colors.dark)
         val scheme = MaterialTheme.colorScheme
