@@ -14,6 +14,9 @@ object OwnFont {
 
     private fun file(context: Context) = File(context.filesDir, "own_font.ttf")
 
+    /** Changes with every loaded file. */
+    fun version(context: Context): Int = file(context).lastModified().hashCode()
+
     fun exists(context: Context): Boolean = file(context).exists()
 
     fun bytes(context: Context): ByteArray? = file(context).takeIf { it.exists() }?.readBytes()

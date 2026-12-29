@@ -351,7 +351,10 @@ private fun VariantRow(indices: List<Int>, selected: Int, variant: @Composable (
 private fun AllVariants(indices: List<Int>, selected: Int, variant: @Composable (Int) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val columns = ((maxWidth - 24.dp) / OPTION).toInt().coerceAtLeast(1)
     val state = rememberLazyGridState()
-    LaunchedEffect(Unit) { if (selected >= 0) state.scrollToItem(selected / columns * columns) }
+    LaunchedEffect(selected) {
+        val seen = state.layoutInfo.let { layout -> layout.visibleItemsInfo.any { it.index == selected && it.offset.y >= 0 && it.offset.y + it.size.height <= layout.viewportSize.height } }
+        if (selected >= 0 && !seen) state.animateScrollToItem(selected / columns * columns)
+    }
     LazyVerticalGrid(
         GridCells.Fixed(columns), Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(max = OPTION * 2.6f), state,
         contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly,

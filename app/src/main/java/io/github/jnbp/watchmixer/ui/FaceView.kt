@@ -36,7 +36,7 @@ val LocalFacePainter = staticCompositionLocalOf<FacePainter> { error("No painter
 /** The Material You colours of this phone: a full set, and accents that go with any dial. */
 data class PhonePalette(val full: ColorSet, val lightAccent: String, val darkAccent: String)
 
-/** Counts the own fonts loaded so far. */
+/** Another number with every own font that is loaded. */
 val LocalOwnFont = compositionLocalOf { 0 }
 
 val LocalPhonePalette = staticCompositionLocalOf<PhonePalette> { error("No phone colours") }

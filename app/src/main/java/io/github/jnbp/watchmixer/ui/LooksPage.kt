@@ -64,6 +64,7 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
     var joy by remember { mutableStateOf(false) }
     var wasSending by remember { mutableStateOf(sending) }
     LaunchedEffect(sending) {
+        joy = false
         if (wasSending && !sending && arrived) {
             joy = true
             delay(1600)

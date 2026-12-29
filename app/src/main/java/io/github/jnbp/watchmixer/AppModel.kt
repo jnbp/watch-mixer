@@ -211,8 +211,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     var hasOwnFont by mutableStateOf(OwnFont.exists(application))
         private set
 
-    /** Raised with every loaded font, so that all drawings of it start over. */
-    var ownFontVersion by mutableIntStateOf(0)
+    /** Another number with every loaded font, so that all drawings of it start over. */
+    var ownFontVersion by mutableIntStateOf(OwnFont.version(application))
         private set
     var ownFontFailed by mutableStateOf(false)
 
@@ -229,7 +229,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             ownFontFailed = !loaded
             if (!loaded) return@launch
             hasOwnFont = true
-            ownFontVersion++
+            ownFontVersion = OwnFont.version(getApplication())
             draft?.let { edit(it.design.copy(font = FaceFont.OWN)) }
         }
     }
