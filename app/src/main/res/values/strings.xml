@@ -352,4 +352,8 @@
     <string name="own_keep">Keep for other looks</string>
     <string name="own_forget">Kept, tap to forget</string>
     <string name="colors_kept">Kept colours</string>
+    <string name="black">Black</string>
+    <string name="black_dial">Black dial</string>
+    <string name="black_text">Runs into the case on many watches</string>
+    <string name="seconds_digits">Digits</string>
 </resources>

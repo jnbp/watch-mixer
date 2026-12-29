@@ -85,7 +85,7 @@ val parts: List<Part> = listOf(
     part(
         "seconds", R.drawable.ic_seconds, R.string.part_seconds, Design::seconds, { copy(seconds = it) },
         Seconds.HAND to R.string.seconds_hand, Seconds.RING to R.string.seconds_ring, Seconds.DOT to R.string.seconds_dot,
-        Seconds.SMALL_DIAL to R.string.seconds_small_dial, Seconds.LOOP to R.string.seconds_loop, Seconds.NONE to R.string.none,
+        Seconds.SMALL_DIAL to R.string.seconds_small_dial, Seconds.LOOP to R.string.seconds_loop, Seconds.DIGITS to R.string.seconds_digits, Seconds.NONE to R.string.none,
     ),
     part(
         "rim", R.drawable.ic_rim, R.string.part_rim, Design::rim, { copy(rim = it) },

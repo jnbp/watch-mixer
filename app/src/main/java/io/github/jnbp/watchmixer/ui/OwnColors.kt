@@ -86,7 +86,7 @@ fun Design.asOwnColors(phone: PhonePalette, hour: Int): Design {
 @Composable
 fun OwnColors(model: AppModel, design: Design, onPhoto: () -> Unit) {
     val dark = design.isDark(sampleTime().hour)
-    val palette = if (dark) design.colors.dark else design.colors.light
+    val palette = (if (dark) design.colors.dark else design.colors.light).let { if (design.black) it.copy(dial = "#000000") else it }
     var use by rememberSaveable { mutableStateOf(Use.DIAL) }
     // Grey and black have no hue of their own, so the sliders remember theirs while a finger is at work.
     val color = palette.of(use)
@@ -97,7 +97,8 @@ fun OwnColors(model: AppModel, design: Design, onPhoto: () -> Unit) {
         val next = sliders.copyOf().also { it[at] = value }
         val mixed = Colors.fromHsv(next[0], next[1], next[2])
         kept = mixed to next
-        model.adjust(design.copy(colors = ColorSets.own(palette.with(use, mixed), dark)))
+        // Another colour for the dial ends the black one.
+        model.adjust(design.copy(colors = ColorSets.own(palette.with(use, mixed), dark), black = design.black && use != Use.DIAL))
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), Arrangement.spacedBy(10.dp)) {

@@ -234,7 +234,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private fun label(label: Label, offset: Float) {
         val letters = when (val value = label.value) {
             is LabelValue.Fixed -> value.text.length
-            LabelValue.Hours, LabelValue.Minutes, LabelValue.Day -> 2
+            LabelValue.Hours, LabelValue.Minutes, LabelValue.Seconds, LabelValue.Day -> 2
             LabelValue.Time -> 5
             LabelValue.WeekdayAndDay -> 8
             LabelValue.Temperature -> 4
@@ -253,6 +253,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             is LabelValue.Fixed -> text(value.text)
             LabelValue.Hours -> clock("hh")
             LabelValue.Minutes -> clock("mm")
+            LabelValue.Seconds -> clock("ss")
             LabelValue.Time -> clock("hh:mm")
             LabelValue.Day -> text("<Template><![CDATA[%s]]><Parameter expression=\"[DAY]\"/></Template>")
             LabelValue.Temperature -> text("<Template><![CDATA[%s°]]><Parameter expression=\"[WEATHER.TEMPERATURE]\"/></Template>")

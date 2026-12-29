@@ -167,6 +167,7 @@ class FacePainter(private val context: Context) {
         is LabelValue.Fixed -> value.text
         LabelValue.Hours -> time.hourText
         LabelValue.Minutes -> time.minuteText
+        LabelValue.Seconds -> time.second.toInt().toString().padStart(2, '0')
         LabelValue.Time -> "${time.hourText}:${time.minuteText}"
         LabelValue.Day -> "${time.day}"
         LabelValue.WeekdayAndDay -> "${time.weekday} ${time.day}"

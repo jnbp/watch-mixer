@@ -255,7 +255,7 @@ fun Stage(
 /** The lowest layer of the watch that looks different, or null if only settings changed. */
 fun Design.changedFrom(other: Design): Part3d? = when {
     this == other -> null
-    colors != other.colors || phoneColors != other.phoneColors || mode != other.mode || surface != other.surface || display != other.display || rim != other.rim -> Part3d.GROUND
+    colors != other.colors || phoneColors != other.phoneColors || mode != other.mode || black != other.black || surface != other.surface || display != other.display || rim != other.rim -> Part3d.GROUND
     numerals != other.numerals || markers != other.markers || font != other.font || date != other.date || extra != other.extra || numeralSize != other.numeralSize -> Part3d.DIAL
     hands != other.hands || seconds != other.seconds || handLength != other.handLength || handWidth != other.handWidth -> Part3d.HANDS
     else -> null

@@ -59,13 +59,17 @@ fun phonePalette(context: Context): PhonePalette {
 }
 
 /** The colours a design is drawn with. */
-fun Design.colorsWith(phone: PhonePalette): ColorSet = when (phoneColors) {
-    PhoneColors.OFF -> colors
-    PhoneColors.ACCENTS -> ColorSet("accents", colors.light.copy(accent = phone.lightAccent), colors.dark.copy(accent = phone.darkAccent))
-    PhoneColors.ALL -> phone.full
+fun Design.colorsWith(phone: PhonePalette): ColorSet {
+    val set = when (phoneColors) {
+        PhoneColors.OFF -> colors
+        PhoneColors.ACCENTS -> ColorSet("accents", colors.light.copy(accent = phone.lightAccent), colors.dark.copy(accent = phone.darkAccent))
+        PhoneColors.ALL -> phone.full
+    }
+    if (!black) return set
+    return set.dark.copy(dial = "#000000").let { ColorSet(set.id, it, it) }
 }
 
-fun Design.isDark(hour: Int): Boolean = mode == Mode.DARK || (mode == Mode.DAY_NIGHT && (hour >= 20 || hour < 7))
+fun Design.isDark(hour: Int): Boolean = black || mode == Mode.DARK || (mode == Mode.DAY_NIGHT && (hour >= 20 || hour < 7))
 
 fun Design.scene(phone: PhonePalette, fields: Fields, hour: Int): Scene {
     val colors = colorsWith(phone)

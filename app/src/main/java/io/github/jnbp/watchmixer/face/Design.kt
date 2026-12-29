@@ -19,7 +19,7 @@ enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, HOURS, DOUBLE, PE
 
 enum class Hands { STRAIGHT, BATON, FLOATING, NEEDLE, OUTLINE, KITE, CIRCLE, SWORD, ARROW }
 
-enum class Seconds { HAND, RING, DOT, SMALL_DIAL, LOOP, NONE }
+enum class Seconds { HAND, RING, DOT, SMALL_DIAL, LOOP, DIGITS, NONE }
 
 enum class Surface { PLAIN, SPLIT, RAYS, INNER, HOLES, GROOVES, SWEEP, GRADIENT, EDGE, BRUSHED, WOOD, HILLS, MOUNTAINS, SEA, CITY, PHOTO }
 
@@ -79,6 +79,8 @@ data class Design(
     val colors: ColorSet = ColorSets.mist,
     /** Taken over from the phone when the face is sent. */
     val phoneColors: PhoneColors = PhoneColors.OFF,
+    /** The dial is black whatever the colours say, so on many watches it runs into the case. */
+    val black: Boolean = false,
     /** The seconds glide instead of ticking. */
     val glide: Boolean = false,
     /** Hands and dial shift slightly against each other when the wrist tilts. */

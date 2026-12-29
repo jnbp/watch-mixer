@@ -126,7 +126,7 @@ object LibraryJson {
             .put("rim", rim.name).put("extra", extra.name).put("numeralSize", numeralSize.name).put("handLength", handLength.name).put("handWidth", handWidth.name)
             .put("alwaysOn", alwaysOn.name).put("mode", mode.name)
             .put("colors", colors(colors))
-            .put("phoneColors", phoneColors.name).put("glide", glide).put("depth", depth)
+            .put("phoneColors", phoneColors.name).put("black", black).put("glide", glide).put("depth", depth)
     }
 
     /** Values this version does not know fall back to the standard, so a newer backup still opens. */
@@ -150,6 +150,7 @@ object LibraryJson {
             mode = json.choice("mode", standard.mode),
             colors = colors(json.getJSONObject("colors")),
             phoneColors = json.choice("phoneColors", standard.phoneColors),
+            black = json.optBoolean("black"),
             glide = json.optBoolean("glide"),
             depth = json.optBoolean("depth"),
         )

@@ -22,6 +22,8 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
 
     /** The field at the bottom and the stacked minutes need the place of the small seconds. */
     private val seconds = when {
+        // Digits stand below the centre of a dial with hands, where the small dial would be.
+        design.seconds == Seconds.DIGITS && analog -> if (Field.BOTTOM in fields || design.display == Display.BOTH) Seconds.HAND else Seconds.DIGITS
         design.seconds != Seconds.SMALL_DIAL -> design.seconds
         design.display == Display.STACKED -> Seconds.RING
         Field.BOTTOM in fields -> if (analog) Seconds.HAND else Seconds.RING
@@ -30,7 +32,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
 
     // Above and below the centre there is room for one thing each: a field, the small seconds, the
     // small digital time or the date. What finds no place is left out.
-    private val lowerFree = Field.BOTTOM !in fields && seconds != Seconds.SMALL_DIAL
+    private val lowerFree = Field.BOTTOM !in fields && seconds != Seconds.SMALL_DIAL && !(analog && seconds == Seconds.DIGITS)
     private val upperFree = Field.TOP !in fields
     private val smallTimeY: Float? = if (design.display != Display.BOTH) null else if (upperFree) -34f else if (lowerFree) 34f else null
     private val dateRight = design.date == DateStyle.WINDOW_RIGHT && analog && Field.RIGHT !in fields
@@ -318,14 +320,24 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
         val ends = Field.TOP in fields || Field.BOTTOM in fields
         val color = opaque(ink)
         return when (design.display) {
-            Display.ANALOG -> emptyList()
-            Display.DIGITAL -> listOf(Label(LabelValue.Time, 0f, 0f, (if (sides) minOf(20f, sideRoom * 0.75f) else 50f) / design.font.wide, color, design.font))
+            Display.ANALOG -> if (seconds == Seconds.DIGITS) listOf(Label(LabelValue.Seconds, 0f, if (crowded) 38f else 46f, 15f, accent, design.font)) else emptyList()
+            Display.DIGITAL -> {
+                val small = seconds == Seconds.DIGITS
+                val size = (if (sides) minOf(20f, sideRoom * 0.75f) else if (small) 42f else 50f) / design.font.wide
+                // Beside the time there is only room for the seconds as long as no field sits there.
+                listOfNotNull(
+                    Label(LabelValue.Time, if (small && !sides) -9f else 0f, if (small && sides) -4f else 0f, size, color, design.font),
+                    if (!small) null
+                    else if (sides) Label(LabelValue.Seconds, 0f, 12f, 11f, accent, design.font)
+                    else Label(LabelValue.Seconds, 60f, size * 0.17f, size * 0.42f, accent, design.font),
+                )
+            }
             Display.STACKED -> {
                 val size = minOf(if (ends) 34f else if (sides) 50f else 70f, if (sides) sideRoom * 1.45f else 70f)
                 listOf(
                     Label(LabelValue.Hours, 0f, -size * STACK, size, color, design.font),
                     Label(LabelValue.Minutes, 0f, size * STACK, size, accent, design.font),
-                )
+                ) + if (seconds == Seconds.DIGITS && !sides) listOf(Label(LabelValue.Seconds, size * 0.62f + 14f, size * (STACK + 0.12f), size * 0.27f, color, design.font)) else emptyList()
             }
             Display.BOTH -> listOfNotNull(smallTimeY?.let { Label(LabelValue.Time, 0f, it, 17f, accent, design.font) })
         }
@@ -347,7 +359,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
             Seconds.RING -> add(still(RimArc(91.5f, 3f, accent, smooth)))
             Seconds.DOT -> add(Layer(smooth, listOf(Disc(0f, if (design.rim == Rim.NONE) -89f else -90f, 4f, if (design.rim == Rim.NONE) accent else opaque(ink)))))
             Seconds.SMALL_DIAL -> add(Layer(smooth, listOf(Bar(1.8f, -4f, 14f, 0.9f, accent)), y = SMALL_Y))
-            Seconds.NONE -> Unit
+            Seconds.DIGITS, Seconds.NONE -> Unit
         }
         if (analog && seconds != Seconds.HAND && seconds != Seconds.LOOP) add(still(Disc(0f, 0f, 3.6f, handColor)))
     }

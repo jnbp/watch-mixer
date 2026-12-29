@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -27,9 +28,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -72,7 +76,7 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.height(hero).padding(horizontal = 10.dp)) {
                     Text(stringResource(R.string.create_title), Modifier.fillMaxWidth(0.8f).padding(top = 8.dp), style = MaterialTheme.typography.displayMedium)
-                    HeroSpace(Page.DISCOVER, Modifier.weight(1f).fillMaxWidth(), { seconds -> Pose(pitch = -0.28f, yaw = 0.5f * sin(seconds * 0.55f)) }, alive = true, turnable = false)
+                    HeroSpace(Page.DISCOVER, Modifier.weight(1f).fillMaxWidth(), { seconds -> Pose(pitch = -0.28f, yaw = 0.22f * sin(seconds * 0.3f)) }, alive = true, turnable = false)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onNew, Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(32.dp)) {
                             Text(stringResource(R.string.create_start), style = MaterialTheme.typography.titleLarge)
@@ -85,7 +89,13 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
                 Text(stringResource(R.string.templates_title), Modifier.padding(start = 10.dp, top = 22.dp), style = MaterialTheme.typography.headlineMedium)
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(Mood.entries) { Pill(stringResource(it.title), it == mood) { mood = it } } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(Mood.entries) { Pill(stringResource(it.title), it == mood) { mood = it } } }
+                    FilterChip(
+                        model.black, onClick = { model.black = !model.black }, label = { Text(stringResource(R.string.black)) },
+                        leadingIcon = { Box(Modifier.size(16.dp).background(Color.Black, CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)) },
+                    )
+                }
             }
             val templates = mood.templates
             itemsIndexed(
@@ -94,7 +104,7 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
                 span = { index, _ -> GridItemSpan(if (index == 0 || (columns == 2 && index == templates.lastIndex && index % 2 == 1)) maxLineSpan else 1) },
             ) { index, template ->
                 val wide = index == 0 || (columns == 2 && index == templates.lastIndex && index % 2 == 1)
-                LookTile(stringResource(templateName(template.id)), template.design, Fields(), if (wide) 1.7f else 0.95f, Modifier.animateItem()) { model.open(template) }
+                LookTile(stringResource(templateName(template.id)), model.beginning(template.design), Fields(), if (wide) 1.7f else 0.95f, Modifier.animateItem()) { model.open(template) }
             }
         }
     }

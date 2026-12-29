@@ -177,7 +177,20 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         Log.i(TAG, "Field values not shared: $e")
     }
 
-    fun open(template: Template) = open(Draft(null, template.id, null, template.design))
+    private val blackState = mutableStateOf(device.black)
+
+    /** Templates and new looks start on a black dial. */
+    var black: Boolean
+        get() = blackState.value
+        set(value) {
+            blackState.value = value
+            device.black = value
+        }
+
+    /** How a design begins, with the dial the user prefers. */
+    fun beginning(design: Design): Design = if (black) design.copy(black = true) else design
+
+    fun open(template: Template) = open(Draft(null, template.id, null, beginning(template.design)))
     fun open(look: SavedLook) = open(Draft(look.id, look.template, look.name, look.design))
 
     private fun open(new: Draft) {
@@ -242,7 +255,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     fun openNew(design: Design) = open(Draft(null, null, null, design))
 
     fun openRandom() {
-        open(Draft(null, null, null, shuffle(Design(), emptySet())))
+        open(Draft(null, null, null, shuffle(beginning(Design()), emptySet())))
         changed = true
     }
 

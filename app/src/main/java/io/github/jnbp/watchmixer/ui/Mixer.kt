@@ -460,12 +460,15 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
         Sizes(R.string.hand_length, design.handLength, R.string.length_short, R.string.length_long) { model.edit(design.copy(handLength = it)) }
         Sizes(R.string.hand_width, design.handWidth, R.string.width_slim, R.string.width_wide) { model.edit(design.copy(handWidth = it)) }
     }
-    "colors" -> if (design.colors.isOwn && design.phoneColors != PhoneColors.ALL) {
-        OwnColors(model, design, loaders.colors)
-    } else {
-        val phone = LocalPhonePalette.current
-        val hour = sampleTime().hour
-        MoreButton(R.drawable.ic_colors, R.string.colors_mix) { model.edit(design.asOwnColors(phone, hour)) }
+    "colors" -> Column {
+        Option(stringResource(R.string.black_dial), stringResource(R.string.black_text), design.black) { model.edit(design.copy(black = it)) }
+        if (design.colors.isOwn && design.phoneColors != PhoneColors.ALL) {
+            OwnColors(model, design, loaders.colors)
+        } else {
+            val phone = LocalPhonePalette.current
+            val hour = sampleTime().hour
+            MoreButton(R.drawable.ic_colors, R.string.colors_mix) { model.edit(design.asOwnColors(phone, hour)) }
+        }
     }
     "surface" -> MoreButton(R.drawable.ic_photo, if (model.hasOwnPhoto) R.string.photo_other else R.string.photo_load, loaders.photo)
     else -> Unit

@@ -107,6 +107,7 @@ sealed interface LabelValue {
     data class Fixed(val text: String) : LabelValue
     data object Hours : LabelValue
     data object Minutes : LabelValue
+    data object Seconds : LabelValue
     data object Time : LabelValue
     data object Day : LabelValue
     data object WeekdayAndDay : LabelValue

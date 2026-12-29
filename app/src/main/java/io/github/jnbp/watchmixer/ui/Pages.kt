@@ -151,7 +151,7 @@ private fun Rooms(model: AppModel) {
     var mix by rememberSaveable { mutableIntStateOf(0) }
     val first = model.library.looks.firstOrNull()?.design ?: Design()
     val wanted = when (screen) {
-        Screen.DISCOVER -> mixing[mix]
+        Screen.DISCOVER -> model.beginning(mixing[mix])
         Screen.MIXER -> draft?.design ?: first
         Screen.MINE -> model.shown?.design ?: first
         else -> first
@@ -172,7 +172,7 @@ private fun Rooms(model: AppModel) {
             while (ValueAnimator.areAnimatorsEnabled()) {
                 // Android pauses the frames while the app is not on screen.
                 withFrameMillis { }
-                delay(3000)
+                delay(7000)
                 if (hero.place != null) mix = (mix + 1) % mixing.size
             }
         }
@@ -206,7 +206,7 @@ private fun Rooms(model: AppModel) {
                         pages.SaveableStateProvider(shown.name) {
                             when (shown) {
                                 Screen.DISCOVER -> HomePage(model) { model.openNew(hero.design) }
-                                Screen.MINE -> LooksPage(model, onSettings = { settings = true }, onNew = { model.openNew(mixing[mix]) })
+                                Screen.MINE -> LooksPage(model, onSettings = { settings = true }, onNew = { model.openNew(model.beginning(mixing[mix])) })
                                 Screen.WATCH -> WatchPage(model, onSettings = { settings = true })
                                 Screen.MIXER -> lastDraft?.let { Mixer(model, draft ?: it) }
                                 Screen.SETTINGS -> SettingsPage(model, onBack = { settings = false })
@@ -224,7 +224,7 @@ private fun Rooms(model: AppModel) {
                     Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 300f)) { it } + fadeIn(),
                     exit = slideOutVertically(tween(260)) { it } + fadeOut(tween(200)),
-                ) { PageBar(model) { model.openNew(if (screen == Screen.DISCOVER) hero.design else mixing[mix]) } }
+                ) { PageBar(model) { model.openNew(if (screen == Screen.DISCOVER) hero.design else model.beginning(mixing[mix])) } }
             }
         }
     }
