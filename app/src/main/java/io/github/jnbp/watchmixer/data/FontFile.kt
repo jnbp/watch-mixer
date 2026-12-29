@@ -22,7 +22,7 @@ object FontFile {
     fun draws(bytes: ByteArray, text: String): Boolean {
         val font = ByteBuffer.wrap(bytes)
         val cmap = tables(font)["cmap"] ?: return false
-        val maps = (0 until font.getShort(cmap + 2)).map { cmap + font.getInt(cmap + 4 + 8 * it + 4) }
+        val maps = (0 until minOf(font.getShort(cmap + 2).toInt(), 32)).map { cmap + font.getInt(cmap + 4 + 8 * it + 4) }.distinct()
         return text.all { character -> maps.any { glyph(font, it, character.code) != 0 } }
     }
 

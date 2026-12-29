@@ -74,6 +74,12 @@ def tap(text):
     time.sleep(1.5)
 
 
+def scroll():
+    """Brings the small looks out from under the page bar."""
+    shell("input swipe 540 1700 540 900 400")
+    time.sleep(1.5)
+
+
 def seed():
     """Puts the looks into the app and marks the setup guide as seen."""
     with open(os.path.join(HERE, "library.json"), encoding="utf-8") as f:
@@ -142,9 +148,8 @@ def main(apk, out):
         shot("own_font")
         tap(text["back"])
         tap(text["discard"])
+        scroll()
         tap(text["look_dome"])
-        # The bar follows the chosen part, so its beginning is two steps away.
-        tap(text["part_numerals"])
         tap(text["part_hands"])
         shot("3_hands")
         tap(text["solid"])
@@ -155,6 +160,7 @@ def main(apk, out):
         shot("solid_wrist")
         tap(text["back"])
         tap(text["back"])
+        shell("input swipe 540 900 540 1900 400")
         shot("4_looks")
         tap(text["settings"])
         shot("settings")
@@ -164,6 +170,7 @@ def main(apk, out):
         shell("cmd uimode night yes")
         start()
         tap(text["page_mine"])
+        scroll()
         tap(text["look_stack"])
         tap(text["part_markers"])
         tap(text["part_colors"])

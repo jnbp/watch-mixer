@@ -63,9 +63,10 @@ import kotlin.math.sin
 fun HomePage(model: AppModel, onNew: () -> Unit) {
     var mood by rememberSaveable { mutableStateOf(Mood.START) }
     BoxWithConstraints {
+        val columns = ((maxWidth - 28.dp + 10.dp) / 160.dp).toInt().coerceAtLeast(1)
         val hero = (maxHeight * 0.74f).coerceIn(420.dp, 700.dp)
         LazyVerticalGrid(
-            GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = pagePadding(14),
+            GridCells.Fixed(columns), Modifier.fillMaxSize(), contentPadding = pagePadding(14),
             verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -90,9 +91,9 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
             itemsIndexed(
                 templates, key = { _, template -> template.id },
                 // The first is wide, and so is a last one that would stand alone.
-                span = { index, _ -> GridItemSpan(if (index == 0 || (maxLineSpan == 2 && index == templates.lastIndex && index % 2 == 1)) maxLineSpan else 1) },
+                span = { index, _ -> GridItemSpan(if (index == 0 || (columns == 2 && index == templates.lastIndex && index % 2 == 1)) maxLineSpan else 1) },
             ) { index, template ->
-                val wide = index == 0 || (index == templates.lastIndex && index % 2 == 1)
+                val wide = index == 0 || (columns == 2 && index == templates.lastIndex && index % 2 == 1)
                 LookTile(stringResource(templateName(template.id)), template.design, Fields(), if (wide) 1.7f else 0.95f, Modifier.animateItem()) { model.open(template) }
             }
         }

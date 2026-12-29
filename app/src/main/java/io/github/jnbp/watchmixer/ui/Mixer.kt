@@ -113,6 +113,12 @@ fun Mixer(model: AppModel, draft: Draft) {
     var full by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var solid by rememberSaveable { mutableStateOf(false) }
+    // Up here it survives a turn of the phone while the file picker is open.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(model::loadOwnFont) }
+    val load = {
+        model.ownFontFailed = false
+        picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
+    }
     if (solid) return Preview3d(model, draft) { solid = false }
     fun save(then: () -> Unit) = if (model.save()) then() else full = true
     val leave = { if (model.changed) leaving = true else model.close() }
@@ -127,13 +133,15 @@ fun Mixer(model: AppModel, draft: Draft) {
                     MixerTop(model, draft, leave, keep)
                     LiveWatch(model, draft.design, Modifier.weight(1f).fillMaxWidth()) { solid = true }
                 }
-                Column(Modifier.weight(1.1f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.Center) { Controls(model, draft.design, send) }
+                Column(Modifier.weight(1.1f).fillMaxHeight(), Arrangement.Center) { Controls(model, draft.design, Modifier.weight(1f, fill = false), load, send) }
             }
         } else {
+            // With large letters or in a low window the choices scroll, and the watch stays in sight.
+            val choices = (maxHeight - 56.dp - 150.dp - 160.dp).coerceAtLeast(90.dp)
             Column {
                 MixerTop(model, draft, leave, keep)
                 LiveWatch(model, draft.design, Modifier.weight(1f).fillMaxWidth()) { solid = true }
-                Controls(model, draft.design, send)
+                Controls(model, draft.design, Modifier.heightIn(max = choices), load, send)
             }
         }
     }
@@ -224,20 +232,22 @@ private fun restingFace(design: Design, fields: Fields): (Canvas) -> Unit {
 }
 
 @Composable
-private fun Controls(model: AppModel, design: Design, onSend: () -> Unit) {
-    val part = parts.firstOrNull { it.id == model.part }
-    Heading(model, part, design)
-    // A part further to the right comes in from the right.
-    AnimatedContent(
-        model.part,
-        transitionSpec = {
-            val way = if (place(targetState) >= place(initialState)) 1 else -1
-            (fadeIn(tween(240)) + slideInHorizontally(tween(320)) { way * it / 5 }) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(tween(240)) { -way * it / 5 })
-        },
-        label = "reel",
-    ) { id ->
-        val shown = parts.firstOrNull { it.id == id }
-        if (shown == null) Motion(model, design) else key(id) { Reel(model, shown, design) }
+private fun Controls(model: AppModel, design: Design, choices: Modifier, onLoadFont: () -> Unit, onSend: () -> Unit) {
+    Column(choices.verticalScroll(rememberScrollState())) {
+        val part = parts.firstOrNull { it.id == model.part }
+        Heading(model, part, design)
+        // A part further to the right comes in from the right.
+        AnimatedContent(
+            model.part,
+            transitionSpec = {
+                val way = if (place(targetState) >= place(initialState)) 1 else -1
+                (fadeIn(tween(240)) + slideInHorizontally(tween(320)) { way * it / 5 }) togetherWith (fadeOut(tween(140)) + slideOutHorizontally(tween(240)) { -way * it / 5 })
+            },
+            label = "reel",
+        ) { id ->
+            val shown = parts.firstOrNull { it.id == id }
+            if (shown == null) Motion(model, design) else key(id) { Reel(model, shown, design, onLoadFont) }
+        }
     }
     PartBar(model)
     Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
@@ -286,7 +296,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
 
 /** All variants in a row. The chosen one lies in the middle and is the largest. */
 @Composable
-private fun Reel(model: AppModel, part: Part, design: Design) {
+private fun Reel(model: AppModel, part: Part, design: Design, onLoadFont: () -> Unit) {
     val isFont = part.id == "font"
     // Loading a font of one's own comes first, so the others move on by one.
     val before = if (isFont) 1 else 0
@@ -299,7 +309,6 @@ private fun Reel(model: AppModel, part: Part, design: Design) {
     val state = rememberLazyListState(maxOf(0, selected))
     LaunchedEffect(selected) { if (selected >= 0) state.animateScrollToItem(selected) }
     val touch = LocalHapticFeedback.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(model::loadOwnFont) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         LazyRow(
             state = state, modifier = Modifier.padding(vertical = 10.dp), contentPadding = PaddingValues(horizontal = (maxWidth - OPTION) / 2),
@@ -307,10 +316,7 @@ private fun Reel(model: AppModel, part: Part, design: Design) {
         ) {
             if (isFont) {
                 item {
-                    OwnFontOption(model, own, onUse = { model.edit(design.copy(font = FaceFont.OWN)) }) {
-                        model.ownFontFailed = false
-                        picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
-                    }
+                    OwnFontOption(model, own, onUse = { model.edit(design.copy(font = FaceFont.OWN)) }, onLoad = onLoadFont)
                 }
             }
             itemsIndexed(part.choices) { index, choice ->

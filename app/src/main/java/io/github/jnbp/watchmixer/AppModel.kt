@@ -105,7 +105,13 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             handle["changed"] = value
         }
     /** The part whose choices the mixer shows, by its id. */
-    var part by mutableStateOf("hands")
+    private val partState = mutableStateOf(handle.get<String>("part") ?: "hands")
+    var part: String
+        get() = partState.value
+        set(value) {
+            partState.value = value
+            handle["part"] = value
+        }
     var locked by mutableStateOf(emptySet<String>())
     var sendState by mutableStateOf(SendState.IDLE)
         private set
@@ -155,6 +161,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     private fun open(new: Draft) {
         draft = new
         changed = false
+        part = "hands"
+        ownFontFailed = false
         locked = emptySet()
         history.clear()
     }

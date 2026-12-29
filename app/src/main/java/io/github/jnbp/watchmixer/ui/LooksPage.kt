@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import io.github.jnbp.watchmixer.data.SavedLook
 import io.github.jnbp.watchmixer.face.FaceSpec
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /** The own looks: the first one large, because the watch starts with it, and the others as a collection. */
 @Composable
@@ -58,6 +60,17 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
     val looks = model.library.looks
     val sending = model.sending
     val arrived = model.sendState == SendState.DONE || model.sendState == SendState.INSTALLED
+    // Once around for joy when a transfer has just ended, not on every visit.
+    var joy by remember { mutableStateOf(false) }
+    var wasSending by remember { mutableStateOf(sending) }
+    LaunchedEffect(sending) {
+        if (wasSending && !sending && arrived) {
+            joy = true
+            delay(1600)
+            joy = false
+        }
+        wasSending = sending
+    }
     BoxWithConstraints {
         val room = (maxHeight * 0.42f).coerceIn(250.dp, 420.dp)
         LazyVerticalGrid(
@@ -69,9 +82,9 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
                 HeroSpace(
                     Page.MINE, Modifier.fillMaxWidth().height(room),
                     { seconds ->
-                        // On its way to the watch it leans back, and once there it turns around for joy.
+                        // On its way to the watch it leans back, and once there it turns away and back for joy.
                         if (sending) Pose(pitch = -0.6f, yaw = 0.4f + 0.3f * sin(seconds * 2), scale = 0.78f)
-                        else Pose(pitch = -0.18f, yaw = (if (arrived) 2 * PI.toFloat() else 0f) + 0.32f * sin(seconds * 0.5f))
+                        else Pose(pitch = -0.18f, yaw = (if (joy) 0.9f * PI.toFloat() else 0f) + 0.32f * sin(seconds * 0.5f))
                     },
                     alive = true, turnable = false,
                 )

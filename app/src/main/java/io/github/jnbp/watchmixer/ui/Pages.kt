@@ -66,6 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import io.github.jnbp.watchmixer.AppModel
@@ -143,7 +144,11 @@ private fun Rooms(model: AppModel) {
         Screen.SETTINGS -> null
         else -> model.page
     }
-    LaunchedEffect(screen) { if (screen == Screen.SETTINGS) hero.place = null }
+    LaunchedEffect(screen) {
+        // A page that comes back scrolled down has no room for the watch on screen, so nobody claims it.
+        repeat(3) { withFrameMillis { } }
+        if (hero.page != hero.screen) hero.place = null
+    }
     if (screen == Screen.DISCOVER) {
         LaunchedEffect(Unit) {
             while (ValueAnimator.areAnimatorsEnabled()) {
@@ -235,12 +240,17 @@ fun PageTitle(title: String, onSettings: () -> Unit) {
 @Composable
 private fun PageBar(model: AppModel, onNew: () -> Unit) {
     val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-    Row(Modifier.padding(bottom = bottom + 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
+    Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = bottom + 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        // The round button keeps its size, and the names give way.
+        Surface(Modifier.weight(1f, fill = false), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
             Row(Modifier.padding(6.dp), Arrangement.spacedBy(4.dp)) {
-                PageButton(model, Page.DISCOVER, R.drawable.ic_discover, R.string.page_discover)
-                PageButton(model, Page.MINE, R.drawable.ic_looks, R.string.page_mine)
-                PageButton(model, Page.WATCH, R.drawable.ic_watch, R.string.page_watch)
+                for ((page, icon, title) in listOf(
+                    Triple(Page.DISCOVER, R.drawable.ic_discover, R.string.page_discover),
+                    Triple(Page.MINE, R.drawable.ic_looks, R.string.page_mine),
+                    Triple(Page.WATCH, R.drawable.ic_watch, R.string.page_watch),
+                )) {
+                    PageButton(model, page, icon, title, if (model.page == page) Modifier.weight(1f, fill = false) else Modifier)
+                }
             }
         }
         FilledIconButton(onNew, Modifier.size(66.dp), shape = RoundedCornerShape(24.dp)) {
@@ -250,19 +260,19 @@ private fun PageBar(model: AppModel, onNew: () -> Unit) {
 }
 
 @Composable
-private fun PageButton(model: AppModel, page: Page, @DrawableRes icon: Int, @StringRes title: Int) {
+private fun PageButton(model: AppModel, page: Page, @DrawableRes icon: Int, @StringRes title: Int, modifier: Modifier) {
     val selected = model.page == page
     val name = stringResource(title)
     val back by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, label = "back")
     Row(
-        Modifier.clip(CircleShape).background(back)
+        modifier.clip(CircleShape).background(back)
             .selectable(selected, role = Role.Tab) { model.page = page }
             .semantics { contentDescription = name }
-            .height(54.dp).padding(horizontal = 18.dp).animateContentSize(spring(dampingRatio = 0.75f, stiffness = 400f)),
+            .height(54.dp).padding(horizontal = 16.dp).animateContentSize(spring(dampingRatio = 0.75f, stiffness = 400f)),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, Modifier.size(24.dp))
-        if (selected) Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        if (selected) Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
