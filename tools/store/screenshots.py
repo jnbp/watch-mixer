@@ -49,8 +49,24 @@ def find(text):
     return None
 
 
+def dismiss_hanging():
+    """Closes the message that another app hangs, which a slow emulator shows even before the app starts. True if there was one."""
+    screen = shell("cat /sdcard/ui.xml || true")
+    hanging = re.search(r'text="([^"]*) isn(?:\'|&apos;|&#39;)t responding"', screen)
+    if hanging is None or hanging[1] == "Watch Mixer":
+        return False
+    print(f"{hanging[1]} hangs, waiting for it")
+    spot = find("Wait")
+    if spot:
+        shell(f"input tap {spot[0]} {spot[1]}")
+        time.sleep(3)
+    return spot is not None
+
+
 def tap(text):
     spot = find(text)
+    if spot is None and dismiss_hanging():
+        spot = find(text)
     if spot is None:
         print(shell("cat /sdcard/ui.xml || true"))
         raise SystemExit(f"Not on screen: {text}")
