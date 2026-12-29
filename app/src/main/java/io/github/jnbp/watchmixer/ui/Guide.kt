@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,13 +32,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,7 +50,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,7 +58,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.GuideStep
 import io.github.jnbp.watchmixer.Opened
@@ -79,19 +73,12 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val background = StageColors.background
-private val glow = StageColors.glow
-private val soft = StageColors.soft
-private val button = StageColors.button
-private val onButton = StageColors.onButton
-
 /** The looks to start with, very different from each other. */
 private val starters = listOf("plain_text", "panorama", "dome", "ink", "small_time").mapNotNull { Templates.byId(it) }
 
 /** The way from the first start to an own face on the watch, with watches in space. */
 @Composable
-fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) {
-    LightBars()
+fun Guide(model: AppModel, step: GuideStep) {
     // A look that was sent is the first of the library, so the guide finds it at 0 after a restart.
     val looks = remember { model.guideLooks(starters) }
     var look by remember { mutableIntStateOf(0) }
@@ -165,6 +152,8 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
 
     val lost = watchApp == WatchApp.NO_WATCH || watchApp == WatchApp.UNKNOWN
     val watch = watch(looks[shown], model.library.fields, step, lost)
+    val phone = LocalPhonePalette.current
+    val colors = remember(looks[shown], phone, time.hour) { looks[shown].design.lookColors(phone, time.hour) }
     val name = stringResource(R.string.preview)
     val stage: @Composable (Modifier) -> Unit = { modifier ->
         Stage(
@@ -209,9 +198,12 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
             }
         }
     }
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    LookTheme(colors) {
+        BarIcons(light = colors.dark)
+        val background = MaterialTheme.colorScheme.background
+        val glow = LocalLookColors.current.glow
         BoxWithConstraints(Modifier.fillMaxSize().background(background).drawBehind {
-            drawRect(Brush.radialGradient(listOf(glow, Color.Transparent), Offset(size.width / 2, size.height * 0.3f), size.maxDimension * 0.55f))
+            drawRect(Brush.radialGradient(listOf(glow, glow.copy(alpha = 0f)), Offset(size.width / 2, size.height * 0.3f), size.maxDimension * 0.55f))
         }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
             val tallest = maxHeight * 0.66f
             if (maxWidth > maxHeight) {
@@ -223,7 +215,7 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
                 Column {
                     stage(Modifier.weight(1f).fillMaxWidth())
                     // The strap fades out behind the text.
-                    sheet(Modifier.fillMaxWidth().heightIn(max = tallest).background(Brush.verticalGradient(0f to Color.Transparent, 0.12f to background, 1f to background)))
+                    sheet(Modifier.fillMaxWidth().heightIn(max = tallest).background(Brush.verticalGradient(0f to background.copy(alpha = 0f), 0.12f to background, 1f to background)))
                 }
             }
         }
@@ -365,20 +357,20 @@ private fun ChooseLook(model: AppModel, looks: List<SavedLook>, look: Int, back:
 private fun Progress(done: Int) {
     val text = stringResource(R.string.guide_step, done)
     Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = text }, Arrangement.spacedBy(6.dp)) {
-        for (part in 1..3) Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(if (part <= done) button else Color.White.copy(alpha = 0.18f)))
+        for (part in 1..3) Box(Modifier.weight(1f).height(5.dp).clip(CircleShape).background(if (part <= done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
     }
 }
 
 @Composable
 private fun Words(title: Int, text: Int) {
     Text(stringResource(title), Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.headlineMedium)
-    Text(stringResource(text), color = soft, style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable
 private fun Hint(text: String) = Text(
     text,
-    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(Color.White.copy(alpha = 0.09f)).padding(horizontal = 16.dp, vertical = 12.dp)
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 16.dp, vertical = 12.dp)
         .semantics { liveRegion = LiveRegionMode.Polite },
 )
 
@@ -394,32 +386,15 @@ private fun Go(title: Int, busy: Boolean = false, onClick: () -> Unit) = Button(
     onClick = onClick,
     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     enabled = !busy,
-    colors = ButtonDefaults.buttonColors(button, onButton, button.copy(alpha = 0.5f), onButton),
+    colors = ButtonDefaults.buttonColors(disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), disabledContentColor = MaterialTheme.colorScheme.onPrimary),
 ) {
-    if (busy) CircularProgressIndicator(Modifier.size(22.dp), onButton, 2.5.dp) else Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+    if (busy) CircularProgressIndicator(Modifier.size(22.dp), MaterialTheme.colorScheme.onPrimary, 2.5.dp) else Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
 }
 
 /** The quiet ways out of a step: back, and past what it asks for. */
 @Composable
 private fun Ways(back: (() -> Unit)?, next: Int, onNext: () -> Unit) = Row(Modifier.fillMaxWidth(), if (back == null) Arrangement.End else Arrangement.SpaceBetween) {
-    val colors = ButtonDefaults.textButtonColors(contentColor = soft)
+    val colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
     if (back != null) TextButton(back, colors = colors) { Text(stringResource(R.string.back)) }
     TextButton(onNext, colors = colors) { Text(stringResource(next)) }
-}
-
-/** The guide is dark in every theme, so the icons of the system bars have to be light. */
-@Composable
-private fun LightBars() {
-    val window = LocalActivity.current?.window ?: return
-    DisposableEffect(window) {
-        val bars = WindowCompat.getInsetsController(window, window.decorView)
-        val status = bars.isAppearanceLightStatusBars
-        val navigation = bars.isAppearanceLightNavigationBars
-        bars.isAppearanceLightStatusBars = false
-        bars.isAppearanceLightNavigationBars = false
-        onDispose {
-            bars.isAppearanceLightStatusBars = status
-            bars.isAppearanceLightNavigationBars = navigation
-        }
-    }
 }

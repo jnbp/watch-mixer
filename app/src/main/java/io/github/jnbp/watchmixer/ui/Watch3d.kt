@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -40,7 +39,6 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 
 /** Draws whole watches: case and strap from [WatchBody], and the face in layers between them. */
 class WatchPainter(private val faces: FacePainter) {
@@ -65,19 +63,19 @@ class WatchPainter(private val faces: FacePainter) {
     }
 
     /** [message] is what the screen shows instead of the face while [Pose.screen] is above 0. */
-    fun draw(canvas: Canvas, view: View3d, pose: Pose, colors: WatchColors, scene: Scene, time: FaceTime, fields: Fields, message: ((Canvas) -> Unit)? = null) {
+    fun draw(canvas: Canvas, view: View3d, pose: Pose, colors: WatchColors, scene: Scene, time: FaceTime, fields: Fields, message: ((Canvas) -> Unit)? = null, fade: Fade? = null) {
         fill.color = 0xffffffff.toInt()
         val surfaces = CanvasSurfaces(canvas, fill, line)
         val apart = pose.open
         // The back of a watch hides its face.
         if (view.front) {
-            body.behind(view, colors.metal, colors.strap, surfaces)
-            if (apart) body.before(view, colors.metal, colors.strap, surfaces)
+            body.behind(view, colors.metal, colors.strap, surfaces, fade)
+            if (apart) body.before(view, colors.metal, colors.strap, surfaces, fade)
             face(canvas, view, pose, scene, time, fields, message)
-            if (!apart) body.before(view, colors.metal, colors.strap, surfaces)
+            if (!apart) body.before(view, colors.metal, colors.strap, surfaces, fade)
             glass(canvas, view, pose)
         } else {
-            body.before(view, colors.metal, colors.strap, surfaces)
+            body.before(view, colors.metal, colors.strap, surfaces, fade)
         }
     }
 
@@ -236,8 +234,10 @@ fun Stage(
             }
         }
     }
+    val font = LocalOwnFont.current
     androidx.compose.foundation.Canvas(modifier) {
         frame
+        font
         val unit = min(size.width * 0.37f, size.height * fill)
         drawIntoCanvas { canvas ->
             current.indices.sortedBy { current[it].z }.forEach { index ->
@@ -252,41 +252,8 @@ fun Stage(
     }
 }
 
-/**
- * One watch that shows what has changed in its [design]: the part lifts off, is exchanged in the air and
- * settles again. It lies in [rest], and while a finger turns it, in [held].
- */
-@Composable
-fun ChangingWatch(design: Design, modifier: Modifier, fields: Fields, time: FaceTime, fill: Float, rest: Pose = Pose(), held: Pose? = null) {
-    var shown by remember { mutableStateOf(design) }
-    var lifted by remember { mutableStateOf<Part3d?>(null) }
-    LaunchedEffect(design) {
-        val part = design.changedFrom(shown)
-        if (part != null && ValueAnimator.areAnimatorsEnabled()) {
-            lifted = part
-            delay(420)
-            shown = design
-            delay(330)
-        }
-        shown = design
-        lifted = null
-    }
-    val watches = remember(shown, fields) { listOf(StageWatch(shown, fields)) }
-    Stage(
-        watches,
-        modifier,
-        time,
-        fill = fill,
-        // Under a finger the watch follows at once, by itself it moves calmly.
-        speed = if (held != null) 14f else 4.5f,
-    ) { _, _ ->
-        val part = lifted
-        held ?: if (part == null) rest else rest.copy(pitch = rest.pitch - 0.3f, yaw = rest.yaw + 0.32f, scale = rest.scale * 0.94f, lift = 0.8f, liftFrom = part)
-    }
-}
-
 /** The lowest layer of the watch that looks different, or null if only settings changed. */
-private fun Design.changedFrom(other: Design): Part3d? = when {
+fun Design.changedFrom(other: Design): Part3d? = when {
     this == other -> null
     colors != other.colors || phoneColors != other.phoneColors || mode != other.mode || surface != other.surface || display != other.display -> Part3d.GROUND
     numerals != other.numerals || markers != other.markers || font != other.font || date != other.date -> Part3d.DIAL
@@ -294,7 +261,7 @@ private fun Design.changedFrom(other: Design): Part3d? = when {
     else -> null
 }
 
-private fun Pose.towards(goal: Pose, part: Float): Pose {
+fun Pose.towards(goal: Pose, part: Float): Pose {
     fun mix(from: Float, to: Float) = from + (to - from) * part
     return Pose(
         mix(x, goal.x), mix(y, goal.y), mix(z, goal.z), mix(pitch, goal.pitch), mix(yaw, goal.yaw),
@@ -303,9 +270,26 @@ private fun Pose.towards(goal: Pose, part: Float): Pose {
     )
 }
 
-private fun Pose.near(goal: Pose): Boolean =
+fun Pose.near(goal: Pose): Boolean =
     abs(x - goal.x) + abs(y - goal.y) + abs(z - goal.z) + abs(pitch - goal.pitch) + abs(yaw - goal.yaw) +
         abs(scale - goal.scale) + abs(explode - goal.explode) + abs(screen - goal.screen) + abs(lift - goal.lift) < 0.002f
+
+/** A watch at rest, for the small ones in lists. The strap runs past the edges. */
+@Composable
+fun StillWatch(design: Design, modifier: Modifier, fields: Fields = Fields(), pose: Pose = Pose(pitch = -0.1f, yaw = -0.16f), fill: Float = 0.36f) {
+    val faces = LocalFacePainter.current
+    val phone = LocalPhonePalette.current
+    val time = sampleTime()
+    val painter = remember(faces) { WatchPainter(faces) }
+    val scene = remember(design, phone, fields) { design.scene(phone, fields, time.hour) }
+    val colors = remember(design, phone) { design.colorsWith(phone).let { if (design.isDark(time.hour)) it.dark else it.light }.watchColors() }
+    val font = LocalOwnFont.current
+    androidx.compose.foundation.Canvas(modifier) {
+        font
+        val view = View3d(pose, size.width / 2, size.height / 2, size.minDimension * fill)
+        drawIntoCanvas { painter.draw(it.nativeCanvas, view, pose, colors, scene, time, fields) }
+    }
+}
 
 /** Reports how far a finger moves, in widths of the element, and when it lets go. A tap stays a tap. */
 fun Modifier.turnable(key: Any?, onEnd: () -> Unit = {}, onTurn: (Offset) -> Unit): Modifier = pointerInput(key) {

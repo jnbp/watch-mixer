@@ -9,7 +9,6 @@ import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.Palette
-import io.github.jnbp.watchmixer.face.PhoneColors
 import org.json.JSONArray
 import org.json.JSONObject
 

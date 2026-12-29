@@ -59,11 +59,11 @@ fun Preview3d(model: AppModel, draft: Draft, onClose: () -> Unit) {
     val watches = remember(draft.design, fields, labels) { listOf(StageWatch(draft.design, fields, labels)) }
     val name = stringResource(R.string.preview)
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh).windowInsetsPadding(WindowInsets.safeDrawing).clipToBounds(),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing).clipToBounds(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // The strap of a turned watch reaches beyond the stage, below these bars.
-        val back = MaterialTheme.colorScheme.surfaceContainerHigh
+        val back = MaterialTheme.colorScheme.background
         Row(Modifier.zIndex(1f).fillMaxWidth().background(back).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClose) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
             Text(draft.name ?: stringResource(templateName(draft.template)), style = MaterialTheme.typography.titleMedium)
@@ -91,8 +91,8 @@ fun Preview3d(model: AppModel, draft: Draft, onClose: () -> Unit) {
             Text(stringResource(mode.text), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (mode == Solid.OPEN) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                    for (tab in listOf(Tab.DIAL, Tab.HANDS, Tab.COLORS)) {
-                        FilledTonalButton(onClick = { model.tab = tab; onClose() }) { Text(stringResource(tab.title)) }
+                    for (part in parts.filter { it.id in listOf("numerals", "hands", "surface") }) {
+                        FilledTonalButton(onClick = { model.part = part.id; onClose() }) { Text(stringResource(part.title)) }
                     }
                 }
             }

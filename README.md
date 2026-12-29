@@ -138,6 +138,6 @@ Ideas and bug reports are welcome in the [issues](https://github.com/jnbp/watch-
 
 ## License
 
-[GPL-3.0](LICENSE) with an [additional permission for app stores and Google Play services](LICENSE-EXCEPTION.md). The fonts Jost, Outfit, Bodoni Moda, Oswald, DM Mono and Fredoka are under the SIL Open Font License, see [NOTICE](NOTICE).
+[GPL-3.0](LICENSE) with an [additional permission for app stores and Google Play services](LICENSE-EXCEPTION.md). The 20 fonts are under the SIL Open Font License, see [NOTICE](NOTICE).
 
 Wear OS, Pixel Watch and Google Play are trademarks of Google LLC. Watch Mixer is an independent project.

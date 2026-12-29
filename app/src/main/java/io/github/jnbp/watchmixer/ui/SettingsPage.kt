@@ -48,7 +48,7 @@ fun SettingsPage(model: AppModel, onBack: () -> Unit) {
             if (backup == null) stringResource(R.string.backup_never) else stringResource(R.string.backup_last, moment(context, backup)),
         ) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), Arrangement.spacedBy(10.dp)) {
-                for (title in listOf(R.string.backup_looks, R.string.backup_fields, R.string.backup_plan)) Item(R.drawable.ic_backup, stringResource(title))
+                for (title in listOfNotNull(R.string.backup_looks, R.string.backup_fields, R.string.backup_plan, R.string.backup_own_font.takeIf { model.hasOwnFont })) Item(R.drawable.ic_backup, stringResource(title))
             }
             Note(stringResource(R.string.backup_text))
             Wide(stringResource(R.string.backup_open)) { openBackupSettings(context) }

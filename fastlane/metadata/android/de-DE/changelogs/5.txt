@@ -1,7 +1,6 @@
-• Im Mischer liegt deine Uhr jetzt in 3D: neue Teile setzen sich sichtbar ein, Ziehen dreht sie
-• „Mix deine eigene“ startet jetzt ganz oben in der Übersicht
-• Zehn neue Vorlagen, jetzt 30
-• Neue Einrichtung mit drehbaren Uhren: App auf die Uhr holen, Look senden, einschalten
-• Dein Look in 3D: drehen, zerlegen, am Arm ansehen
-• Einstellungen mit Hinweis zum Google-Backup
-• Derselbe Look wird nicht mehr doppelt gespeichert
+• Ganz neue Oberfläche: Deine Uhr begleitet dich in 3D durch alle Seiten, und die App nimmt ihre Farben an
+• „Mix deine eigene Uhr“ steht jetzt ganz oben
+• 20 Schriften, dazu deine eigene als Datei
+• Zehn neue Vorlagen, jetzt 30, nach Stimmung sortiert
+• Felder belegst du direkt auf der Uhr
+• Einrichtung, die dich Schritt für Schritt führt

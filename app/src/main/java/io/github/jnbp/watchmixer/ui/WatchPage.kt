@@ -2,22 +2,40 @@ package io.github.jnbp.watchmixer.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
@@ -28,26 +46,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Opened
+import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.SendState
 import io.github.jnbp.watchmixer.WatchApp
-import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.data.SavedLook
+import io.github.jnbp.watchmixer.data.TimePlan
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Fields
@@ -57,13 +86,79 @@ import kotlin.math.roundToInt
 @Composable
 fun WatchPage(model: AppModel, onSettings: () -> Unit) {
     val library = model.library
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
-        PageTitle(stringResource(R.string.page_watch), onSettings)
-        FaceView(library.looks.firstOrNull()?.design ?: Design(), Modifier.size(200.dp).align(Alignment.CenterHorizontally), library.fields)
-        if (library.looks.isNotEmpty()) SendBox(model)
-        Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
-        Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
-        if (model.log.isNotEmpty()) Card(stringResource(R.string.log), null) { LogText(model.log) }
+    var field by rememberSaveable { mutableStateOf(Field.LEFT) }
+    BoxWithConstraints {
+        val room = (maxHeight * 0.42f).coerceIn(250.dp, 420.dp)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
+            PageTitle(stringResource(R.string.page_watch), onSettings)
+            Text(stringResource(R.string.fields_tap), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { Spots(library.fields, field) { field = it } }
+            Sources(library.fields.sources[field]) { source ->
+                model.change { it.copy(fields = it.fields.copy(sources = if (source == null) it.fields.sources - field else it.fields.sources + (field to source))) }
+            }
+            if (library.looks.isNotEmpty()) SendBox(model)
+            Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
+            Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
+            if (model.log.isNotEmpty()) Card(stringResource(R.string.log), null) { LogText(model.log) }
+        }
+    }
+}
+
+/** The four places on the dial, right on the large watch. */
+@Composable
+private fun Spots(fields: Fields, chosen: Field, onChoose: (Field) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
+    val dial = minOf(maxWidth * HERO_WIDTH, maxHeight * HERO_FILL)
+    // The measures of the fields are those of a dial 450 wide.
+    val size = dial * (fields.size / 225f)
+    val distance = dial * ((fields.edge - fields.size / 2f) / 225f)
+    for (field in Field.entries) {
+        val source = fields.sources[field]
+        val name = stringResource(R.string.field_state, stringResource(field.label), source?.let { stringResource(it.label) } ?: stringResource(R.string.off))
+        val ring by animateDpAsState(if (field == chosen) 4.dp else 0.dp, spring(dampingRatio = 0.5f, stiffness = 400f), label = "ring")
+        val x = if (field == Field.LEFT) -distance else if (field == Field.RIGHT) distance else 0.dp
+        val y = if (field == Field.TOP) -distance else if (field == Field.BOTTOM) distance else 0.dp
+        val ink = MaterialTheme.colorScheme.onBackground
+        Box(
+            Modifier.offset(x, y).size(maxOf(size, 48.dp)).clip(CircleShape).selectable(field == chosen, role = Role.RadioButton) { onChoose(field) }.semantics { contentDescription = name },
+            Alignment.Center,
+        ) {
+            val look = if (source == null) {
+                Modifier.drawBehind { drawCircle(ink, this.size.minDimension / 2 - 2.dp.toPx(), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())))) }
+            } else {
+                Modifier
+            }
+            Box(look.size(size).border(ring, if (ring > 0.dp) MaterialTheme.colorScheme.tertiary else Color.Transparent, CircleShape), Alignment.Center) {
+                if (source == null) Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(size * 0.45f))
+            }
+        }
+    }
+}
+
+/** What the chosen field can show, with sample values. */
+@Composable
+private fun Sources(current: FieldSource?, onPick: (FieldSource?) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    for (some in (FieldSource.entries + null).chunked(3)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (source in some) {
+                val chosen = source == current
+                val colors = MaterialTheme.colorScheme
+                val back by animateColorAsState(if (chosen) colors.primary else colors.surfaceVariant, label = "back")
+                val ink by animateColorAsState(if (chosen) colors.onPrimary else colors.onSurface, label = "ink")
+                val corner by animateDpAsState(if (chosen) 40.dp else 24.dp, spring(dampingRatio = 0.6f, stiffness = 400f), label = "corner")
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(corner)).background(back).selectable(chosen, role = Role.RadioButton) { onPick(source) }
+                        .heightIn(min = 80.dp).padding(horizontal = 8.dp, vertical = 10.dp),
+                    Arrangement.Center,
+                    Alignment.CenterHorizontally,
+                ) {
+                    Text(source?.sample ?: "–", color = ink, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        source?.let { stringResource(it.label) } ?: stringResource(R.string.off), color = ink, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -72,9 +167,7 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
 fun SendBox(model: AppModel) {
     val busy = model.sending
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = model::send, enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp), shape = MaterialTheme.shapes.medium) {
-            if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp) else Text(stringResource(R.string.send_all), style = MaterialTheme.typography.titleMedium)
-        }
+        SendButton(stringResource(R.string.send_all), busy, Modifier.fillMaxWidth(), model::send)
         val message = when (model.sendState) {
             SendState.IDLE -> null
             SendState.BUSY -> R.string.state_busy
@@ -85,13 +178,26 @@ fun SendBox(model: AppModel) {
             SendState.NO_ANSWER -> R.string.state_no_answer
             SendState.FAILED -> R.string.state_failed
         }
-        message?.let {
-            Text(
-                stringResource(it), Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        AnimatedContent(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, label = "state") {
+            if (it != null) Text(stringResource(it), Modifier.fillMaxWidth().padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         OtherApp(model, busy)
+    }
+}
+
+/** A button that fills up while something is on its way to the watch. */
+@Composable
+fun SendButton(text: String, busy: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    // The real end is unknown, so the bar slows down and never quite gets there.
+    val done by animateFloatAsState(if (busy) 0.92f else 0f, if (busy) tween(9000, easing = LinearOutSlowInEasing) else tween(250), label = "progress")
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick, modifier.height(64.dp), enabled = !busy, shape = RoundedCornerShape(32.dp), contentPadding = PaddingValues(0.dp),
+        colors = ButtonDefaults.buttonColors(disabledContainerColor = colors.primary, disabledContentColor = colors.onPrimary),
+    ) {
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(colors.tertiary.copy(alpha = 0.55f), size = Size(size.width * done, size.height)) }, Alignment.Center) {
+            Text(if (busy) stringResource(R.string.sending) else text, style = MaterialTheme.typography.titleLarge)
+        }
     }
 }
 
@@ -118,8 +224,8 @@ private fun OtherApp(model: AppModel, busy: Boolean) {
 
 @Composable
 fun Card(title: String, text: String?, content: @Composable () -> Unit) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(6.dp)) {
+    Surface(shape = RoundedCornerShape(34.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), Arrangement.spacedBy(6.dp)) {
             Text(title, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
             text?.let { Note(it) }
             content()
@@ -129,12 +235,6 @@ fun Card(title: String, text: String?, content: @Composable () -> Unit) {
 
 @Composable
 private fun FieldSettings(fields: Fields, onChange: (Fields) -> Unit) {
-    for (field in listOf(Field.TOP, Field.LEFT, Field.RIGHT, Field.BOTTOM)) {
-        Pick(
-            stringResource(field.label), fields.sources[field]?.let { stringResource(it.label) } ?: stringResource(R.string.off),
-            listOf<FieldSource?>(null) + FieldSource.entries, { source -> source?.let { stringResource(it.label) } ?: stringResource(R.string.off) },
-        ) { source -> onChange(fields.copy(sources = if (source == null) fields.sources - field else fields.sources + (field to source))) }
-    }
     if (fields.sources.isNotEmpty()) {
         Amount(stringResource(R.string.field_size), fields.size, Fields.SIZES) { onChange(fields.copy(size = it)) }
         Amount(stringResource(R.string.field_gap), fields.gap, Fields.GAPS) { onChange(fields.copy(gap = it)) }
@@ -163,6 +263,7 @@ private fun PlanSettings(model: AppModel) {
         val current = looks.firstOrNull { it.id == id } ?: looks.first()
         Pick(stringResource(title), current.title(), looks, { it.title() }) { set(it.id) }
     }
+    DayBar(looks, plan)
     row(R.string.plan_work, plan.work) { id -> model.change { it.copy(plan = it.plan.copy(work = id)) } }
     row(R.string.plan_weekend, plan.weekend) { id -> model.change { it.copy(plan = it.plan.copy(weekend = id)) } }
     row(R.string.plan_otherwise, plan.otherwise) { id -> model.change { it.copy(plan = it.plan.copy(otherwise = id)) } }
@@ -179,6 +280,24 @@ private fun PlanSettings(model: AppModel) {
             modifier = Modifier.semantics { contentDescription = hours },
             valueRange = 0f..24f,
         )
+    }
+}
+
+/** A working day from midnight to midnight, in the colours of its looks. */
+@Composable
+private fun DayBar(looks: List<SavedLook>, plan: TimePlan) {
+    val phone = LocalPhonePalette.current
+    val time = sampleTime()
+    fun look(id: Long) = looks.firstOrNull { it.id == id } ?: looks.first()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).height(60.dp), Arrangement.spacedBy(4.dp)) {
+        for ((id, hours) in listOf(plan.otherwise to plan.from, plan.work to plan.to - plan.from, plan.otherwise to 24 - plan.to)) {
+            val part by animateFloatAsState(hours.toFloat(), label = "hours")
+            if (part < 0.1f) continue
+            val colors = look(id).design.lookColors(phone, time.hour)
+            Box(Modifier.weight(part).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(colors.dial), Alignment.Center) {
+                Text(look(id).title(), Modifier.padding(horizontal = 4.dp), color = colors.ink, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 

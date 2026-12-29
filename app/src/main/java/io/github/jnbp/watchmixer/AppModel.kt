@@ -2,8 +2,10 @@ package io.github.jnbp.watchmixer
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,15 +17,16 @@ import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.Library
 import io.github.jnbp.watchmixer.data.LibraryJson
 import io.github.jnbp.watchmixer.data.LibraryStore
+import io.github.jnbp.watchmixer.data.OwnFont
 import io.github.jnbp.watchmixer.data.SavedLook
 import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.Look
 import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Template
 import io.github.jnbp.watchmixer.link.WatchLink
 import io.github.jnbp.watchmixer.ui.FacePainter
-import io.github.jnbp.watchmixer.ui.Tab
 import io.github.jnbp.watchmixer.ui.colorsWith
 import io.github.jnbp.watchmixer.ui.phonePalette
 import io.github.jnbp.watchmixer.ui.sampleTime
@@ -101,7 +104,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             changedState.value = value
             handle["changed"] = value
         }
-    var tab by mutableStateOf(Tab.ALL)
+    /** The part whose choices the mixer shows, by its id. */
+    var part by mutableStateOf("hands")
     var locked by mutableStateOf(emptySet<String>())
     var sendState by mutableStateOf(SendState.IDLE)
         private set
@@ -151,7 +155,6 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     private fun open(new: Draft) {
         draft = new
         changed = false
-        tab = Tab.ALL
         locked = emptySet()
         history.clear()
     }
@@ -174,12 +177,38 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         draft?.let { edit(shuffle(it.design, locked)) }
     }
 
-    /** A plain start for an own look. */
-    fun openNew() = open(Draft(null, null, null, Design()))
+    /** An own look from scratch, beginning with [design]. */
+    fun openNew(design: Design) = open(Draft(null, null, null, design))
 
     fun openRandom() {
         open(Draft(null, null, null, shuffle(Design(), emptySet())))
         changed = true
+    }
+
+    var hasOwnFont by mutableStateOf(OwnFont.exists(application))
+        private set
+
+    /** Raised with every loaded font, so that all drawings of it start over. */
+    var ownFontVersion by mutableIntStateOf(0)
+        private set
+    var ownFontFailed by mutableStateOf(false)
+
+    fun loadOwnFont(uri: Uri) {
+        viewModelScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                try {
+                    OwnFont.load(getApplication(), uri)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Font not loaded", e)
+                    false
+                }
+            }
+            ownFontFailed = !loaded
+            if (!loaded) return@launch
+            hasOwnFont = true
+            ownFontVersion++
+            draft?.let { edit(it.design.copy(font = FaceFont.OWN)) }
+        }
     }
 
     fun rename(name: String) {

@@ -13,6 +13,7 @@ import androidx.core.graphics.toColorInt
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
 import io.github.jnbp.watchmixer.R
+import io.github.jnbp.watchmixer.data.OwnFont
 import io.github.jnbp.watchmixer.face.Bar
 import io.github.jnbp.watchmixer.face.Box
 import io.github.jnbp.watchmixer.face.Disc
@@ -161,14 +162,7 @@ class FacePainter(private val context: Context) {
             }
             FieldSource.WATCH_BATTERY -> battery(this, R.drawable.ic_watch, 0.64f, "64")
             FieldSource.PHONE_BATTERY -> battery(this, R.drawable.ic_phone, 0.82f, "82")
-            FieldSource.TIME -> sample(this, "10:08", 0f, 0f, 21f)
-            FieldSource.DATE -> sample(this, "28", 0f, 0f, 27f)
-            FieldSource.STEPS -> sample(this, "4512", 0f, 0f, 23f)
-            FieldSource.HEART_RATE -> sample(this, "72", 0f, 0f, 27f)
-            FieldSource.NEXT_EVENT -> sample(this, "14:30", 0f, 0f, 21f)
-            FieldSource.SUNRISE_SUNSET -> sample(this, "16:04", 0f, 0f, 21f)
-            FieldSource.NOTIFICATIONS -> sample(this, "3", 0f, 0f, 27f)
-            FieldSource.WORLD_CLOCK -> sample(this, "04:08", 0f, 0f, 21f)
+            else -> sample(this, source.sample, 0f, 0f, if (source.sample.length > 4) 21f else if (source.sample.length > 2) 23f else 27f)
         }
     }
 
@@ -200,8 +194,13 @@ class FacePainter(private val context: Context) {
         context.getDrawable(id)?.apply { setBounds(0, 0, 96, 96) }?.draw(this)
     }
 
-    private fun font(font: FaceFont): Typeface? = fonts.getOrPut(font) {
-        ResourcesCompat.getFont(
+    /** Forgets the own font, after another file was loaded. */
+    fun ownFontChanged() {
+        fonts -= FaceFont.OWN
+    }
+
+    fun font(font: FaceFont): Typeface? = fonts.getOrPut(font) {
+        (if (font == FaceFont.OWN) OwnFont.typeface(context) else null) ?: ResourcesCompat.getFont(
             context,
             when (font) {
                 FaceFont.JOST -> R.font.wm_jost
@@ -210,6 +209,21 @@ class FacePainter(private val context: Context) {
                 FaceFont.OSWALD -> R.font.wm_oswald
                 FaceFont.MONO -> R.font.wm_mono
                 FaceFont.FREDOKA -> R.font.wm_fredoka
+                FaceFont.SALON -> R.font.wm_salon
+                FaceFont.GROTESK -> R.font.wm_grotesk
+                FaceFont.HEADLINE -> R.font.wm_headline
+                FaceFont.FUTURE -> R.font.wm_future
+                FaceFont.DISCO -> R.font.wm_disco
+                FaceFont.HANDWRITING -> R.font.wm_handwriting
+                FaceFont.FINE -> R.font.wm_fine
+                FaceFont.BOLD -> R.font.wm_bold
+                FaceFont.ANGULAR -> R.font.wm_angular
+                FaceFont.COCKPIT -> R.font.wm_cockpit
+                FaceFont.PIXEL -> R.font.wm_pixel
+                FaceFont.ROUND -> R.font.wm_round
+                FaceFont.BOOK -> R.font.wm_book
+                FaceFont.LINES -> R.font.wm_lines
+                FaceFont.OWN -> R.font.wm_own
             },
         )
     }

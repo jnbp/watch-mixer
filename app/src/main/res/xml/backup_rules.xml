@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Looks, fields and time plan go into the Google backup and to a new phone. The signing key cannot leave this one. -->
+<!-- Looks, fields, time plan and the own font go into the Google backup and to a new phone. The signing key cannot leave this one. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="library.xml" />
+        <include domain="file" path="own_font.ttf" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="library.xml" />
+        <include domain="file" path="own_font.ttf" />
     </device-transfer>
 </data-extraction-rules>

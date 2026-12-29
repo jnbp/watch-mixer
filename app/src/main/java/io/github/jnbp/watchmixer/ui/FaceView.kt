@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -34,6 +35,9 @@ val LocalFacePainter = staticCompositionLocalOf<FacePainter> { error("No painter
 
 /** The Material You colours of this phone: a full set, and accents that go with any dial. */
 data class PhonePalette(val full: ColorSet, val lightAccent: String, val darkAccent: String)
+
+/** Counts the own fonts loaded so far. */
+val LocalOwnFont = compositionLocalOf { 0 }
 
 val LocalPhonePalette = staticCompositionLocalOf<PhonePalette> { error("No phone colours") }
 
@@ -77,7 +81,10 @@ fun FaceView(
     val painter = LocalFacePainter.current
     val phone = LocalPhonePalette.current
     val scene = remember(design, fields, phone, time.hour) { design.scene(phone, fields, time.hour) }
+    val font = LocalOwnFont.current
     Canvas(modifier.aspectRatio(1f)) {
+        // Another own font has to be drawn anew.
+        font
         drawIntoCanvas { painter.draw(it.nativeCanvas, size.minDimension, scene, time, fields, ambient) }
     }
 }

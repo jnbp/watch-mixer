@@ -1,5 +1,6 @@
 package io.github.jnbp.watchmixer.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.face.AlwaysOn
@@ -17,75 +18,54 @@ import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface
-
-/** The tabs of the mixer. */
-enum class Tab(@param:StringRes val title: Int) {
-    ALL(R.string.tab_all), DIAL(R.string.tab_dial), HANDS(R.string.tab_hands), DATE(R.string.tab_date), COLORS(R.string.tab_colors), ALWAYS_ON(R.string.tab_always_on)
-}
+import io.github.jnbp.watchmixer.face.Template
+import io.github.jnbp.watchmixer.face.Templates
 
 class Choice(@param:StringRes val label: Int, val isIn: (Design) -> Boolean, val apply: (Design) -> Design)
 
 /** One reel of the mixer: a part of the watch face with all its variants. */
-class Part(val id: String, val tab: Tab, @param:StringRes val title: Int, val choices: List<Choice>)
+class Part(val id: String, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, val choices: List<Choice>)
 
-private fun <T> part(id: String, tab: Tab, @StringRes title: Int, get: (Design) -> T, set: Design.(T) -> Design, vararg choices: Pair<T, Int>) =
-    Part(id, tab, title, choices.map { (value, label) -> Choice(label, { get(it) == value }, { it.set(value) }) })
+private fun <T> part(id: String, @DrawableRes icon: Int, @StringRes title: Int, get: (Design) -> T, set: Design.(T) -> Design, vararg choices: Pair<T, Int>) =
+    Part(id, icon, title, choices.map { (value, label) -> Choice(label, { get(it) == value }, { it.set(value) }) })
 
 val parts: List<Part> = listOf(
     part(
-        "display", Tab.DIAL, R.string.part_display, Design::display, { copy(display = it) },
-        Display.ANALOG to R.string.display_analog, Display.DIGITAL to R.string.display_digital,
-        Display.STACKED to R.string.display_stacked, Display.BOTH to R.string.display_both,
-    ),
-    part(
-        "numerals", Tab.DIAL, R.string.part_numerals, Design::numerals, { copy(numerals = it) },
-        Numerals.ARABIC to R.string.numerals_arabic, Numerals.ARABIC_QUARTERS to R.string.numerals_arabic_quarters,
-        Numerals.ROMAN to R.string.numerals_roman, Numerals.ROMAN_QUARTERS to R.string.numerals_roman_quarters,
-        Numerals.MINUTES to R.string.numerals_minutes, Numerals.HOURS_24 to R.string.numerals_hours_24, Numerals.NONE to R.string.none,
-    ),
-    part(
-        "font", Tab.DIAL, R.string.part_font, Design::font, { copy(font = it) },
-        FaceFont.JOST to R.string.font_jost, FaceFont.OUTFIT to R.string.font_outfit, FaceFont.BODONI to R.string.font_bodoni,
-        FaceFont.OSWALD to R.string.font_oswald, FaceFont.MONO to R.string.font_mono, FaceFont.FREDOKA to R.string.font_fredoka,
-    ),
-    part(
-        "markers", Tab.DIAL, R.string.part_markers, Design::markers, { copy(markers = it) },
-        Markers.FINE to R.string.markers_fine, Markers.TRACK to R.string.markers_track, Markers.LONG to R.string.markers_long,
-        Markers.BLOCK to R.string.markers_block, Markers.DOTS to R.string.markers_dots, Markers.QUARTERS to R.string.markers_quarters,
-        Markers.NONE to R.string.none,
-    ),
-    part(
-        "surface", Tab.DIAL, R.string.part_surface, Design::surface, { copy(surface = it) },
-        Surface.PLAIN to R.string.surface_plain, Surface.SPLIT to R.string.surface_split, Surface.RAYS to R.string.surface_rays,
-        Surface.INNER to R.string.surface_inner, Surface.HOLES to R.string.surface_holes, Surface.GROOVES to R.string.surface_grooves,
-        Surface.SWEEP to R.string.surface_sweep,
-    ),
-    part(
-        "hands", Tab.HANDS, R.string.part_hands, Design::hands, { copy(hands = it) },
+        "hands", R.drawable.ic_hands, R.string.part_hands, Design::hands, { copy(hands = it) },
         Hands.STRAIGHT to R.string.hands_straight, Hands.BATON to R.string.hands_baton, Hands.FLOATING to R.string.hands_floating,
         Hands.NEEDLE to R.string.hands_needle, Hands.OUTLINE to R.string.hands_outline, Hands.KITE to R.string.hands_kite,
         Hands.CIRCLE to R.string.hands_circle,
     ),
     part(
-        "seconds", Tab.HANDS, R.string.part_seconds, Design::seconds, { copy(seconds = it) },
-        Seconds.HAND to R.string.seconds_hand, Seconds.RING to R.string.seconds_ring, Seconds.DOT to R.string.seconds_dot,
-        Seconds.SMALL_DIAL to R.string.seconds_small_dial, Seconds.LOOP to R.string.seconds_loop, Seconds.NONE to R.string.none,
+        "numerals", R.drawable.ic_numerals, R.string.part_numerals, Design::numerals, { copy(numerals = it) },
+        Numerals.ARABIC to R.string.numerals_arabic, Numerals.ARABIC_QUARTERS to R.string.numerals_arabic_quarters,
+        Numerals.ROMAN to R.string.numerals_roman, Numerals.ROMAN_QUARTERS to R.string.numerals_roman_quarters,
+        Numerals.MINUTES to R.string.numerals_minutes, Numerals.HOURS_24 to R.string.numerals_hours_24, Numerals.NONE to R.string.none,
     ),
     part(
-        "date", Tab.DATE, R.string.part_date, Design::date, { copy(date = it) },
-        DateStyle.NONE to R.string.none, DateStyle.WINDOW_RIGHT to R.string.date_window_right, DateStyle.WINDOW_BOTTOM to R.string.date_window_bottom,
-        DateStyle.TEXT to R.string.date_text, DateStyle.LARGE to R.string.date_large,
+        "font", R.drawable.ic_font, R.string.part_font, Design::font, { copy(font = it) },
+        FaceFont.JOST to R.string.font_jost, FaceFont.OUTFIT to R.string.font_outfit, FaceFont.BODONI to R.string.font_bodoni,
+        FaceFont.OSWALD to R.string.font_oswald, FaceFont.MONO to R.string.font_mono, FaceFont.FREDOKA to R.string.font_fredoka,
+        FaceFont.SALON to R.string.font_salon, FaceFont.GROTESK to R.string.font_grotesk, FaceFont.HEADLINE to R.string.font_headline,
+        FaceFont.FUTURE to R.string.font_future, FaceFont.DISCO to R.string.font_disco, FaceFont.HANDWRITING to R.string.font_handwriting,
+        FaceFont.FINE to R.string.font_fine, FaceFont.BOLD to R.string.font_bold, FaceFont.ANGULAR to R.string.font_angular,
+        FaceFont.COCKPIT to R.string.font_cockpit, FaceFont.PIXEL to R.string.font_pixel, FaceFont.ROUND to R.string.font_round,
+        FaceFont.BOOK to R.string.font_book, FaceFont.LINES to R.string.font_lines,
     ),
     part(
-        "mode", Tab.COLORS, R.string.part_mode, Design::mode, { copy(mode = it) },
-        Mode.LIGHT to R.string.mode_light, Mode.DARK to R.string.mode_dark, Mode.DAY_NIGHT to R.string.mode_day_night,
+        "markers", R.drawable.ic_markers, R.string.part_markers, Design::markers, { copy(markers = it) },
+        Markers.FINE to R.string.markers_fine, Markers.TRACK to R.string.markers_track, Markers.LONG to R.string.markers_long,
+        Markers.BLOCK to R.string.markers_block, Markers.DOTS to R.string.markers_dots, Markers.QUARTERS to R.string.markers_quarters,
+        Markers.NONE to R.string.none,
     ),
     part(
-        "phoneColors", Tab.COLORS, R.string.part_phone_colors, Design::phoneColors, { copy(phoneColors = it) },
-        PhoneColors.OFF to R.string.off, PhoneColors.ACCENTS to R.string.phone_colors_accents, PhoneColors.ALL to R.string.phone_colors_all,
+        "surface", R.drawable.ic_surface, R.string.part_surface, Design::surface, { copy(surface = it) },
+        Surface.PLAIN to R.string.surface_plain, Surface.SPLIT to R.string.surface_split, Surface.RAYS to R.string.surface_rays,
+        Surface.INNER to R.string.surface_inner, Surface.HOLES to R.string.surface_holes, Surface.GROOVES to R.string.surface_grooves,
+        Surface.SWEEP to R.string.surface_sweep,
     ),
     part(
-        "colors", Tab.COLORS, R.string.part_colors, { it.colors.id },
+        "colors", R.drawable.ic_colors, R.string.part_colors, { it.colors.id },
         // The colours of the phone would hide this choice, so they step back to nothing.
         { id -> copy(colors = ColorSets.byId(id) ?: colors, phoneColors = if (phoneColors == PhoneColors.ALL) PhoneColors.OFF else phoneColors) },
         "ink" to R.string.colors_ink, "mist" to R.string.colors_mist, "midnight" to R.string.colors_midnight, "forest" to R.string.colors_forest,
@@ -94,7 +74,30 @@ val parts: List<Part> = listOf(
         "harbour" to R.string.colors_harbour,
     ),
     part(
-        "alwaysOn", Tab.ALWAYS_ON, R.string.part_always_on, Design::alwaysOn, { copy(alwaysOn = it) },
+        "seconds", R.drawable.ic_seconds, R.string.part_seconds, Design::seconds, { copy(seconds = it) },
+        Seconds.HAND to R.string.seconds_hand, Seconds.RING to R.string.seconds_ring, Seconds.DOT to R.string.seconds_dot,
+        Seconds.SMALL_DIAL to R.string.seconds_small_dial, Seconds.LOOP to R.string.seconds_loop, Seconds.NONE to R.string.none,
+    ),
+    part(
+        "date", R.drawable.ic_date, R.string.part_date, Design::date, { copy(date = it) },
+        DateStyle.NONE to R.string.none, DateStyle.WINDOW_RIGHT to R.string.date_window_right, DateStyle.WINDOW_BOTTOM to R.string.date_window_bottom,
+        DateStyle.TEXT to R.string.date_text, DateStyle.LARGE to R.string.date_large,
+    ),
+    part(
+        "display", R.drawable.ic_display, R.string.part_display, Design::display, { copy(display = it) },
+        Display.ANALOG to R.string.display_analog, Display.DIGITAL to R.string.display_digital,
+        Display.STACKED to R.string.display_stacked, Display.BOTH to R.string.display_both,
+    ),
+    part(
+        "mode", R.drawable.ic_mode, R.string.part_mode, Design::mode, { copy(mode = it) },
+        Mode.LIGHT to R.string.mode_light, Mode.DARK to R.string.mode_dark, Mode.DAY_NIGHT to R.string.mode_day_night,
+    ),
+    part(
+        "phoneColors", R.drawable.ic_phone, R.string.part_phone_colors, Design::phoneColors, { copy(phoneColors = it) },
+        PhoneColors.OFF to R.string.off, PhoneColors.ACCENTS to R.string.phone_colors_accents, PhoneColors.ALL to R.string.phone_colors_all,
+    ),
+    part(
+        "alwaysOn", R.drawable.ic_rest, R.string.part_always_on, Design::alwaysOn, { copy(alwaysOn = it) },
         AlwaysOn.OUTLINE to R.string.always_on_outline, AlwaysOn.HANDS to R.string.always_on_hands, AlwaysOn.MARKERS to R.string.always_on_markers,
         AlwaysOn.NUMERALS to R.string.always_on_numerals, AlwaysOn.DIGITAL to R.string.display_digital, AlwaysOn.COLOR to R.string.always_on_color,
     ),
@@ -122,6 +125,22 @@ val FieldSource.label: Int
         FieldSource.SUNRISE_SUNSET -> R.string.source_sunrise_sunset
         FieldSource.NOTIFICATIONS -> R.string.source_notifications
         FieldSource.WORLD_CLOCK -> R.string.source_world_clock
+    }
+
+/** What the preview shows for a source. */
+val FieldSource.sample: String
+    get() = when (this) {
+        FieldSource.TIME -> "10:08"
+        FieldSource.DATE -> "28"
+        FieldSource.STEPS -> "4512"
+        FieldSource.HEART_RATE -> "72"
+        FieldSource.WATCH_BATTERY -> "64"
+        FieldSource.PHONE_BATTERY -> "82"
+        FieldSource.BOTH_BATTERIES -> "64 82"
+        FieldSource.NEXT_EVENT -> "14:30"
+        FieldSource.SUNRISE_SUNSET -> "16:04"
+        FieldSource.NOTIFICATIONS -> "3"
+        FieldSource.WORLD_CLOCK -> "04:08"
     }
 
 @get:StringRes
@@ -167,4 +186,17 @@ fun templateName(id: String?): Int = when (id) {
     "duet" -> R.string.look_duet
     "candy" -> R.string.look_candy
     else -> R.string.own_look
+}
+
+/** The shelf is sorted by mood. A look can be in several. */
+enum class Mood(@param:StringRes val title: Int, private vararg val ids: String) {
+    START(R.string.mood_start, "dome", "ink", "sunrise", "digits", "plain_text", "playground", "espresso", "regatta"),
+    CALM(R.string.mood_calm, "panorama", "morning_light", "shadow", "night_line", "ink", "time_slice", "norm"),
+    CLASSIC(R.string.mood_classic, "forum", "espresso", "dome", "aviator", "small_time", "daily", "plain_text"),
+    DIGITAL(R.string.mood_digital, "stack", "digits", "poster", "terminal", "duet"),
+    PLAYFUL(R.string.mood_playful, "candy", "playground", "sunrise", "vinyl", "grid", "gauge"),
+    ALL(R.string.filter_all),
+    ;
+
+    val templates: List<Template> get() = if (ids.isEmpty()) Templates.all else ids.mapNotNull { Templates.byId(it) }
 }

@@ -97,6 +97,11 @@ interface Surfaces {
     fun edge(x1: Float, y1: Float, x2: Float, y2: Float, color: Int)
 }
 
+/** Lets the strap run out: nothing above [top] and below [bottom], all of it [length] further in. */
+class Fade(private val top: Float, private val bottom: Float, private val length: Float) {
+    fun at(y: Float): Float = min((y - top) / length, (bottom - y) / length).coerceIn(0f, 1f)
+}
+
 /** What a part of the watch is made of, as red, green and blue from 0 to 1. */
 class Material(val red: Float, val green: Float, val blue: Float, val metal: Boolean) {
     constructor(color: Int, metal: Boolean) : this((color shr 16 and 255) / 255f, (color shr 8 and 255) / 255f, (color and 255) / 255f, metal)
@@ -110,22 +115,22 @@ class WatchBody {
     private val straps = listOf(strap(1f), strap(-1f))
 
     /** Everything that lies behind the dial. */
-    fun behind(view: View3d, metal: Material, strap: Material, out: Surfaces) {
+    fun behind(view: View3d, metal: Material, strap: Material, out: Surfaces, fade: Fade? = null) {
         if (!view.front) return
-        straps.forEach { it.draw(view, strap, out) }
+        straps.forEach { it.draw(view, strap, out, fade) }
         crown.draw(view, metal, out)
         case.draw(view, metal, out)
     }
 
     /** What covers the edge of the dial. Seen from behind, that is the whole watch. */
-    fun before(view: View3d, metal: Material, strap: Material, out: Surfaces) {
+    fun before(view: View3d, metal: Material, strap: Material, out: Surfaces, fade: Fade? = null) {
         if (view.front) {
             lip.draw(view, metal, out)
         } else {
             lip.draw(view, metal, out)
             crown.draw(view, metal, out)
             case.draw(view, metal, out)
-            straps.forEach { it.draw(view, strap, out) }
+            straps.forEach { it.draw(view, strap, out, fade) }
         }
     }
 
@@ -226,7 +231,7 @@ private class Grid(private val rows: Int, private val columns: Int) {
         return this
     }
 
-    fun draw(view: View3d, material: Material, out: Surfaces) {
+    fun draw(view: View3d, material: Material, out: Surfaces, fade: Fade? = null) {
         for (i in 0 until rows * columns) {
             val x = places[i * 3]; val y = places[i * 3 + 1]; val z = places[i * 3 + 2]
             val wx = view.worldX(x, z); val wy = view.worldY(x, y, z); val wz = view.worldZ(x, y, z)
@@ -234,6 +239,7 @@ private class Grid(private val rows: Int, private val columns: Int) {
             points[i * 2 + 1] = view.screenY(wy, wz)
             val nx = normals[i * 3]; val ny = normals[i * 3 + 1]; val nz = normals[i * 3 + 2]
             colors[i] = shade(material, view.turnedX(nx, nz), view.turnedY(nx, ny, nz), view.turnedZ(nx, ny, nz), wx, wy, View3d.DISTANCE - wz)
+            if (fade != null) colors[i] = (colors[i] and 0xffffff) or ((fade.at(points[i * 2 + 1]) * 255).toInt() shl 24)
         }
         var count = 0
         for (row in 0 until rows - 1) for (column in 0 until columns - 1) {

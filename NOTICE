@@ -18,6 +18,12 @@ Libraries
 
 Fonts (shared/res/font, SIL Open Font License 1.1, texts in docs/licenses)
   Jost, Outfit, Bodoni Moda, Oswald, DM Mono, Fredoka
+  The following are cut to Latin letters, evened out in size and renamed:
+  Salon (Playfair Display), Grotesk (Space Grotesk), Headline (Bebas Neue),
+  Future (Orbitron), Disco (Righteous), Handwriting (Caveat), Fine (Cormorant
+  Garamond), Bold (Abril Fatface), Angular (Chakra Petch), Cockpit (Audiowide),
+  Pixel (Press Start 2P), Round (Unbounded), Book (Instrument Serif), Lines
+  (Monoton)
 
 "Pixel Watch", "Wear OS" and "Google Play" are trademarks of Google LLC. Watch
 Mixer is not affiliated with Google or any watch brand.

@@ -8,25 +8,31 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 /**
- * Puts a new watch face document and preview picture into the template package.
+ * Puts a new watch face document, a preview picture and an own font into the template package.
  *
  * Files in res/raw and pictures are stored in an APK as they are, so no resource compiler is
- * needed on the phone. Everything else (manifest, names, fonts) stays as Gradle built it.
+ * needed on the phone. Everything else (manifest, names, the other fonts) stays as Gradle built it.
  */
 object TemplateApk {
     private const val DOCUMENT_START = "<WatchFace"
 
-    fun fill(template: File, document: String, preview: ByteArray?, target: File) {
+    /** Written into the names of the stand-in for an own font. */
+    private val OWN_FONT = "WatchMixerOwnFont".toByteArray()
+
+    fun fill(template: File, document: String, preview: ByteArray?, target: File, ownFont: ByteArray? = null) {
         ZipFile(template).use { zip ->
             val entries = zip.entries().asSequence().filterNot { it.isDirectory || isSignature(it.name) }.toList()
             // Found by content: a release build may shorten the path res/raw/watchface.xml.
             val documentEntry = entries.singleOrNull { it.name.startsWith("res/") && it.name.endsWith(".xml") && isDocument(zip, it) }
                 ?: error("The template has no watch face document")
             val previewEntry = entries.singleOrNull { it.name.startsWith("res/") && it.name.endsWith(".png") && isPreview(zip, it) }
+            val fontEntry = if (ownFont == null) null else entries.singleOrNull { it.name.startsWith("res/") && it.name.endsWith(".ttf") && isOwnFont(zip, it) }
+                ?: error("The template has no place for an own font")
             ZipOutputStream(target.outputStream().buffered()).use { out ->
                 for (entry in entries) {
                     val bytes = when {
                         entry === documentEntry -> document.toByteArray()
+                        ownFont != null && entry === fontEntry -> ownFont
                         entry === previewEntry && preview != null -> preview
                         else -> zip.getInputStream(entry).use { it.readBytes() }
                     }
@@ -54,6 +60,11 @@ object TemplateApk {
     private fun isPreview(zip: ZipFile, entry: ZipEntry): Boolean = zip.getInputStream(entry).use { stream ->
         val head = DataInputStream(stream)
         if (head.skipBytes(16) < 16) false else head.readInt() == head.readInt()
+    }
+
+    private fun isOwnFont(zip: ZipFile, entry: ZipEntry): Boolean {
+        val bytes = zip.getInputStream(entry).use { it.readBytes() }
+        return (0..bytes.size - OWN_FONT.size).any { start -> OWN_FONT.indices.all { bytes[start + it] == OWN_FONT[it] } }
     }
 
     private fun isSignature(name: String) =

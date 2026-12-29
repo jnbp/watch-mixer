@@ -22,12 +22,11 @@ def main(apk):
     tap(text["guide_start"])
     tap(text["guide_without"])
     tap(text["guide_skip"])
-    # From a template into the mixer, save it and send it. There is no watch here, and the app has
-    # to say so.
-    tap(text["look_shadow"])
-    tap(text["tab_hands"])
+    # Mix an own watch, save it and send it. There is no watch here, and the app has to say so.
+    tap(text["create_start"])
+    tap(text["part_font"])
+    tap(text["font_bodoni"])
     tap(text["save"])
-    tap(text["page_watch"])
     tap(text["send_all"])
     if find(text["state_no_watch"]) is None:
         raise SystemExit("The app did not answer after sending.\n" + shell(f"logcat -d --pid=$(pidof {APP}) | tail -60"))

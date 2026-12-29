@@ -6,7 +6,13 @@ enum class Numerals { ARABIC, ARABIC_QUARTERS, ROMAN, ROMAN_QUARTERS, MINUTES, H
 
 /** [resource] is the name of the font file, both in the app and in the watch face package. */
 enum class FaceFont(val resource: String) {
-    JOST("wm_jost"), OUTFIT("wm_outfit"), BODONI("wm_bodoni"), OSWALD("wm_oswald"), MONO("wm_mono"), FREDOKA("wm_fredoka")
+    JOST("wm_jost"), OUTFIT("wm_outfit"), BODONI("wm_bodoni"), OSWALD("wm_oswald"), MONO("wm_mono"), FREDOKA("wm_fredoka"),
+    SALON("wm_salon"), GROTESK("wm_grotesk"), HEADLINE("wm_headline"), FUTURE("wm_future"), DISCO("wm_disco"),
+    HANDWRITING("wm_handwriting"), FINE("wm_fine"), BOLD("wm_bold"), ANGULAR("wm_angular"), COCKPIT("wm_cockpit"),
+    PIXEL("wm_pixel"), ROUND("wm_round"), BOOK("wm_book"), LINES("wm_lines"),
+
+    /** The font file the user has loaded. The package holds a stand-in, which the phone exchanges. */
+    OWN("wm_own"),
 }
 
 enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, NONE }

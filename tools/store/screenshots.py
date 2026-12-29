@@ -84,6 +84,12 @@ def seed():
         shell(f"run-as {APP} sh -c 'mkdir -p shared_prefs; cat > shared_prefs/{name}.xml'", input=xml.encode())
 
 
+def load_own_font():
+    """Puts a font where the app keeps one that the user has loaded."""
+    with open(os.path.join(HERE, "..", "..", "shared", "res", "font", "wm_lines.ttf"), "rb") as f:
+        shell(f"run-as {APP} sh -c 'mkdir -p files; cat > files/own_font.ttf'", input=f.read())
+
+
 def main(apk, out):
     adb("install", "-r", apk)
     shell("settings put global hide_error_dialogs 1")
@@ -121,19 +127,23 @@ def main(apk, out):
         tap(text["look_dome"])
         shot("guide_3_look")
         seed()
+        load_own_font()
         start()
         shot("1_discover")
         tap(text["create_start"])
         shot("create")
         tap(text["back"])
         tap(text["page_mine"])
-        tap(text["look_plain_text"])
-        tap(text["tab_dial"])
+        tap(text["edit"])
+        tap(text["part_numerals"])
         shot("2_mixer")
+        tap(text["part_font"])
+        tap(text["font_own"])
+        shot("own_font")
         tap(text["back"])
-        tap(text["page_mine"])
+        tap(text["discard"])
         tap(text["look_dome"])
-        tap(text["tab_hands"])
+        tap(text["part_hands"])
         shot("3_hands")
         tap(text["solid"])
         shot("7_solid")
@@ -153,7 +163,8 @@ def main(apk, out):
         start()
         tap(text["page_mine"])
         tap(text["look_stack"])
-        tap(text["tab_colors"])
+        tap(text["part_markers"])
+        tap(text["part_colors"])
         shot("6_colors")
     shell("cmd uimode night no")
 
