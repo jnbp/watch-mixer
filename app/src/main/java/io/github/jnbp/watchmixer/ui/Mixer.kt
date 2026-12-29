@@ -52,13 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -226,7 +225,7 @@ private fun LiveWatch(design: Design, fields: Fields, time: FaceTime, modifier: 
     val watches = remember(shown, fields) { listOf(StageWatch(shown, fields)) }
     Stage(
         watches,
-        modifier.fadedEdges().turnable(Unit, onEnd = { turn = null }) { turn = (turn ?: Offset.Zero) + it },
+        modifier.fadedEdges(MaterialTheme.colorScheme.surfaceContainerHigh).turnable(Unit, onEnd = { turn = null }) { turn = (turn ?: Offset.Zero) + it },
         time,
         fill = DIAL,
     ) { _, _ ->
@@ -253,10 +252,13 @@ private fun Design.changedFrom(other: Design): Part3d? = when {
     else -> null
 }
 
-/** Lets the strap run out softly at the top and the bottom. */
-private fun Modifier.fadedEdges(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+/** Lets the strap run out softly into the [background] at the top and the bottom. */
+private fun Modifier.fadedEdges(background: Color): Modifier = clipToBounds().drawWithContent {
     drawContent()
-    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.06f to Color.Black, 0.94f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+    val edge = size.height * 0.06f
+    val clear = background.copy(alpha = 0f)
+    drawRect(Brush.verticalGradient(listOf(background, clear), 0f, edge), size = Size(size.width, edge))
+    drawRect(Brush.verticalGradient(listOf(clear, background), size.height - edge, size.height), Offset(0f, size.height - edge), Size(size.width, edge))
 }
 
 @Composable
@@ -283,11 +285,11 @@ private fun Reel(model: AppModel, part: Part, design: Design) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(part.title), style = MaterialTheme.typography.titleMedium)
+            val locked = part.id in model.locked
             Text(
-                if (selected < 0) "" else stringResource(part.choices[selected].label),
+                listOfNotNull(part.choices.getOrNull(selected)?.let { stringResource(it.label) }, if (locked) stringResource(R.string.locked) else null).joinToString(" · "),
                 Modifier.weight(1f).padding(start = 10.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            val locked = part.id in model.locked
             IconToggleButton(locked, onCheckedChange = { model.locked = if (it) model.locked + part.id else model.locked - part.id }) {
                 Icon(
                     painterResource(if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open),

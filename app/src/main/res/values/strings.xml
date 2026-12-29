@@ -236,4 +236,5 @@
     <string name="backup_open">Open phone settings</string>
     <string name="guide_repeat">Set up the watch</string>
     <string name="guide_repeat_text">Get the app onto the watch, send a look, switch it on</string>
+    <string name="locked">stays when mixing</string>
 </resources>

@@ -236,4 +236,5 @@
     <string name="backup_open">Handy-Einstellungen öffnen</string>
     <string name="guide_repeat">Uhr einrichten</string>
     <string name="guide_repeat_text">App auf die Uhr holen, Look senden, einschalten</string>
+    <string name="locked">bleibt beim Mischen</string>
 </resources>
