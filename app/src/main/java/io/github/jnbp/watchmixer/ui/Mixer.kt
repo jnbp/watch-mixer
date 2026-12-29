@@ -214,9 +214,9 @@ private fun LiveWatch(design: Design, fields: Fields, time: FaceTime, modifier: 
         val part = design.changedFrom(shown)
         if (part != null && ValueAnimator.areAnimatorsEnabled()) {
             lifted = part
-            delay(150)
+            delay(420)
             shown = design
-            delay(170)
+            delay(330)
         }
         shown = design
         lifted = null
@@ -228,6 +228,8 @@ private fun LiveWatch(design: Design, fields: Fields, time: FaceTime, modifier: 
         modifier.fadedEdges(MaterialTheme.colorScheme.surfaceContainerHigh).turnable(Unit, onEnd = { turn = null }) { turn = (turn ?: Offset.Zero) + it },
         time,
         fill = DIAL,
+        // Under a finger the watch follows at once, by itself it moves calmly.
+        speed = if (turn != null) 14f else 4.5f,
     ) { _, _ ->
         val part = lifted
         val by = turn

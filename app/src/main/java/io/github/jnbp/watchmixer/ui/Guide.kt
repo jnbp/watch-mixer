@@ -100,9 +100,9 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
     LaunchedEffect(look) {
         if (look == shown) return@LaunchedEffect
         apart = true
-        delay(380)
+        delay(560)
         shown = look
-        delay(260)
+        delay(380)
         apart = false
     }
     var turn by remember { mutableStateOf(Offset.Zero) }
@@ -159,6 +159,7 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
             ) { turn = Offset(turn.x + it.x, (turn.y + it.y).coerceIn(-0.3f, 0.3f)) },
             time,
             alive = true,
+            speed = if (turn != Offset.Zero) 14f else 4.5f,
         ) { _, seconds -> pose(step, apart, lost, turn, seconds) }
     }
     val sheet: @Composable (Modifier) -> Unit = { modifier ->

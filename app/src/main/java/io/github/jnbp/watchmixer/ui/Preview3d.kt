@@ -73,6 +73,7 @@ fun Preview3d(model: AppModel, draft: Draft, onClose: () -> Unit) {
             Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = name }
                 .turnable(mode) { turn = Offset(turn.x + it.x, (turn.y + it.y).coerceIn(-0.35f, 0.35f)) },
             time,
+            speed = if (turn != Offset.Zero) 14f else 5f,
         ) { _, _ ->
             val yaw = turn.x * 4
             val pitch = turn.y * 3

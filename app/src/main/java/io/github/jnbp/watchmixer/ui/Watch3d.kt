@@ -189,6 +189,8 @@ fun Stage(
     alive: Boolean = false,
     /** The radius of the dial as a part of the height. */
     fill: Float = 0.36f,
+    /** How quickly the watches follow, higher is quicker. */
+    speed: Float = 5f,
     pose: (index: Int, seconds: Float) -> Pose,
 ) {
     val faces = LocalFacePainter.current
@@ -204,6 +206,7 @@ fun Stage(
     val target by rememberUpdatedState(pose)
     var frame by remember { mutableLongStateOf(0L) }
     val floating by rememberUpdatedState(alive)
+    val pace by rememberUpdatedState(speed)
     // New goals wake a resting stage, whether they come from a finger or from a new composition.
     val wake = remember { Channel<Unit>(Channel.CONFLATED) }
     LaunchedEffect(watches.size) { snapshotFlow { floating to watches.indices.map { target(it, 0f) } }.collect { wake.trySend(Unit) } }
@@ -218,7 +221,7 @@ fun Stage(
             last = now
             if (animated) seconds += step
             var moving = false
-            val part = if (animated) 1 - exp(-6f * step) else 1f
+            val part = if (animated) 1 - exp(-pace * step) else 1f
             current.indices.forEach { index ->
                 val goal = target(index, seconds)
                 val next = current[index].towards(goal, part)
