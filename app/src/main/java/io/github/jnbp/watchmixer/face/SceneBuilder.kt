@@ -35,6 +35,9 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
     private val dateRight = design.date == DateStyle.WINDOW_RIGHT && analog && Field.RIGHT !in fields
     private val dateMiddle = design.date != DateStyle.NONE && design.display != Display.STACKED && (design.date != DateStyle.WINDOW_RIGHT || !analog) && dateY != null
 
+    /** From the centre to the fields left and right, with a small distance. */
+    private val sideRoom = (fields.edge - fields.size) / PIXELS - 3f
+
     private val smooth = if (design.glide) Turn.SECOND_SMOOTH else Turn.SECOND
 
     fun build() = Scene(opaque(palette.dial), dial(), hands(), alwaysOn())
@@ -173,9 +176,9 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
         val color = opaque(ink)
         return when (design.display) {
             Display.ANALOG -> emptyList()
-            Display.DIGITAL -> listOf(Label(LabelValue.Time, 0f, 0f, if (sides) 20f else 50f, color, design.font))
+            Display.DIGITAL -> listOf(Label(LabelValue.Time, 0f, 0f, if (sides) minOf(20f, sideRoom * 0.75f) else 50f, color, design.font))
             Display.STACKED -> {
-                val size = if (ends) 34f else if (sides) 50f else 70f
+                val size = minOf(if (ends) 34f else if (sides) 50f else 70f, if (sides) sideRoom * 1.45f else 70f)
                 listOf(
                     Label(LabelValue.Hours, 0f, -size * STACK, size, color, design.font),
                     Label(LabelValue.Minutes, 0f, size * STACK, size, accent, design.font),
@@ -241,11 +244,11 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
         val grey = "#ff8b918f"
         val white = "#ffe4e7e6"
         if (design.display == Display.STACKED) {
-            val size = if (fields.sources.isEmpty()) 64f else 34f
+            val size = if (fields.sources.isEmpty()) 64f else minOf(34f, sideRoom * 1.45f)
             add(still(Label(LabelValue.Hours, 0f, -size * STACK, size, white, FaceFont.OUTFIT), Label(LabelValue.Minutes, 0f, size * STACK, size, grey, FaceFont.OUTFIT)))
         } else if (!analog || design.alwaysOn == AlwaysOn.DIGITAL) {
             val sides = Field.LEFT in fields || Field.RIGHT in fields
-            add(still(Label(LabelValue.Time, 0f, 0f, if (sides) 20f else 46f, white, FaceFont.OUTFIT)))
+            add(still(Label(LabelValue.Time, 0f, 0f, if (sides) minOf(20f, sideRoom * 0.75f) else 46f, white, FaceFont.OUTFIT)))
         } else {
             val color = if (design.alwaysOn == AlwaysOn.COLOR) opaque(nightAccent) else white
             when (design.alwaysOn) {

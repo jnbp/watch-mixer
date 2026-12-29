@@ -69,7 +69,10 @@ def seed():
 def main(apk, out):
     adb("install", "-r", apk)
     shell("settings put global sysui_demo_allowed 1")
-    for command in ("enter", "clock -e hhmm 1008", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false"):
+    adb("root")
+    adb("wait-for-device")
+    shell("settings put global auto_time 0")
+    for command in ("enter", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false"):
         shell(f"am broadcast -a com.android.systemui.demo -e command {command}")
     for locale, folder in LOCALES.items():
         text = strings(folder)
@@ -77,7 +80,9 @@ def main(apk, out):
         os.makedirs(target, exist_ok=True)
 
         def shot(name):
-            time.sleep(1.5)
+            # 10:08 on every picture, a moment before the seconds of the drawn watches.
+            shell("date $(date +%m%d)1008$(date +%Y).34")
+            time.sleep(3)
             with open(os.path.join(target, name + ".png"), "wb") as f:
                 f.write(adb("exec-out", "screencap", "-p"))
 
@@ -94,10 +99,12 @@ def main(apk, out):
         tap(text["customize"])
         tap(text["tab_dial"])
         shot("2_mixer")
+        tap(text["back"])
+        tap(text["page_mine"])
+        tap(text["look_dome"])
         tap(text["tab_hands"])
         shot("3_hands")
         tap(text["back"])
-        tap(text["page_mine"])
         shot("4_looks")
         tap(text["page_watch"])
         shot("5_watch")

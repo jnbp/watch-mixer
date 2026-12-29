@@ -65,6 +65,55 @@ jobs:
           git config user.email 50960701+jnbp@users.noreply.github.com
           git checkout -B store-pictures
           git add fastlane docs/images/app
-          git diff --cached --quiet && exit 0
-          git commit -m "Update the store pictures"
+          git diff --cached --quiet || git commit -m "Update the store pictures"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-pictures
+
+  watch:
+    needs: phone
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Build the watch app and the watch face
+        run: ./gradlew --no-daemon :wear:assembleDebug :watchface:assembleDebug
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: android-wear
+          arch: x86_64
+          profile: wearos_large_round
+          disable-animations: true
+          script: python3 tools/store/watch.py wear/build/outputs/apk/debug/wear-debug.apk watchface/build/outputs/apk/debug/watchface-debug.apk screenshots/play
+
+      - name: Push them to the branch store-pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          address="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config user.name jnbp
+          git config user.email 50960701+jnbp@users.noreply.github.com
+          git fetch --depth 1 "$address" store-pictures
+          git checkout -B store-pictures FETCH_HEAD
+          cp -r screenshots/play/. fastlane/metadata/android/
+          git add fastlane
+          git diff --cached --quiet && exit 0
+          git commit -m "Update the pictures of the watch"
+          git push "$address" store-pictures

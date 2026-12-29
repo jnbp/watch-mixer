@@ -24,8 +24,8 @@ CAPTIONS = {
 PAGE = """<!DOCTYPE html><meta charset="utf-8"><style>
 @font-face {{ font-family: Caption; src: url("file://{root}/shared/res/font/wm_jost.ttf") }}
 body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: {back}; color: {ink}; font-family: Caption }}
-h1 {{ margin: 0; height: 330px; padding: 0 90px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 82px; line-height: 1.08; letter-spacing: -1.5px; font-weight: 500; text-wrap: balance }}
-img {{ display: block; width: 780px; margin: 0 auto; border-radius: 64px; border: 14px solid {rim}; box-shadow: 0 30px 80px rgba(12, 30, 62, .25) }}
+h1 {{ margin: 0; height: 340px; padding: 0 90px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 82px; line-height: 1.08; letter-spacing: -1.5px; font-weight: 500; text-wrap: balance }}
+img {{ display: block; width: 660px; margin: 0 auto; border-radius: 60px; border: 14px solid {rim}; box-shadow: 0 30px 80px rgba(12, 30, 62, .25) }}
 </style><h1>{caption}</h1><img src="file://{picture}">"""
 
 

@@ -11,3 +11,4 @@ secrets.properties
 __pycache__/
 *.apk
 *.aab
+screenshots/
