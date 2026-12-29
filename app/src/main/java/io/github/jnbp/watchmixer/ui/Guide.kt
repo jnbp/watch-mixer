@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -160,7 +162,10 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
         ) { _, seconds -> pose(step, apart, lost, turn, seconds) }
     }
     val sheet: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 28.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
+        Column(
+            modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 28.dp, bottom = 12.dp),
+            Arrangement.spacedBy(10.dp),
+        ) {
             if (step != GuideStep.START) Progress(minOf(step.ordinal, 3))
             when (step) {
                 GuideStep.START -> {
@@ -187,7 +192,7 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         BoxWithConstraints(Modifier.fillMaxSize().background(background).drawBehind {
             drawRect(Brush.radialGradient(listOf(glow, Color.Transparent), Offset(size.width / 2, size.height * 0.3f), size.maxDimension * 0.55f))
-        }.windowInsetsPadding(WindowInsets.safeDrawing)) {
+        }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
             val tallest = maxHeight * 0.66f
             if (maxWidth > maxHeight) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

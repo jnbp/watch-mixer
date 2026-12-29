@@ -61,12 +61,11 @@ class View3d(private val pose: Pose, private val centerX: Float, private val cen
         val cy = worldY(0f, 0f, height)
         val depth = DISTANCE - worldZ(0f, 0f, height)
         val f = unit * DISTANCE
-        // The last value has to be 1: with anything else, Android's graphics hardware draws in the wrong place.
         return floatArrayOf(
             f * ax - centerX * az, -centerX * bz, f * cx + centerX * depth,
             -f * ay - centerY * az, -f * by - centerY * bz, -f * cy + centerY * depth,
             -az, -bz, depth,
-        ).also { values -> for (i in values.indices) values[i] /= depth }
+        )
     }
 
     companion object {

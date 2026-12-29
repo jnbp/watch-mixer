@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
@@ -58,7 +59,7 @@ fun Preview3d(model: AppModel, draft: Draft, onClose: () -> Unit) {
     val watches = remember(draft.design, fields, labels) { listOf(StageWatch(draft.design, fields, labels)) }
     val name = stringResource(R.string.preview)
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh).windowInsetsPadding(WindowInsets.safeDrawing),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh).windowInsetsPadding(WindowInsets.safeDrawing).clipToBounds(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // The strap of a turned watch reaches beyond the stage, below these bars.

@@ -49,7 +49,8 @@ class WatchPainter(private val faces: FacePainter) {
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeWidth = 2.4f }
     private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
     private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
-    private val matrix = Matrix()
+    // Not named matrix, because that is also a property of Canvas.
+    private val plane = Matrix()
     private val circle = Path().apply { addCircle(0f, 0f, Scene.RADIUS, Path.Direction.CW) }
 
     private class CanvasSurfaces(private val canvas: Canvas, private val fill: Paint, private val line: Paint) : Surfaces {
@@ -148,8 +149,8 @@ class WatchPainter(private val faces: FacePainter) {
     }
 
     private inline fun on(canvas: Canvas, view: View3d, height: Float, draw: Canvas.() -> Unit) = canvas.withSave {
-        matrix.setValues(view.plane(height, Scene.RADIUS))
-        concat(matrix)
+        plane.setValues(view.plane(height, Scene.RADIUS))
+        concat(plane)
         withClip(circle) { draw() }
     }
 }
