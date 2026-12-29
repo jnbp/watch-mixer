@@ -17,6 +17,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
@@ -42,8 +43,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.jnbp.watchmixer.AppModel
+import io.github.jnbp.watchmixer.Opened
 import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.SendState
+import io.github.jnbp.watchmixer.WatchApp
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
@@ -88,7 +91,29 @@ fun SendBox(model: AppModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        OtherApp(model, busy)
     }
+}
+
+/** Leads to the watch app: to the Play Store on the watch if it is missing, or right into it. */
+@Composable
+private fun OtherApp(model: AppModel, busy: Boolean) {
+    val installed = model.sendState == SendState.INSTALLED
+    val missing = model.watchApp == WatchApp.MISSING && !installed && !busy && model.sendState != SendState.DONE
+    if (!installed && !missing) return
+    if (missing) Text(stringResource(R.string.watch_app_missing), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FilledTonalButton(onClick = { model.openOnWatch(store = missing) }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(if (missing) R.string.install_on_watch else R.string.open_on_watch))
+    }
+    val result = when (model.opened) {
+        Opened.NO -> return
+        Opened.YES -> R.string.look_at_watch
+        Opened.FAILED -> if (missing) R.string.install_failed else R.string.open_failed
+    }
+    Text(
+        stringResource(result), Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

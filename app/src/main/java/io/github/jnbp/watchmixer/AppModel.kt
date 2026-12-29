@@ -44,6 +44,12 @@ data class Draft(val id: Long?, val template: String?, val name: String?, val de
 
 enum class SendState { IDLE, BUSY, WAITING, DONE, INSTALLED, NO_WATCH, NO_ANSWER, FAILED }
 
+/** Whether the watch app is on the connected watch, as far as the phone knows. */
+enum class WatchApp { UNKNOWN, MISSING, READY }
+
+/** What became of opening something on the watch. */
+enum class Opened { NO, YES, FAILED }
+
 class AppModel(application: Application, private val handle: SavedStateHandle) : AndroidViewModel(application) {
     private val store = LibraryStore(application)
     private val link = WatchLink(application)
@@ -82,6 +88,10 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     var locked by mutableStateOf(emptySet<String>())
     var sendState by mutableStateOf(SendState.IDLE)
         private set
+    var watchApp by mutableStateOf(WatchApp.UNKNOWN)
+        private set
+    var opened by mutableStateOf(Opened.NO)
+        private set
     val log = mutableStateListOf<String>()
     private var waiting: Job? = null
     private var sendAgain = false
@@ -104,6 +114,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
                     else -> SendState.INSTALLED
                 }
                 answer = state
+                watchApp = WatchApp.READY
                 if (sendState != SendState.BUSY) sendState = state
             }
         }
@@ -190,6 +201,46 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     // ---- watch ----
 
+    /** Looks whether the watch app is there. Called whenever the app comes to the front. */
+    fun checkWatch() {
+        opened = Opened.NO
+        viewModelScope.launch {
+            watchApp = try {
+                val watch = link.watch()
+                when {
+                    watch == null -> WatchApp.UNKNOWN
+                    watch.announced -> WatchApp.READY
+                    else -> WatchApp.MISSING
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Watch not checked", e)
+                WatchApp.UNKNOWN
+            }
+        }
+    }
+
+    /** Opens the watch app on the watch, or the Play Store there if [store]. */
+    fun openOnWatch(store: Boolean) {
+        viewModelScope.launch {
+            opened = try {
+                val watch = link.watch()
+                if (watch == null) {
+                    Opened.FAILED
+                } else {
+                    link.open(watch.node, store)
+                    Opened.YES
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Nothing opened on the watch", e)
+                Opened.FAILED
+            }
+        }
+    }
+
     fun send() {
         if (library.looks.isEmpty()) return
         // What is on its way does not hold the latest changes, so another round follows.
@@ -200,6 +251,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         waiting?.cancel()
         sendAgain = false
         answer = null
+        opened = Opened.NO
         sendState = SendState.BUSY
         viewModelScope.launch {
             sendState = try {

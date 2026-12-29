@@ -25,6 +25,11 @@ def main(apk):
     tap(text["send_all"])
     if find(text["state_no_watch"]) is None:
         raise SystemExit("The app did not answer after sending.\n" + shell(f"logcat -d --pid=$(pidof {APP}) | tail -60"))
+    # The watch opens the phone app with this link.
+    shell("input keyevent KEYCODE_HOME")
+    answer = shell("am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d watchmixer://open")
+    if f"{APP}/.MainActivity" not in answer:
+        raise SystemExit(f"The link of the watch does not open the app:\n{answer}")
     crashes = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
     running = subprocess.run(["adb", "shell", "pidof", APP], capture_output=True).stdout.strip()
     if APP in crashes or not running:

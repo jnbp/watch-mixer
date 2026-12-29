@@ -55,6 +55,8 @@ private fun FaceScreen() {
     var refresh by remember { mutableStateOf(0) }
     var state by remember { mutableStateOf<FaceStore.State?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var opening by remember { mutableStateOf(false) }
+    var opened by remember { mutableStateOf<PhoneApp.Result?>(null) }
     val store = remember { context.getSharedPreferences("activation", Context.MODE_PRIVATE) }
     // The permission can be refused only once and the call works only once, so this is kept.
     var byHand by remember { mutableStateOf(store.getBoolean("byHand", false)) }
@@ -98,6 +100,13 @@ private fun FaceScreen() {
             switchToByHand()
         }
     }
+    fun openPhone() {
+        opening = true
+        scope.launch {
+            opened = PhoneApp(context.applicationContext).open()
+            opening = false
+        }
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) activate() else switchToByHand()
     }
@@ -119,6 +128,11 @@ private fun FaceScreen() {
                     },
                 ),
             )
+            // Without a face the phone is the next step, so it comes first and stands out.
+            if (now.slotId == null) {
+                Button(onClick = ::openPhone, enabled = !opening, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.open_on_phone)) })
+                PhoneResult(opened)
+            }
             if (now.slotId != null) {
                 if (!now.active) {
                     if (byHand) {
@@ -133,6 +147,8 @@ private fun FaceScreen() {
                         )
                     }
                 }
+                FilledTonalButton(onClick = ::openPhone, enabled = !opening, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.open_on_phone)) })
+                PhoneResult(opened)
                 FilledTonalButton(
                     onClick = { act { remove(now.slotId) } },
                     modifier = Modifier.fillMaxWidth(),
@@ -142,6 +158,17 @@ private fun FaceScreen() {
             Line(stringResource(R.string.slots, now.freeSlots))
         }
     }
+}
+
+@Composable
+private fun PhoneResult(result: PhoneApp.Result?) {
+    val text = when (result) {
+        null -> return
+        PhoneApp.Result.OPENED -> R.string.look_at_phone
+        PhoneApp.Result.NO_PHONE -> R.string.no_phone
+        PhoneApp.Result.FAILED -> R.string.phone_failed
+    }
+    Line(stringResource(text))
 }
 
 @Composable

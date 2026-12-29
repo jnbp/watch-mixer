@@ -62,6 +62,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.services.wearable)
+    implementation(libs.androidx.wear.remote.interactions)
+    implementation(libs.guava)
     implementation(libs.apksig)
     implementation(libs.validator.push.android)
 

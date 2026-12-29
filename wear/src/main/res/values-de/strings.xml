@@ -5,6 +5,10 @@
     <string name="battery_watch">Akku Uhr</string>
     <string name="battery_both">Beide Akkus</string>
     <string name="none_installed">Schick ein Watchface vom Telefon.</string>
+    <string name="open_on_phone">Auf dem Telefon öffnen</string>
+    <string name="look_at_phone">Schau auf dein Telefon.</string>
+    <string name="no_phone">Kein Telefon verbunden.</string>
+    <string name="phone_failed">Es hat sich nichts geöffnet. Öffne Watch Mixer selbst auf dem Telefon.</string>
     <string name="installed">Installiert</string>
     <string name="active">Aktiv</string>
     <string name="activate">Einschalten</string>

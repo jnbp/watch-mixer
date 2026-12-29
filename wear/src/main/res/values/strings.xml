@@ -5,6 +5,10 @@
     <string name="battery_watch">Watch battery</string>
     <string name="battery_both">Both batteries</string>
     <string name="none_installed">Send a watch face from the phone.</string>
+    <string name="open_on_phone">Open on the phone</string>
+    <string name="look_at_phone">Look at your phone.</string>
+    <string name="no_phone">No phone connected.</string>
+    <string name="phone_failed">Nothing opened. Open Watch Mixer on the phone yourself.</string>
     <string name="installed">Installed</string>
     <string name="active">Active</string>
     <string name="activate">Use this face</string>

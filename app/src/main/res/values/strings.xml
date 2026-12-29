@@ -42,6 +42,12 @@
     <string name="state_no_watch">No watch connected.</string>
     <string name="state_no_answer">The watch does not answer. Is Watch Mixer installed there?</string>
     <string name="state_failed">That did not work. The log under “Watch” says more.</string>
+    <string name="watch_app_missing">Watch Mixer does not seem to be on your watch yet. After installing it, this can take a few minutes to change.</string>
+    <string name="install_on_watch">Install on the watch</string>
+    <string name="open_on_watch">Open on the watch</string>
+    <string name="look_at_watch">Look at your watch.</string>
+    <string name="install_failed">Nothing opened. Search for Watch Mixer in the Play Store on the watch.</string>
+    <string name="open_failed">Nothing opened. Open Watch Mixer on the watch yourself.</string>
     <string name="fields">Fields</string>
     <string name="fields_text">Place and size are the same for all looks. What you pick here is the start. On the watch you can fill each field differently, and that stays until you pick something else here.</string>
     <string name="field_top">Top</string>

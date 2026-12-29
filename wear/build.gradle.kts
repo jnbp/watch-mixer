@@ -35,6 +35,8 @@ dependencies {
     implementation(libs.androidx.wear.compose.foundation)
     implementation(libs.androidx.wear.complications.data.source.ktx)
     implementation(libs.androidx.wear.watchfacepush)
+    implementation(libs.androidx.wear.remote.interactions)
+    implementation(libs.guava.listenablefuture)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.services.wearable)

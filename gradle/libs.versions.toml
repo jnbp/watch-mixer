@@ -10,6 +10,10 @@ playServicesWearable = "20.0.1"
 wearCompose = "1.7.1"
 wearWatchface = "1.3.0"
 watchFacePush = "1.0.0"
+wearRemoteInteractions = "1.2.0"
+# The versions that the other libraries bring along; named here because code uses ListenableFuture.
+guava = "33.3.1-android"
+listenableFuture = "1.0"
 # 1.0.0-alpha10 is documented, but Google has not published it for Android (as of 2026-12-29).
 validatorPush = "1.0.0-alpha09"
 apksig = "9.5.1"
@@ -29,6 +33,9 @@ androidx-wear-compose-material3 = { group = "androidx.wear.compose", name = "com
 androidx-wear-compose-foundation = { group = "androidx.wear.compose", name = "compose-foundation", version.ref = "wearCompose" }
 androidx-wear-complications-data-source-ktx = { group = "androidx.wear.watchface", name = "watchface-complications-data-source-ktx", version.ref = "wearWatchface" }
 androidx-wear-watchfacepush = { group = "androidx.wear.watchfacepush", name = "watchfacepush", version.ref = "watchFacePush" }
+androidx-wear-remote-interactions = { group = "androidx.wear", name = "wear-remote-interactions", version.ref = "wearRemoteInteractions" }
+guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
+guava-listenablefuture = { group = "com.google.guava", name = "listenablefuture", version.ref = "listenableFuture" }
 validator-push-android = { group = "com.google.android.wearable.watchface.validator", name = "validator-push-android", version.ref = "validatorPush" }
 apksig = { group = "com.android.tools.build", name = "apksig", version.ref = "apksig" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

@@ -1,6 +1,9 @@
 package io.github.jnbp.watchmixer.link
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.wearable.CapabilityClient
@@ -9,6 +12,7 @@ import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
 import io.github.jnbp.watchmixer.apk.FacePackage
 import java.io.DataOutputStream
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -21,6 +25,8 @@ import kotlinx.coroutines.withTimeout
 
 /** The connection to the watch app. Paths and formats are mirrored in the watch app's PhoneLink. */
 class WatchLink(context: Context) {
+    private val packageName = context.packageName
+    private val remote = RemoteActivityHelper(context)
     private val capabilities = Wearable.getCapabilityClient(context)
     private val channels = Wearable.getChannelClient(context)
     private val nodes = Wearable.getNodeClient(context)
@@ -45,6 +51,13 @@ class WatchLink(context: Context) {
         val nodes = withApp.ifEmpty { this.nodes.connectedNodes.await() }
         val node = nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull() ?: return null
         return Watch(node, announced = withApp.isNotEmpty())
+    }
+
+    /** Opens the watch app, or its page in the Play Store on the watch. Throws if nothing opened. */
+    suspend fun open(watch: Node, store: Boolean) {
+        val address = if (store) "market://details?id=$packageName" else "watchmixer://open"
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(address)).addCategory(Intent.CATEGORY_BROWSABLE)
+        withContext(Dispatchers.IO) { remote.startRemoteActivity(intent, watch.id).get(15, TimeUnit.SECONDS) }
     }
 
     /** Token, length and bytes in one stream. The watch answers later with a message, see [results]. */
