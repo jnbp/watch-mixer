@@ -282,11 +282,12 @@ private fun PageBar(model: AppModel, onNew: () -> Unit) {
         Surface(Modifier.weight(1f, fill = false), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
             // A finger that slides along the bar takes the choice with it.
             val touch = LocalHapticFeedback.current
-            val slide = Modifier.pointerInput(Unit) {
+            val direction = LocalLayoutDirection.current
+            val slide = Modifier.pointerInput(direction) {
                 detectHorizontalDragGestures { change, _ ->
                     change.consume()
                     val place = (change.position.x / size.width * Page.entries.size).toInt().coerceIn(Page.entries.indices)
-                    val page = Page.entries[if (layoutDirection == LayoutDirection.Ltr) place else Page.entries.lastIndex - place]
+                    val page = Page.entries[if (direction == LayoutDirection.Ltr) place else Page.entries.lastIndex - place]
                     if (page != model.page) {
                         touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         model.page = page
