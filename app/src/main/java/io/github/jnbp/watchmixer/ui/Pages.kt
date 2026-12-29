@@ -153,6 +153,7 @@ private fun Rooms(model: AppModel) {
     val wanted = when (screen) {
         Screen.DISCOVER -> mixing[mix]
         Screen.MIXER -> draft?.design ?: first
+        Screen.MINE -> model.shown?.design ?: first
         else -> first
     }
     val hero = remember { Hero(wanted) }
@@ -179,12 +180,12 @@ private fun Rooms(model: AppModel) {
     val time by runningTime(wanted.glide && screen == Screen.MIXER)
     val colors = remember(hero.design, phone, time.hour) { hero.design.lookColors(phone, time.hour) }
 
-    // On the home page the watch always mixes itself, the switch is for the own work.
-    val move = (model.partsMove && !model.adjusting) || screen == Screen.DISCOVER
-    LookTheme(colors, flowing = move) {
+    // In the mixer everything changes at once, which is quicker to compare.
+    val flowing = screen != Screen.MIXER
+    LookTheme(colors, flowing) {
         BarIcons(light = colors.dark)
         val scheme = MaterialTheme.colorScheme
-        val glow by animateColorAsState(colors.glow, if (move) tween(800) else snap(), label = "glow")
+        val glow by animateColorAsState(colors.glow, if (flowing) tween(800) else snap(), label = "glow")
         CompositionLocalProvider(LocalHero provides hero) {
             Box(
                 Modifier.fillMaxSize().background(scheme.background).drawBehind {
@@ -192,7 +193,7 @@ private fun Rooms(model: AppModel) {
                 },
             ) {
                 val fields = if (screen == Screen.DISCOVER) Fields() else model.library.fields
-                HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize(), move)
+                HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize(), mixing = screen == Screen.DISCOVER)
                 BackHandler(enabled = screen == Screen.MINE || screen == Screen.WATCH) { model.page = Page.DISCOVER }
                 AnimatedContent(
                     screen,

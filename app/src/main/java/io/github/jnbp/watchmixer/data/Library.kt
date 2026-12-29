@@ -30,6 +30,8 @@ data class Library(
     val looks: List<SavedLook> = emptyList(),
     val fields: Fields = Fields(mapOf(Field.LEFT to FieldSource.STEPS, Field.RIGHT to FieldSource.PHONE_BATTERY)),
     val plan: TimePlan = TimePlan(),
+    /** Colours the user has mixed and kept, to use them in any look. */
+    val colors: List<ColorSet> = emptyList(),
 )
 
 /** Keeps the [Library] as JSON in the preferences, which Android includes in its backup. */
@@ -69,6 +71,7 @@ object LibraryJson {
                     .put("weather", weather).put("lowBattery", lowBattery)
             },
         )
+        .put("colors", JSONArray().apply { library.colors.forEach { put(colors(it)) } })
         .toString()
 
     fun read(text: String): Library {
@@ -91,6 +94,7 @@ object LibraryJson {
                 plan.getBoolean("on"), plan.getLong("work"), plan.getLong("weekend"), plan.getLong("otherwise"), plan.getInt("from"), plan.getInt("to"),
                 plan.optLong("weather"), plan.optLong("lowBattery"),
             ),
+            colors = json.optJSONArray("colors")?.let { list -> List(list.length()) { colors(list.getJSONObject(it)) } }.orEmpty(),
         )
     }
 
@@ -121,14 +125,13 @@ object LibraryJson {
             .put("hands", hands.name).put("seconds", seconds.name).put("surface", surface.name).put("date", date.name)
             .put("rim", rim.name).put("extra", extra.name).put("numeralSize", numeralSize.name).put("handLength", handLength.name).put("handWidth", handWidth.name)
             .put("alwaysOn", alwaysOn.name).put("mode", mode.name)
-            .put("colors", JSONObject().put("id", colors.id).put("light", palette(colors.light)).put("dark", palette(colors.dark)))
+            .put("colors", colors(colors))
             .put("phoneColors", phoneColors.name).put("glide", glide).put("depth", depth)
     }
 
     /** Values this version does not know fall back to the standard, so a newer backup still opens. */
     private fun design(json: JSONObject): Design {
         val standard = Design()
-        val colors = json.getJSONObject("colors")
         return Design(
             display = json.choice("display", standard.display),
             numerals = json.choice("numerals", standard.numerals),
@@ -145,13 +148,17 @@ object LibraryJson {
             handWidth = json.choice("handWidth", standard.handWidth),
             alwaysOn = json.choice("alwaysOn", standard.alwaysOn),
             mode = json.choice("mode", standard.mode),
-            colors = ColorSets.byId(colors.getString("id"))
-                ?: ColorSet(colors.getString("id"), palette(colors.getJSONArray("light")), palette(colors.getJSONArray("dark"))),
+            colors = colors(json.getJSONObject("colors")),
             phoneColors = json.choice("phoneColors", standard.phoneColors),
             glide = json.optBoolean("glide"),
             depth = json.optBoolean("depth"),
         )
     }
+
+    private fun colors(colors: ColorSet) = JSONObject().put("id", colors.id).put("light", palette(colors.light)).put("dark", palette(colors.dark))
+
+    private fun colors(json: JSONObject): ColorSet = ColorSets.byId(json.getString("id"))
+        ?: ColorSet(json.getString("id"), palette(json.getJSONArray("light")), palette(json.getJSONArray("dark")))
 
     private fun palette(palette: Palette) = JSONArray().put(palette.dial).put(palette.ink).put(palette.accent).apply { palette.hands?.let { put(it) } }
     private fun palette(json: JSONArray) = Palette(json.getString(0), json.getString(1), json.getString(2), json.optString(3).ifEmpty { null })

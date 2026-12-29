@@ -19,6 +19,7 @@ import io.github.jnbp.watchmixer.data.LibraryStore
 import io.github.jnbp.watchmixer.data.OwnFont
 import io.github.jnbp.watchmixer.data.OwnPhoto
 import io.github.jnbp.watchmixer.data.SavedLook
+import io.github.jnbp.watchmixer.face.ColorSet
 import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Colors
 import io.github.jnbp.watchmixer.face.Design
@@ -214,6 +215,20 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         changed = true
     }
 
+    /** Keeps the colours of the draft for other looks. */
+    fun keepColors() {
+        val design = draft?.design ?: return
+        val kept = design.colors.copy(id = "${ColorSets.OWN}_${System.currentTimeMillis()}")
+        change { it.copy(colors = listOf(kept) + it.colors) }
+        edit(design.copy(colors = kept))
+    }
+
+    /** The looks that use them keep their colours. */
+    fun forgetColors(colors: ColorSet) {
+        change { it.copy(colors = it.colors - colors) }
+        draft?.let { edit(it.design.copy(colors = it.design.colors.copy(id = ColorSets.OWN))) }
+    }
+
     fun undo() {
         val previous = history.removeLastOrNull() ?: return
         draft = draft?.copy(design = previous)
@@ -230,21 +245,6 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         open(Draft(null, null, null, shuffle(Design(), emptySet())))
         changed = true
     }
-
-    private val partsMoveState = mutableStateOf(device.partsMove)
-    var partsMove: Boolean
-        get() = partsMoveState.value
-        set(value) {
-            partsMoveState.value = value
-            device.partsMove = value
-        }
-    private val showsAllState = mutableStateOf(device.showsAll)
-    var showsAll: Boolean
-        get() = showsAllState.value
-        set(value) {
-            showsAllState.value = value
-            device.showsAll = value
-        }
 
     var hasOwnFont by mutableStateOf(OwnFont.exists(application))
         private set
@@ -337,6 +337,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             library.copy(looks = if (current.id == null) listOf(look) + library.looks else library.looks.map { if (it.id == look.id) look else it })
         }
         draft = current.copy(id = look.id)
+        show(look)
         return true
     }
 
@@ -347,6 +348,19 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             val copy = look.copy(id = System.currentTimeMillis(), name = name)
             library.copy(looks = library.looks.flatMap { if (it.id == look.id) listOf(it, copy) else listOf(it) })
         }
+    }
+
+    /** The look the page with the own looks shows large. */
+    private var shownId by mutableStateOf<Long?>(null)
+    val shown: SavedLook? get() = library.looks.firstOrNull { it.id == shownId } ?: library.looks.firstOrNull()
+
+    fun show(look: SavedLook) {
+        shownId = look.id
+    }
+
+    /** Puts the looks into the order of [ids]. The watch starts with the first one. */
+    fun order(ids: List<Long>) {
+        if (ids != library.looks.map { it.id }) change { library -> library.copy(looks = library.looks.sortedBy { ids.indexOf(it.id) }) }
     }
 
     fun remove(look: SavedLook) = change { it.copy(looks = it.looks - look) }

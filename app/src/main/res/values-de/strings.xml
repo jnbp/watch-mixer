@@ -8,7 +8,7 @@
     <string name="filter_all">Alle</string>
     <string name="own_look">Eigener Look</string>
     <string name="mine_empty">Noch leer. Such dir etwas aus und passe es an, oder lass den Zufall mischen.</string>
-    <string name="mine_count">%1$d von %2$d. Alle kommen zusammen auf die Uhr. Dort wechselst du sie, wenn du das Watchface gedrückt hältst.</string>
+    <string name="mine_count">%1$d von %2$d. Mit dem ersten startet die Uhr. Halte einen Look gedrückt, um ihn zu verschieben.</string>
     <string name="more_for">Mehr zu %1$s</string>
     <string name="to_front">An den Anfang</string>
     <string name="remove">Entfernen</string>
@@ -267,8 +267,6 @@
     <string name="edit">Anpassen</string>
     <string name="backup_own_font">Deine eigene Schrift</string>
     <string name="sending">Wird gesendet</string>
-    <string name="parts_move">Wechsel animieren</string>
-    <string name="shows_all">Alle Varianten auf einmal zeigen</string>
     <string name="part_rim">Rand</string>
     <string name="part_extra">Extra</string>
     <string name="rim_battery">Akku der Uhr</string>
@@ -350,4 +348,8 @@
     <string name="plan_low_battery">Uhr unter 20 %</string>
     <string name="guide_next">Weiter</string>
     <string name="guide_retry">Noch einmal versuchen</string>
+    <string name="starts">Start</string>
+    <string name="own_keep">Für andere Looks merken</string>
+    <string name="own_forget">Gemerkt, antippen zum Vergessen</string>
+    <string name="colors_kept">Gemerkte Farben</string>
 </resources>

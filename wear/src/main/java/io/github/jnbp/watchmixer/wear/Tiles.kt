@@ -29,7 +29,7 @@ import androidx.wear.protolayout.ModifiersBuilders.Modifiers
 import androidx.wear.protolayout.ModifiersBuilders.Semantics
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders.Timeline
-import androidx.wear.protolayout.TypeBuilders.stringProp
+import androidx.wear.protolayout.TypeBuilders.StringProp
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders.Tile
 import androidx.wear.tiles.TileService
@@ -105,7 +105,7 @@ abstract class MixerTile : TileService() {
     protected fun screen(vararg parts: LayoutElement, tap: Clickable? = null, description: String? = null): LayoutElement {
         val modifiers = Modifiers.Builder()
         tap?.let { modifiers.setClickable(it) }
-        description?.let { modifiers.setSemantics(Semantics.Builder().setContentDescription(stringProp(it)).build()) }
+        description?.let { modifiers.setSemantics(Semantics.Builder().setContentDescription(StringProp.Builder(it).build()).build()) }
         return Box.Builder().setWidth(expand()).setHeight(expand()).setModifiers(modifiers.build()).apply { parts.forEach { addContent(it) } }.build()
     }
 

@@ -1,6 +1,10 @@
 package io.github.jnbp.watchmixer.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,6 +20,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -38,12 +44,15 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
@@ -54,7 +63,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
-/** The own looks: the first one large, because the watch starts with it, and the others as a collection. */
+/** The own looks: one of them large, and below all of them in the order of the watch. */
 @Composable
 fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
     val looks = model.library.looks
@@ -72,10 +81,14 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
         }
         wasSending = sending
     }
+    val grid = rememberLazyGridState()
+    val moving = remember(grid) { Reorder(grid) }
+    // While one is on its way, the page has its own order.
+    val order = moving.order?.mapNotNull { id -> looks.firstOrNull { it.id == id } } ?: looks
     BoxWithConstraints {
         val room = (maxHeight * 0.42f).coerceIn(250.dp, 420.dp)
         LazyVerticalGrid(
-            GridCells.Adaptive(104.dp), Modifier.fillMaxSize(), contentPadding = pagePadding(),
+            GridCells.Adaptive(104.dp), Modifier.fillMaxSize().reorder(moving, looks.map { it.id }, model::order), grid, contentPadding = pagePadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) { PageTitle(stringResource(R.string.page_mine), onSettings) }
@@ -92,13 +105,13 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    looks.firstOrNull()?.let { first ->
+                    model.shown?.let { shown ->
                         Row(Modifier.padding(start = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                            AnimatedContent(first.title(), Modifier.weight(1f), label = "name") {
+                            AnimatedContent(shown.title(), Modifier.weight(1f), label = "name") {
                                 Text(it, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-                            FilledTonalButton(onClick = { model.open(first) }) { Text(stringResource(R.string.edit)) }
-                            LookMenu(model, first)
+                            FilledTonalButton(onClick = { model.open(shown) }) { Text(stringResource(R.string.edit)) }
+                            LookMenu(model, shown)
                         }
                     }
                     if (looks.isNotEmpty()) SendBox(model)
@@ -108,14 +121,31 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
                     )
                 }
             }
-            items(looks.drop(1), key = { it.id }) { look ->
-                Column(Modifier.animateItem()) {
+            items(order, key = { it.id }) { look ->
+                val held = moving.held == look.id
+                val lift by animateFloatAsState(if (held) 1.08f else 1f, label = "lift")
+                val chosen = look.id == model.shown?.id
+                val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, label = "ring")
+                Column(
+                    if (held) {
+                        Modifier.zIndex(1f).graphicsLayer { translationX = moving.offset.x; translationY = moving.offset.y; scaleX = lift; scaleY = lift }
+                    } else {
+                        Modifier.animateItem()
+                    },
+                ) {
                     val name = look.title()
-                    LookTile(null, look.design, model.library.fields, 1f, Modifier.semantics { contentDescription = name }) { model.open(look) }
-                    Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        LookMenu(model, look)
+                    Box {
+                        LookTile(null, look.design, model.library.fields, 1f, Modifier.semantics { contentDescription = name; selected = chosen }) { model.show(look) }
+                        if (ring > 0.dp) Box(Modifier.matchParentSize().border(ring, MaterialTheme.colorScheme.primary, RoundedCornerShape(34.dp)))
+                        if (look.id == order.first().id) {
+                            Text(
+                                stringResource(R.string.starts),
+                                Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).background(MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
+                                color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                     }
+                    Text(name, Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (!model.isFull) item(key = "new") { NewTile(Modifier.animateItem(), onNew) }

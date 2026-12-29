@@ -8,7 +8,7 @@
     <string name="filter_all">All</string>
     <string name="own_look">Own look</string>
     <string name="mine_empty">Still empty. Pick something and customize it, or let chance do the mixing.</string>
-    <string name="mine_count">%1$d of %2$d. All of them go to the watch together. Switch between them there by holding the watch face.</string>
+    <string name="mine_count">%1$d of %2$d. The watch starts with the first one. Hold a look to move it.</string>
     <string name="more_for">More for %1$s</string>
     <string name="to_front">Move to front</string>
     <string name="remove">Remove</string>
@@ -267,8 +267,6 @@
     <string name="edit">Change</string>
     <string name="backup_own_font">Your own font</string>
     <string name="sending">Sending</string>
-    <string name="parts_move">Animate changes</string>
-    <string name="shows_all">Show all variants at once</string>
     <string name="part_rim">Rim</string>
     <string name="part_extra">Extra</string>
     <string name="rim_battery">Watch battery</string>
@@ -350,4 +348,8 @@
     <string name="plan_low_battery">Watch below 20 %</string>
     <string name="guide_next">Continue</string>
     <string name="guide_retry">Try again</string>
+    <string name="starts">Starts</string>
+    <string name="own_keep">Keep for other looks</string>
+    <string name="own_forget">Kept, tap to forget</string>
+    <string name="colors_kept">Kept colours</string>
 </resources>

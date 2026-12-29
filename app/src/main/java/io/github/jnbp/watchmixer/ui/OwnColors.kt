@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -121,9 +122,17 @@ fun OwnColors(model: AppModel, design: Design, onPhoto: () -> Unit) {
         if (Colors.contrast(palette.dial, palette.ink) < 3f || Colors.contrast(palette.dial, palette.of(Use.HANDS)) < 3f) {
             Text(stringResource(R.string.own_contrast), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
-        FilledTonalButton(onPhoto) {
-            Icon(painterResource(R.drawable.ic_photo), null, Modifier.size(20.dp))
-            Text(stringResource(R.string.own_from_photo), Modifier.padding(start = 8.dp))
+        val kept = design.colors in model.library.colors
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Kept colours stand in the row above, for every look.
+            FilledTonalButton(onClick = { if (kept) model.forgetColors(design.colors) else model.keepColors() }) {
+                Icon(painterResource(if (kept) R.drawable.ic_check else R.drawable.ic_plus), null, Modifier.size(20.dp))
+                Text(stringResource(if (kept) R.string.own_forget else R.string.own_keep), Modifier.padding(start = 8.dp))
+            }
+            FilledTonalButton(onPhoto) {
+                Icon(painterResource(R.drawable.ic_photo), null, Modifier.size(20.dp))
+                Text(stringResource(R.string.own_from_photo), Modifier.padding(start = 8.dp))
+            }
         }
     }
 }

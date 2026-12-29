@@ -12,20 +12,10 @@ class DeviceNotes(context: Context) {
         get() = preferences.getBoolean("guideSeen", false)
         set(value) = preferences.edit { putBoolean("guideSeen", value) }
 
-    /** A new part of a look lifts off and settles. Without it the watch changes at once, which is quicker to compare. */
-    var partsMove: Boolean
-        get() = preferences.getBoolean("partsMove", true)
-        set(value) = preferences.edit { putBoolean("partsMove", value) }
-
     /** The colours of the phone in the watch face that was sent last. */
     var sentColors: String?
         get() = preferences.getString("sentColors", null)
         set(value) = preferences.edit { putString("sentColors", value) }
-
-    /** The mixer shows all variants at once instead of a row. */
-    var showsAll: Boolean
-        get() = preferences.getBoolean("showsAll", false)
-        set(value) = preferences.edit { putBoolean("showsAll", value) }
 
     /** When Android last collected the data for the backup, or null. */
     var backupTime: Long?

@@ -22,7 +22,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,7 +54,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -232,12 +230,7 @@ private fun LiveWatch(model: AppModel, design: Design, modifier: Modifier, onSol
         turnable = true,
         message = message,
     ) {
-        Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp), Arrangement.spacedBy(10.dp)) {
-            FilledTonalIconToggleButton(model.partsMove, onCheckedChange = { model.partsMove = it }, Modifier.size(48.dp)) {
-                Icon(painterResource(if (model.partsMove) R.drawable.ic_animated else R.drawable.ic_still), stringResource(R.string.parts_move))
-            }
-            FilledTonalIconButton(onSolid, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_solid), stringResource(R.string.solid)) }
-        }
+        FilledTonalIconButton(onSolid, Modifier.align(Alignment.BottomEnd).padding(end = 14.dp).size(48.dp)) { Icon(painterResource(R.drawable.ic_solid), stringResource(R.string.solid)) }
     }
 }
 
@@ -300,7 +293,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
                 part == null -> ""
                 part.id == "font" && design.font == FaceFont.OWN -> stringResource(R.string.font_own)
                 part.id == "surface" && design.surface == Surface.PHOTO -> stringResource(R.string.surface_photo)
-                part.id == "colors" && design.phoneColors == PhoneColors.OFF && design.colors.id == ColorSets.OWN -> stringResource(R.string.colors_own)
+                part.id == "colors" && design.phoneColors != PhoneColors.ALL && design.colors.isOwn -> stringResource(R.string.colors_own)
                 part.id == "colors" && design.phoneColors == PhoneColors.ALL -> ""
                 else -> part.choices.firstOrNull { it.isIn(design) }?.let { stringResource(it.label) }.orEmpty()
             }
@@ -311,9 +304,6 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
                 label = "value",
             ) { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             if (part != null) {
-                IconToggleButton(model.showsAll, onCheckedChange = { model.showsAll = it }) {
-                    Icon(painterResource(if (model.showsAll) R.drawable.ic_row else R.drawable.ic_grid), stringResource(R.string.shows_all), Modifier.size(22.dp))
-                }
                 IconToggleButton(locked, onCheckedChange = { model.locked = if (it) model.locked + part.id else model.locked - part.id }) {
                     Icon(painterResource(if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open), stringResource(R.string.lock, stringResource(part.title)), Modifier.size(22.dp))
                 }
@@ -333,21 +323,24 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
     }
 }
 
-/** The variants of a part, in a row or all at once. The chosen one is the largest. */
+/** All variants of a part. The chosen one is the largest. */
 @Composable
 private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) {
+    // Colours the user has kept stand before the ready-made ones.
+    val kept = if (part.id == "colors") model.library.colors.map { set -> Choice(R.string.colors_kept, { it.colors == set }) { it.copy(colors = set, phoneColors = if (it.phoneColors == PhoneColors.ALL) PhoneColors.OFF else it.phoneColors) } } else emptyList()
+    val choices = kept + part.choices
     // Something of one's own comes first, so the others move on by one.
     val before = if (part.id in setOf("font", "surface", "colors")) 1 else 0
     val own = when (part.id) {
         "font" -> design.font == FaceFont.OWN
         "surface" -> design.surface == Surface.PHOTO
-        "colors" -> design.colors.id == ColorSets.OWN && design.phoneColors != PhoneColors.ALL
+        "colors" -> design.colors.isOwn && design.colors !in model.library.colors && design.phoneColors != PhoneColors.ALL
         else -> false
     }
     val selected = when {
         own -> 0
         part.id == "colors" && design.phoneColors == PhoneColors.ALL -> -1
-        else -> part.choices.indexOfFirst { it.isIn(design) }.let { if (it < 0) -1 else it + before }
+        else -> choices.indexOfFirst { it.isIn(design) }.let { if (it < 0) -1 else it + before }
     }
     val touch = LocalHapticFeedback.current
     // Index -1 is the own one.
@@ -369,7 +362,7 @@ private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) 
                 }
             }
         } else {
-            val choice = part.choices[index]
+            val choice = choices[index]
             Variant(stringResource(choice.label), index + before == selected, onClick = { touch.performHapticFeedback(HapticFeedbackType.SegmentTick); model.edit(choice.apply(design)) }) {
                 val changed = choice.apply(design)
                 when (part.id) {
@@ -380,26 +373,13 @@ private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) 
             }
         }
     }
-    val indices = (-before..part.choices.lastIndex).toList()
-    AnimatedContent(model.showsAll, label = "layout") { all -> if (all) AllVariants(indices, selected, variant) else VariantRow(indices, selected, variant) }
+    val indices = (-before..choices.lastIndex).toList()
+    Variants(indices, selected, variant)
 }
 
-/** The chosen variant lies in the middle, and the row follows it. */
+/** Two rows of variants, and a glimpse of the third if there are more. */
 @Composable
-private fun VariantRow(indices: List<Int>, selected: Int, variant: @Composable (Int) -> Unit) {
-    val state = rememberLazyListState(maxOf(0, selected))
-    LaunchedEffect(selected) { if (selected >= 0) state.animateScrollToItem(selected) }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        LazyRow(
-            state = state, modifier = Modifier.padding(vertical = 10.dp), contentPadding = PaddingValues(horizontal = (maxWidth - OPTION) / 2),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), flingBehavior = rememberSnapFlingBehavior(state),
-        ) { items(indices, key = { it }) { variant(it) } }
-    }
-}
-
-/** All variants at a glance, to compare them without scrolling to the side. */
-@Composable
-private fun AllVariants(indices: List<Int>, selected: Int, variant: @Composable (Int) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+private fun Variants(indices: List<Int>, selected: Int, variant: @Composable (Int) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val columns = ((maxWidth - 24.dp) / OPTION).toInt().coerceAtLeast(1)
     val state = rememberLazyGridState()
     LaunchedEffect(selected) {
@@ -407,7 +387,7 @@ private fun AllVariants(indices: List<Int>, selected: Int, variant: @Composable 
         if (selected >= 0 && !seen) state.animateScrollToItem(selected / columns * columns)
     }
     LazyVerticalGrid(
-        GridCells.Fixed(columns), Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(max = OPTION * 2.6f), state,
+        GridCells.Fixed(columns), Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(max = OPTION * 2.35f), state,
         contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly,
     ) { gridItems(indices, key = { it }) { Box(contentAlignment = Alignment.Center) { variant(it) } } }
 }
@@ -480,7 +460,7 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
         Sizes(R.string.hand_length, design.handLength, R.string.length_short, R.string.length_long) { model.edit(design.copy(handLength = it)) }
         Sizes(R.string.hand_width, design.handWidth, R.string.width_slim, R.string.width_wide) { model.edit(design.copy(handWidth = it)) }
     }
-    "colors" -> if (design.colors.id == ColorSets.OWN && design.phoneColors != PhoneColors.ALL) {
+    "colors" -> if (design.colors.isOwn && design.phoneColors != PhoneColors.ALL) {
         OwnColors(model, design, loaders.colors)
     } else {
         val phone = LocalPhonePalette.current

@@ -54,7 +54,10 @@ data class Palette(val dial: String, val ink: String, val accent: String, val ha
     }
 }
 
-data class ColorSet(val id: String, val light: Palette, val dark: Palette)
+data class ColorSet(val id: String, val light: Palette, val dark: Palette) {
+    /** Mixed by the user, whether kept for other looks or not. */
+    val isOwn: Boolean get() = id.startsWith(ColorSets.OWN)
+}
 
 /** Everything one look consists of. The app draws it, and [WatchFaceXml] writes it for the watch. */
 data class Design(
