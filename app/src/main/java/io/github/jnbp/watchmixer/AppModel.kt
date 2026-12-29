@@ -1,0 +1,275 @@
+package io.github.jnbp.watchmixer
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import io.github.jnbp.watchmixer.apk.FacePackager
+import io.github.jnbp.watchmixer.data.Library
+import io.github.jnbp.watchmixer.data.LibraryJson
+import io.github.jnbp.watchmixer.data.LibraryStore
+import io.github.jnbp.watchmixer.data.SavedLook
+import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.FaceSpec
+import io.github.jnbp.watchmixer.face.Look
+import io.github.jnbp.watchmixer.face.Schedule
+import io.github.jnbp.watchmixer.face.Template
+import io.github.jnbp.watchmixer.link.WatchLink
+import io.github.jnbp.watchmixer.ui.FacePainter
+import io.github.jnbp.watchmixer.ui.Tab
+import io.github.jnbp.watchmixer.ui.colorsWith
+import io.github.jnbp.watchmixer.ui.phonePalette
+import io.github.jnbp.watchmixer.ui.sampleTime
+import io.github.jnbp.watchmixer.ui.scene
+import io.github.jnbp.watchmixer.ui.shuffle
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class Page { DISCOVER, MINE, WATCH }
+
+/** A look in the mixer. [id] is null until it is saved for the first time. */
+data class Draft(val id: Long?, val template: String?, val name: String?, val design: Design)
+
+enum class SendState { IDLE, BUSY, WAITING, DONE, INSTALLED, NO_WATCH, NO_ANSWER, FAILED }
+
+class AppModel(application: Application, private val handle: SavedStateHandle) : AndroidViewModel(application) {
+    private val store = LibraryStore(application)
+    private val link = WatchLink(application)
+
+    var library by mutableStateOf(store.load())
+        private set
+    private val pageState = mutableStateOf(Page.entries.getOrElse(handle.get<Int>("page") ?: 0) { Page.DISCOVER })
+    var page: Page
+        get() = pageState.value
+        set(value) {
+            pageState.value = value
+            handle["page"] = value.ordinal
+        }
+
+    // The draft also survives if Android ends the app in the background.
+    private val draftState = mutableStateOf(
+        handle.get<String>("draft")?.let { LibraryJson.readLook(it) }?.let { Draft(it.id.takeIf { id -> id != 0L }, it.template, it.name, it.design) },
+    )
+    var draft: Draft?
+        get() = draftState.value
+        private set(value) {
+            draftState.value = value
+            handle["draft"] = value?.let { LibraryJson.writeLook(SavedLook(it.id ?: 0, it.template, it.name, it.design)) }
+        }
+
+    private val changedState = mutableStateOf(handle.get<Boolean>("changed") ?: false)
+
+    /** The draft holds changes that would be lost. */
+    var changed: Boolean
+        get() = changedState.value
+        private set(value) {
+            changedState.value = value
+            handle["changed"] = value
+        }
+    var tab by mutableStateOf(Tab.ALL)
+    var locked by mutableStateOf(emptySet<String>())
+    var sendState by mutableStateOf(SendState.IDLE)
+        private set
+    val log = mutableStateListOf<String>()
+    private var waiting: Job? = null
+    private var sendAgain = false
+
+    /** What the watch said to the current transfer. It can come before sending returns. */
+    private var answer: SendState? = null
+
+    /** Earlier versions of the draft, for undo. */
+    private val history = mutableStateListOf<Design>()
+    val canUndo: Boolean get() = history.isNotEmpty()
+
+    init {
+        viewModelScope.launch {
+            link.results().collect { result ->
+                note("Watch: $result")
+                waiting?.cancel()
+                val state = when {
+                    result.startsWith("failed") -> SendState.FAILED
+                    "active: true" in result -> SendState.DONE
+                    else -> SendState.INSTALLED
+                }
+                answer = state
+                if (sendState != SendState.BUSY) sendState = state
+            }
+        }
+    }
+
+    // ---- looks ----
+
+    fun change(change: (Library) -> Library) {
+        library = change(library)
+        store.save(library)
+    }
+
+    fun open(template: Template) = open(Draft(null, template.id, null, template.design))
+    fun open(look: SavedLook) = open(Draft(look.id, look.template, look.name, look.design))
+
+    private fun open(new: Draft) {
+        draft = new
+        changed = false
+        tab = Tab.ALL
+        locked = emptySet()
+        history.clear()
+    }
+
+    fun edit(design: Design) {
+        val current = draft ?: return
+        if (current.design == design) return
+        history += current.design
+        if (history.size > 50) history.removeAt(0)
+        draft = current.copy(design = design)
+        changed = true
+    }
+
+    fun undo() {
+        val previous = history.removeLastOrNull() ?: return
+        draft = draft?.copy(design = previous)
+    }
+
+    fun shuffleDraft() {
+        draft?.let { edit(shuffle(it.design, locked)) }
+    }
+
+    fun openRandom() {
+        open(Draft(null, null, null, shuffle(Design(), emptySet())))
+        changed = true
+    }
+
+    fun rename(name: String) {
+        draft = draft?.copy(name = name.trim().ifEmpty { null })
+        changed = true
+    }
+
+    fun close() {
+        draft = null
+        changed = false
+    }
+
+    val isFull: Boolean get() = library.looks.size >= FaceSpec.MAX_LOOKS
+
+    /** Keeps the draft. False if there is no room for another look. */
+    fun save(): Boolean {
+        val current = draft ?: return false
+        if (current.id == null && isFull) return false
+        val look = SavedLook(current.id ?: System.currentTimeMillis(), current.template, current.name, current.design)
+        change { library ->
+            library.copy(looks = if (current.id == null) listOf(look) + library.looks else library.looks.map { if (it.id == look.id) look else it })
+        }
+        draft = current.copy(id = look.id)
+        return true
+    }
+
+    /** Puts a copy right after the original. */
+    fun duplicate(look: SavedLook, name: String) {
+        if (isFull) return
+        change { library ->
+            val copy = look.copy(id = System.currentTimeMillis(), name = name)
+            library.copy(looks = library.looks.flatMap { if (it.id == look.id) listOf(it, copy) else listOf(it) })
+        }
+    }
+
+    fun remove(look: SavedLook) = change { it.copy(looks = it.looks - look) }
+
+    /** The first look is the one the watch starts with. */
+    fun moveToFront(look: SavedLook) = change { it.copy(looks = listOf(look) + (it.looks - look)) }
+
+    // ---- watch ----
+
+    fun send() {
+        if (library.looks.isEmpty()) return
+        // What is on its way does not hold the latest changes, so another round follows.
+        if (sendState == SendState.BUSY) {
+            sendAgain = true
+            return
+        }
+        waiting?.cancel()
+        sendAgain = false
+        answer = null
+        sendState = SendState.BUSY
+        viewModelScope.launch {
+            sendState = try {
+                val sent = transfer()
+                answer ?: sent
+            } catch (e: TimeoutCancellationException) {
+                note("The watch does not answer")
+                SendState.NO_ANSWER
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Sending failed", e)
+                note(e.toString())
+                SendState.FAILED
+            }
+            if (sendAgain) {
+                send()
+            } else if (sendState == SendState.WAITING) {
+                waiting = launch {
+                    delay(45_000)
+                    sendState = SendState.NO_ANSWER
+                }
+            }
+        }
+    }
+
+    private suspend fun transfer(): SendState {
+        val watch = link.watch()
+        if (watch == null) {
+            note("No watch connected")
+            return SendState.NO_WATCH
+        }
+        if (!watch.announced) note("${watch.node.displayName} has not announced the watch app yet, trying anyway")
+        val spec = spec()
+        val face = FacePackager(getApplication()).build(spec, preview(spec))
+        note("${spec.looks.size} looks, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms, ${face.file.length() / 1024} KB")
+        link.send(watch.node, face)
+        note("Sent to ${watch.node.displayName}")
+        return SendState.WAITING
+    }
+
+    private fun spec(): FaceSpec {
+        val phone = phonePalette(getApplication())
+        val looks = library.looks.take(FaceSpec.MAX_LOOKS)
+        fun index(id: Long) = looks.indexOfFirst { it.id == id }.coerceAtLeast(0)
+        return FaceSpec(
+            looks = looks.mapIndexed { index, look ->
+                val colors = look.design.colorsWith(phone)
+                // Names have to be in the package already, so looks with a name of their own are numbered.
+                Look(if (look.name == null && look.template != null) "look_${look.template}" else "look_${index + 1}", look.design, colors.light, colors.dark)
+            },
+            fields = library.fields,
+            schedule = library.plan.takeIf { it.on }?.let { Schedule(index(it.work), index(it.weekend), index(it.otherwise), it.from, it.to) },
+        )
+    }
+
+    /** The picture the watch shows in its list of watch faces. */
+    private suspend fun preview(spec: FaceSpec): ByteArray = withContext(Dispatchers.Default) {
+        val time = sampleTime(getApplication())
+        val scene = spec.looks.first().design.scene(phonePalette(getApplication()), spec.fields, time.hour)
+        val picture = FacePainter(getApplication()).picture(450, scene, time, spec.fields)
+        ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    private fun note(line: String) {
+        Log.i(TAG, line)
+        log += line
+    }
+
+    private companion object {
+        const val TAG = "WatchMixer"
+    }
+}

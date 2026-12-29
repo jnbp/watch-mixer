@@ -1,0 +1,2149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="ANALOG"/>
+  <Metadata key="PREVIEW_TIME" value="10:08:32"/>
+  <UserConfigurations>
+    <ListConfiguration id="look" displayName="look" defaultValue="0">
+      <ListOption id="0" displayName="look_auto"/>
+      <ListOption id="1" displayName="look_plain_text"/>
+      <ListOption id="2" displayName="look_shadow"/>
+      <ListOption id="3" displayName="look_night_line"/>
+      <ListOption id="4" displayName="look_forum"/>
+    </ListConfiguration>
+  </UserConfigurations>
+  <Scene backgroundColor="#ff000000">
+    <ListConfiguration id="look">
+      <ListOption id="0">
+        <Group name="dial_first_0_all" x="0" y="0" width="450" height="450">
+          <Group name="dial" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="-14.362" y="-14.362" width="478.723" height="478.723">
+                <Fill color="#fff4f5f4"/>
+              </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="7.181" y="7.181" width="435.638" height="435.638">
+                <Stroke color="#9917191a" thickness="1.915"/>
+              </Ellipse>
+              <Ellipse x="26.330" y="26.330" width="397.340" height="397.340">
+                <Stroke color="#9917191a" thickness="1.915"/>
+              </Ellipse>
+              <Line startX="225.000" startY="7.181" endX="225.000" endY="26.330">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="247.768" startY="8.374" endX="245.767" endY="27.418">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="270.287" startY="11.941" endX="266.306" endY="30.671">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="292.310" startY="17.842" endX="286.392" endY="36.053">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="313.595" startY="26.012" endX="305.806" endY="43.506">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="333.910" startY="36.363" endX="324.335" endY="52.947">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="353.031" startY="48.781" endX="341.775" endY="64.272">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="370.749" startY="63.129" endX="357.936" endY="77.359">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="386.871" startY="79.251" endX="372.641" endY="92.064">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="401.219" startY="96.969" endX="385.728" endY="108.225">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="413.637" startY="116.090" endX="397.053" endY="125.665">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="423.988" startY="136.405" endX="406.494" endY="144.194">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="432.158" startY="157.690" endX="413.947" endY="163.608">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="438.059" startY="179.713" endX="419.329" endY="183.694">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="441.626" startY="202.232" endX="422.582" endY="204.233">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="442.819" startY="225.000" endX="423.670" endY="225.000">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="441.626" startY="247.768" endX="422.582" endY="245.767">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="438.059" startY="270.287" endX="419.329" endY="266.306">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="432.158" startY="292.310" endX="413.947" endY="286.392">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="423.988" startY="313.595" endX="406.494" endY="305.806">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="413.637" startY="333.910" endX="397.053" endY="324.335">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="401.219" startY="353.031" endX="385.728" endY="341.775">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="386.871" startY="370.749" endX="372.641" endY="357.936">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="370.749" startY="386.871" endX="357.936" endY="372.641">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="353.031" startY="401.219" endX="341.775" endY="385.728">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="333.910" startY="413.637" endX="324.335" endY="397.053">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="313.595" startY="423.988" endX="305.806" endY="406.494">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="292.310" startY="432.158" endX="286.392" endY="413.947">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="270.287" startY="438.059" endX="266.306" endY="419.329">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="247.768" startY="441.626" endX="245.767" endY="422.582">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="225.000" startY="442.819" endX="225.000" endY="423.670">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="202.232" startY="441.626" endX="204.233" endY="422.582">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="179.713" startY="438.059" endX="183.694" endY="419.329">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="157.690" startY="432.158" endX="163.608" endY="413.947">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="136.405" startY="423.988" endX="144.194" endY="406.494">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="116.090" startY="413.637" endX="125.665" endY="397.053">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="96.969" startY="401.219" endX="108.225" endY="385.728">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="79.251" startY="386.871" endX="92.064" endY="372.641">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="63.129" startY="370.749" endX="77.359" endY="357.936">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="48.781" startY="353.031" endX="64.272" endY="341.775">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="36.363" startY="333.910" endX="52.947" endY="324.335">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="26.012" startY="313.595" endX="43.506" endY="305.806">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="17.842" startY="292.310" endX="36.053" endY="286.392">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="11.941" startY="270.287" endX="30.671" endY="266.306">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="8.374" startY="247.768" endX="27.418" endY="245.767">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="7.181" startY="225.000" endX="26.330" endY="225.000">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="8.374" startY="202.232" endX="27.418" endY="204.233">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="11.941" startY="179.713" endX="30.671" endY="183.694">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="17.842" startY="157.690" endX="36.053" endY="163.608">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="26.012" startY="136.405" endX="43.506" endY="144.194">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="36.363" startY="116.090" endX="52.947" endY="125.665">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="48.781" startY="96.969" endX="64.272" endY="108.225">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="63.129" startY="79.251" endX="77.359" endY="92.064">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="79.251" startY="63.129" endX="92.064" endY="77.359">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="96.969" startY="48.781" endX="108.225" endY="64.272">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="116.090" startY="36.363" endX="125.665" endY="52.947">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="136.405" startY="26.012" endX="144.194" endY="43.506">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="157.690" startY="17.842" endX="163.608" endY="36.053">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="179.713" startY="11.941" endX="183.694" endY="30.671">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="202.232" startY="8.374" endX="204.233" endY="27.418">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="225.000" startY="7.181" endX="225.000" endY="26.330">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="333.910" startY="36.363" endX="324.335" endY="52.947">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="413.637" startY="116.090" endX="397.053" endY="125.665">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="442.819" startY="225.000" endX="423.670" endY="225.000">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="413.637" startY="333.910" endX="397.053" endY="324.335">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="333.910" startY="413.637" endX="324.335" endY="397.053">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="225.000" startY="442.819" endX="225.000" endY="423.670">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="116.090" startY="413.637" endX="125.665" endY="397.053">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="36.363" startY="333.910" endX="52.947" endY="324.335">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="7.181" startY="225.000" endX="26.330" endY="225.000">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="36.363" startY="116.090" endX="52.947" endY="125.665">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="116.090" startY="36.363" endX="125.665" endY="52.947">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+            </PartDraw>
+            <PartText x="273" y="58" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  1
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="331" y="116" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  2
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="331" y="273" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  4
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="273" y="331" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  5
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="116" y="331" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  7
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="58" y="273" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  8
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="42" y="116" width="92" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  10
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="100" y="58" width="92" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  11
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="1">
+        <Group name="dial_fixed_0_all" x="0" y="0" width="450" height="450">
+          <Group name="dial" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="-14.362" y="-14.362" width="478.723" height="478.723">
+                <Fill color="#fff4f5f4"/>
+              </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="7.181" y="7.181" width="435.638" height="435.638">
+                <Stroke color="#9917191a" thickness="1.915"/>
+              </Ellipse>
+              <Ellipse x="26.330" y="26.330" width="397.340" height="397.340">
+                <Stroke color="#9917191a" thickness="1.915"/>
+              </Ellipse>
+              <Line startX="225.000" startY="7.181" endX="225.000" endY="26.330">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="247.768" startY="8.374" endX="245.767" endY="27.418">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="270.287" startY="11.941" endX="266.306" endY="30.671">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="292.310" startY="17.842" endX="286.392" endY="36.053">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="313.595" startY="26.012" endX="305.806" endY="43.506">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="333.910" startY="36.363" endX="324.335" endY="52.947">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="353.031" startY="48.781" endX="341.775" endY="64.272">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="370.749" startY="63.129" endX="357.936" endY="77.359">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="386.871" startY="79.251" endX="372.641" endY="92.064">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="401.219" startY="96.969" endX="385.728" endY="108.225">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="413.637" startY="116.090" endX="397.053" endY="125.665">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="423.988" startY="136.405" endX="406.494" endY="144.194">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="432.158" startY="157.690" endX="413.947" endY="163.608">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="438.059" startY="179.713" endX="419.329" endY="183.694">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="441.626" startY="202.232" endX="422.582" endY="204.233">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="442.819" startY="225.000" endX="423.670" endY="225.000">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="441.626" startY="247.768" endX="422.582" endY="245.767">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="438.059" startY="270.287" endX="419.329" endY="266.306">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="432.158" startY="292.310" endX="413.947" endY="286.392">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="423.988" startY="313.595" endX="406.494" endY="305.806">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="413.637" startY="333.910" endX="397.053" endY="324.335">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="401.219" startY="353.031" endX="385.728" endY="341.775">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="386.871" startY="370.749" endX="372.641" endY="357.936">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="370.749" startY="386.871" endX="357.936" endY="372.641">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="353.031" startY="401.219" endX="341.775" endY="385.728">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="333.910" startY="413.637" endX="324.335" endY="397.053">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="313.595" startY="423.988" endX="305.806" endY="406.494">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="292.310" startY="432.158" endX="286.392" endY="413.947">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="270.287" startY="438.059" endX="266.306" endY="419.329">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="247.768" startY="441.626" endX="245.767" endY="422.582">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="225.000" startY="442.819" endX="225.000" endY="423.670">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="202.232" startY="441.626" endX="204.233" endY="422.582">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="179.713" startY="438.059" endX="183.694" endY="419.329">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="157.690" startY="432.158" endX="163.608" endY="413.947">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="136.405" startY="423.988" endX="144.194" endY="406.494">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="116.090" startY="413.637" endX="125.665" endY="397.053">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="96.969" startY="401.219" endX="108.225" endY="385.728">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="79.251" startY="386.871" endX="92.064" endY="372.641">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="63.129" startY="370.749" endX="77.359" endY="357.936">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="48.781" startY="353.031" endX="64.272" endY="341.775">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="36.363" startY="333.910" endX="52.947" endY="324.335">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="26.012" startY="313.595" endX="43.506" endY="305.806">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="17.842" startY="292.310" endX="36.053" endY="286.392">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="11.941" startY="270.287" endX="30.671" endY="266.306">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="8.374" startY="247.768" endX="27.418" endY="245.767">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="7.181" startY="225.000" endX="26.330" endY="225.000">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="8.374" startY="202.232" endX="27.418" endY="204.233">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="11.941" startY="179.713" endX="30.671" endY="183.694">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="17.842" startY="157.690" endX="36.053" endY="163.608">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="26.012" startY="136.405" endX="43.506" endY="144.194">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="36.363" startY="116.090" endX="52.947" endY="125.665">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="48.781" startY="96.969" endX="64.272" endY="108.225">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="63.129" startY="79.251" endX="77.359" endY="92.064">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="79.251" startY="63.129" endX="92.064" endY="77.359">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="96.969" startY="48.781" endX="108.225" endY="64.272">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="116.090" startY="36.363" endX="125.665" endY="52.947">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="136.405" startY="26.012" endX="144.194" endY="43.506">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="157.690" startY="17.842" endX="163.608" endY="36.053">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="179.713" startY="11.941" endX="183.694" endY="30.671">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="202.232" startY="8.374" endX="204.233" endY="27.418">
+                <Stroke color="#9917191a" thickness="1.745"/>
+              </Line>
+              <Line startX="225.000" startY="7.181" endX="225.000" endY="26.330">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="333.910" startY="36.363" endX="324.335" endY="52.947">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="413.637" startY="116.090" endX="397.053" endY="125.665">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="442.819" startY="225.000" endX="423.670" endY="225.000">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="413.637" startY="333.910" endX="397.053" endY="324.335">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="333.910" startY="413.637" endX="324.335" endY="397.053">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="225.000" startY="442.819" endX="225.000" endY="423.670">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="116.090" startY="413.637" endX="125.665" endY="397.053">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="36.363" startY="333.910" endX="52.947" endY="324.335">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="7.181" startY="225.000" endX="26.330" endY="225.000">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="36.363" startY="116.090" endX="52.947" endY="125.665">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+              <Line startX="116.090" startY="36.363" endX="125.665" endY="52.947">
+                <Stroke color="#ff17191a" thickness="5.452"/>
+              </Line>
+            </PartDraw>
+            <PartText x="273" y="58" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  1
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="331" y="116" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  2
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="331" y="273" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  4
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="273" y="331" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  5
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="116" y="331" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  7
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="58" y="273" width="61" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  8
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="42" y="116" width="92" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  10
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="100" y="58" width="92" height="61">
+              <Text align="CENTER">
+                <Font family="wm_outfit" size="38.298" color="#ff17191a">
+                  11
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="2">
+        <Group name="dial_fixed_1_all" x="0" y="0" width="450" height="450">
+          <Group name="dial" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="-14.362" y="-14.362" width="478.723" height="478.723">
+                <Fill color="#ff0b0c0d"/>
+              </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <Arc centerX="225.000" centerY="225.000" width="239.362" height="239.362" startAngle="180.000" endAngle="360.000">
+                <Stroke color="#1ff1f3f2" thickness="239.362"/>
+              </Arc>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Line startX="225.000" startY="7.181" endX="225.000" endY="16.755">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="247.768" startY="8.374" endX="246.767" endY="17.896">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="270.287" startY="11.941" endX="268.297" endY="21.306">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="292.310" startY="17.842" endX="289.351" endY="26.948">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="313.595" startY="26.012" endX="309.701" endY="34.759">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="333.910" startY="36.363" endX="329.122" endY="44.655">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="353.031" startY="48.781" endX="347.403" endY="56.527">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="370.749" startY="63.129" endX="364.343" endY="70.244">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="386.871" startY="79.251" endX="379.756" endY="85.657">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="401.219" startY="96.969" endX="393.473" endY="102.597">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="413.637" startY="116.090" endX="405.345" endY="120.878">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="423.988" startY="136.405" endX="415.241" endY="140.299">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="432.158" startY="157.690" endX="423.052" endY="160.649">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="438.059" startY="179.713" endX="428.694" endY="181.703">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="441.626" startY="202.232" endX="432.104" endY="203.233">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="442.819" startY="225.000" endX="433.245" endY="225.000">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="441.626" startY="247.768" endX="432.104" endY="246.767">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="438.059" startY="270.287" endX="428.694" endY="268.297">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="432.158" startY="292.310" endX="423.052" endY="289.351">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="423.988" startY="313.595" endX="415.241" endY="309.701">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="413.637" startY="333.910" endX="405.345" endY="329.122">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="401.219" startY="353.031" endX="393.473" endY="347.403">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="386.871" startY="370.749" endX="379.756" endY="364.343">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="370.749" startY="386.871" endX="364.343" endY="379.756">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="353.031" startY="401.219" endX="347.403" endY="393.473">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="333.910" startY="413.637" endX="329.122" endY="405.345">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="313.595" startY="423.988" endX="309.701" endY="415.241">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="292.310" startY="432.158" endX="289.351" endY="423.052">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="270.287" startY="438.059" endX="268.297" endY="428.694">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="247.768" startY="441.626" endX="246.767" endY="432.104">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="225.000" startY="442.819" endX="225.000" endY="433.245">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="202.232" startY="441.626" endX="203.233" endY="432.104">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="179.713" startY="438.059" endX="181.703" endY="428.694">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="157.690" startY="432.158" endX="160.649" endY="423.052">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="136.405" startY="423.988" endX="140.299" endY="415.241">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="116.090" startY="413.637" endX="120.878" endY="405.345">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="96.969" startY="401.219" endX="102.597" endY="393.473">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="79.251" startY="386.871" endX="85.657" endY="379.756">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="63.129" startY="370.749" endX="70.244" endY="364.343">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="48.781" startY="353.031" endX="56.527" endY="347.403">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="36.363" startY="333.910" endX="44.655" endY="329.122">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="26.012" startY="313.595" endX="34.759" endY="309.701">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="17.842" startY="292.310" endX="26.948" endY="289.351">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="11.941" startY="270.287" endX="21.306" endY="268.297">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="8.374" startY="247.768" endX="17.896" endY="246.767">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="7.181" startY="225.000" endX="16.755" endY="225.000">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="8.374" startY="202.232" endX="17.896" endY="203.233">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="11.941" startY="179.713" endX="21.306" endY="181.703">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="17.842" startY="157.690" endX="26.948" endY="160.649">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="26.012" startY="136.405" endX="34.759" endY="140.299">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="36.363" startY="116.090" endX="44.655" endY="120.878">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="48.781" startY="96.969" endX="56.527" endY="102.597">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="63.129" startY="79.251" endX="70.244" endY="85.657">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="79.251" startY="63.129" endX="85.657" endY="70.244">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="96.969" startY="48.781" endX="102.597" endY="56.527">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="116.090" startY="36.363" endX="120.878" endY="44.655">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="136.405" startY="26.012" endX="140.299" endY="34.759">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="157.690" startY="17.842" endX="160.649" endY="26.948">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="179.713" startY="11.941" endX="181.703" endY="21.306">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="202.232" startY="8.374" endX="203.233" endY="17.896">
+                <Stroke color="#99f1f3f2" thickness="1.785"/>
+              </Line>
+              <Line startX="225.000" startY="8.378" endX="225.000" endY="57.000">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="333.311" startY="37.400" endX="298.604" endY="97.515">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="412.600" startY="116.689" endX="352.485" endY="151.396">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="441.622" startY="225.000" endX="393.000" endY="225.000">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="412.600" startY="333.311" endX="352.485" endY="298.604">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="333.311" startY="412.600" endX="298.604" endY="352.485">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="225.000" startY="441.622" endX="225.000" endY="393.000">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="116.689" startY="412.600" endX="151.396" endY="352.485">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="37.400" startY="333.311" endX="97.515" endY="298.604">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="8.378" startY="225.000" endX="57.000" endY="225.000">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="37.400" startY="116.689" endX="97.515" endY="151.396">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+              <Line startX="116.689" startY="37.400" endX="151.396" endY="97.515">
+                <Stroke color="#fff1f3f2" thickness="2.096"/>
+              </Line>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="3">
+        <Group name="dial_fixed_2_all" x="0" y="0" width="450" height="450">
+          <Group name="dial" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="-14.362" y="-14.362" width="478.723" height="478.723">
+                <Fill color="#ff191b1c"/>
+              </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Line startX="225.000" startY="7.181" endX="225.000" endY="16.755">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="247.768" startY="8.374" endX="246.767" endY="17.896">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="270.287" startY="11.941" endX="268.297" endY="21.306">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="292.310" startY="17.842" endX="289.351" endY="26.948">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="313.595" startY="26.012" endX="309.701" endY="34.759">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="333.910" startY="36.363" endX="329.122" endY="44.655">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="353.031" startY="48.781" endX="347.403" endY="56.527">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="370.749" startY="63.129" endX="364.343" endY="70.244">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="386.871" startY="79.251" endX="379.756" endY="85.657">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="401.219" startY="96.969" endX="393.473" endY="102.597">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="413.637" startY="116.090" endX="405.345" endY="120.878">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="423.988" startY="136.405" endX="415.241" endY="140.299">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="432.158" startY="157.690" endX="423.052" endY="160.649">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="438.059" startY="179.713" endX="428.694" endY="181.703">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="441.626" startY="202.232" endX="432.104" endY="203.233">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="442.819" startY="225.000" endX="433.245" endY="225.000">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="441.626" startY="247.768" endX="432.104" endY="246.767">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="438.059" startY="270.287" endX="428.694" endY="268.297">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="432.158" startY="292.310" endX="423.052" endY="289.351">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="423.988" startY="313.595" endX="415.241" endY="309.701">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="413.637" startY="333.910" endX="405.345" endY="329.122">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="401.219" startY="353.031" endX="393.473" endY="347.403">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="386.871" startY="370.749" endX="379.756" endY="364.343">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="370.749" startY="386.871" endX="364.343" endY="379.756">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="353.031" startY="401.219" endX="347.403" endY="393.473">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="333.910" startY="413.637" endX="329.122" endY="405.345">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="313.595" startY="423.988" endX="309.701" endY="415.241">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="292.310" startY="432.158" endX="289.351" endY="423.052">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="270.287" startY="438.059" endX="268.297" endY="428.694">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="247.768" startY="441.626" endX="246.767" endY="432.104">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="225.000" startY="442.819" endX="225.000" endY="433.245">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="202.232" startY="441.626" endX="203.233" endY="432.104">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="179.713" startY="438.059" endX="181.703" endY="428.694">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="157.690" startY="432.158" endX="160.649" endY="423.052">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="136.405" startY="423.988" endX="140.299" endY="415.241">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="116.090" startY="413.637" endX="120.878" endY="405.345">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="96.969" startY="401.219" endX="102.597" endY="393.473">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="79.251" startY="386.871" endX="85.657" endY="379.756">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="63.129" startY="370.749" endX="70.244" endY="364.343">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="48.781" startY="353.031" endX="56.527" endY="347.403">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="36.363" startY="333.910" endX="44.655" endY="329.122">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="26.012" startY="313.595" endX="34.759" endY="309.701">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="17.842" startY="292.310" endX="26.948" endY="289.351">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="11.941" startY="270.287" endX="21.306" endY="268.297">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="8.374" startY="247.768" endX="17.896" endY="246.767">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="7.181" startY="225.000" endX="16.755" endY="225.000">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="8.374" startY="202.232" endX="17.896" endY="203.233">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="11.941" startY="179.713" endX="21.306" endY="181.703">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="17.842" startY="157.690" endX="26.948" endY="160.649">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="26.012" startY="136.405" endX="34.759" endY="140.299">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="36.363" startY="116.090" endX="44.655" endY="120.878">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="48.781" startY="96.969" endX="56.527" endY="102.597">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="63.129" startY="79.251" endX="70.244" endY="85.657">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="79.251" startY="63.129" endX="85.657" endY="70.244">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="96.969" startY="48.781" endX="102.597" endY="56.527">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="116.090" startY="36.363" endX="120.878" endY="44.655">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="136.405" startY="26.012" endX="140.299" endY="34.759">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="157.690" startY="17.842" endX="160.649" endY="26.948">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="179.713" startY="11.941" endX="181.703" endY="21.306">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="202.232" startY="8.374" endX="203.233" endY="17.896">
+                <Stroke color="#99d4d7d5" thickness="1.785"/>
+              </Line>
+              <Line startX="225.000" startY="8.378" endX="225.000" endY="57.000">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="333.311" startY="37.400" endX="298.604" endY="97.515">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="412.600" startY="116.689" endX="352.485" endY="151.396">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="441.622" startY="225.000" endX="393.000" endY="225.000">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="412.600" startY="333.311" endX="352.485" endY="298.604">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="333.311" startY="412.600" endX="298.604" endY="352.485">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="225.000" startY="441.622" endX="225.000" endY="393.000">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="116.689" startY="412.600" endX="151.396" endY="352.485">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="37.400" startY="333.311" endX="97.515" endY="298.604">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="8.378" startY="225.000" endX="57.000" endY="225.000">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="37.400" startY="116.689" endX="97.515" endY="151.396">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+              <Line startX="116.689" startY="37.400" endX="151.396" endY="97.515">
+                <Stroke color="#ffd4d7d5" thickness="2.096"/>
+              </Line>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="4">
+        <Group name="dial_fixed_3_all" x="0" y="0" width="450" height="450">
+          <Group name="dial" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="-14.362" y="-14.362" width="478.723" height="478.723">
+                <Fill color="#fff2f1ee"/>
+              </Ellipse>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="7.181" y="7.181" width="435.638" height="435.638">
+                <Stroke color="#992a2622" thickness="1.915"/>
+              </Ellipse>
+              <Ellipse x="26.330" y="26.330" width="397.340" height="397.340">
+                <Stroke color="#992a2622" thickness="1.915"/>
+              </Ellipse>
+              <Line startX="225.000" startY="7.181" endX="225.000" endY="26.330">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="247.768" startY="8.374" endX="245.767" endY="27.418">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="270.287" startY="11.941" endX="266.306" endY="30.671">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="292.310" startY="17.842" endX="286.392" endY="36.053">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="313.595" startY="26.012" endX="305.806" endY="43.506">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="333.910" startY="36.363" endX="324.335" endY="52.947">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="353.031" startY="48.781" endX="341.775" endY="64.272">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="370.749" startY="63.129" endX="357.936" endY="77.359">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="386.871" startY="79.251" endX="372.641" endY="92.064">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="401.219" startY="96.969" endX="385.728" endY="108.225">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="413.637" startY="116.090" endX="397.053" endY="125.665">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="423.988" startY="136.405" endX="406.494" endY="144.194">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="432.158" startY="157.690" endX="413.947" endY="163.608">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="438.059" startY="179.713" endX="419.329" endY="183.694">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="441.626" startY="202.232" endX="422.582" endY="204.233">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="442.819" startY="225.000" endX="423.670" endY="225.000">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="441.626" startY="247.768" endX="422.582" endY="245.767">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="438.059" startY="270.287" endX="419.329" endY="266.306">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="432.158" startY="292.310" endX="413.947" endY="286.392">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="423.988" startY="313.595" endX="406.494" endY="305.806">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="413.637" startY="333.910" endX="397.053" endY="324.335">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="401.219" startY="353.031" endX="385.728" endY="341.775">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="386.871" startY="370.749" endX="372.641" endY="357.936">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="370.749" startY="386.871" endX="357.936" endY="372.641">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="353.031" startY="401.219" endX="341.775" endY="385.728">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="333.910" startY="413.637" endX="324.335" endY="397.053">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="313.595" startY="423.988" endX="305.806" endY="406.494">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="292.310" startY="432.158" endX="286.392" endY="413.947">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="270.287" startY="438.059" endX="266.306" endY="419.329">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="247.768" startY="441.626" endX="245.767" endY="422.582">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="225.000" startY="442.819" endX="225.000" endY="423.670">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="202.232" startY="441.626" endX="204.233" endY="422.582">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="179.713" startY="438.059" endX="183.694" endY="419.329">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="157.690" startY="432.158" endX="163.608" endY="413.947">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="136.405" startY="423.988" endX="144.194" endY="406.494">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="116.090" startY="413.637" endX="125.665" endY="397.053">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="96.969" startY="401.219" endX="108.225" endY="385.728">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="79.251" startY="386.871" endX="92.064" endY="372.641">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="63.129" startY="370.749" endX="77.359" endY="357.936">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="48.781" startY="353.031" endX="64.272" endY="341.775">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="36.363" startY="333.910" endX="52.947" endY="324.335">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="26.012" startY="313.595" endX="43.506" endY="305.806">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="17.842" startY="292.310" endX="36.053" endY="286.392">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="11.941" startY="270.287" endX="30.671" endY="266.306">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="8.374" startY="247.768" endX="27.418" endY="245.767">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="7.181" startY="225.000" endX="26.330" endY="225.000">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="8.374" startY="202.232" endX="27.418" endY="204.233">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="11.941" startY="179.713" endX="30.671" endY="183.694">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="17.842" startY="157.690" endX="36.053" endY="163.608">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="26.012" startY="136.405" endX="43.506" endY="144.194">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="36.363" startY="116.090" endX="52.947" endY="125.665">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="48.781" startY="96.969" endX="64.272" endY="108.225">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="63.129" startY="79.251" endX="77.359" endY="92.064">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="79.251" startY="63.129" endX="92.064" endY="77.359">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="96.969" startY="48.781" endX="108.225" endY="64.272">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="116.090" startY="36.363" endX="125.665" endY="52.947">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="136.405" startY="26.012" endX="144.194" endY="43.506">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="157.690" startY="17.842" endX="163.608" endY="36.053">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="179.713" startY="11.941" endX="183.694" endY="30.671">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="202.232" startY="8.374" endX="204.233" endY="27.418">
+                <Stroke color="#992a2622" thickness="1.745"/>
+              </Line>
+              <Line startX="225.000" startY="7.181" endX="225.000" endY="26.330">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="333.910" startY="36.363" endX="324.335" endY="52.947">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="413.637" startY="116.090" endX="397.053" endY="125.665">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="442.819" startY="225.000" endX="423.670" endY="225.000">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="413.637" startY="333.910" endX="397.053" endY="324.335">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="333.910" startY="413.637" endX="324.335" endY="397.053">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="225.000" startY="442.819" endX="225.000" endY="423.670">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="116.090" startY="413.637" endX="125.665" endY="397.053">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="36.363" startY="333.910" endX="52.947" endY="324.335">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="7.181" startY="225.000" endX="26.330" endY="225.000">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="36.363" startY="116.090" endX="52.947" endY="125.665">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+              <Line startX="116.090" startY="36.363" endX="125.665" endY="52.947">
+                <Stroke color="#ff2a2622" thickness="5.452"/>
+              </Line>
+            </PartDraw>
+            <PartText x="278" y="62" width="52" height="52">
+              <Text align="CENTER">
+                <Font family="wm_bodoni" size="32.314" color="#ff2a2622">
+                  I
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="323" y="120" width="78" height="52">
+              <Text align="CENTER">
+                <Font family="wm_bodoni" size="32.314" color="#ff2a2622">
+                  II
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="323" y="278" width="78" height="52">
+              <Text align="CENTER">
+                <Font family="wm_bodoni" size="32.314" color="#ff2a2622">
+                  IV
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="278" y="336" width="52" height="52">
+              <Text align="CENTER">
+                <Font family="wm_bodoni" size="32.314" color="#ff2a2622">
+                  V
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="95" y="336" width="103" height="52">
+              <Text align="CENTER">
+                <Font family="wm_bodoni" size="32.314" color="#ff2a2622">
+                  VII
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="24" y="278" width="129" height="52">
+              <Text align="CENTER">
+                <Font family="wm_bodoni" size="32.314" color="#ff2a2622">
+                  VIII
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="62" y="120" width="52" height="52">
+              <Text align="CENTER">
+                <Font family="wm_bodoni" size="32.314" color="#ff2a2622">
+                  X
+                </Font>
+              </Text>
+            </PartText>
+            <PartText x="107" y="62" width="78" height="52">
+              <Text align="CENTER">
+                <Font family="wm_bodoni" size="32.314" color="#ff2a2622">
+                  XI
+                </Font>
+              </Text>
+            </PartText>
+          </Group>
+        </Group>
+      </ListOption>
+    </ListConfiguration>
+    <ComplicationSlot slotId="105" x="67" y="183" width="84" height="84" displayName="slot_left" supportedTypes="RANGED_VALUE SMALL_IMAGE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="RANGED_VALUE" primaryProvider="io.github.jnbp.watchmixer/io.github.jnbp.watchmixer.wear.PhoneBatteryService" primaryProviderType="RANGED_VALUE"/>
+      <BoundingOval x="0" y="0" width="84" height="84"/>
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <PartDraw x="4" y="4" width="76" height="76">
+          <Arc centerX="38.000" centerY="38.000" width="70" height="70" startAngle="0" endAngle="360">
+            <Stroke color="#40ffffff" thickness="4"/>
+          </Arc>
+          <Arc centerX="38.000" centerY="38.000" width="70" height="70" startAngle="0" endAngle="0">
+            <Stroke color="#ffffffff" thickness="4" cap="ROUND"/>
+            <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) * 360"/>
+          </Arc>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="icon"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="icon">
+            <PartImage x="32" y="16" width="19" height="19" tintColor="#ffffffff">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+            <PartText x="12" y="36" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="23.864" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="12" y="27" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="25.773" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="icon"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="icon">
+            <PartImage x="32" y="16" width="19" height="19" tintColor="#ffffffff">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+            <PartText x="12" y="36" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="23.864" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="12" y="27" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="25.773" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="0" y="0" width="84" height="84">
+          <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+        </PartImage>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <PartImage x="21" y="21" width="42" height="42" tintColor="#ffffffff">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="202" x="299" y="183" width="84" height="84" displayName="slot_right" supportedTypes="RANGED_VALUE SMALL_IMAGE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingOval x="0" y="0" width="84" height="84"/>
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <PartDraw x="4" y="4" width="76" height="76">
+          <Arc centerX="38.000" centerY="38.000" width="70" height="70" startAngle="0" endAngle="360">
+            <Stroke color="#40ffffff" thickness="4"/>
+          </Arc>
+          <Arc centerX="38.000" centerY="38.000" width="70" height="70" startAngle="0" endAngle="0">
+            <Stroke color="#ffffffff" thickness="4" cap="ROUND"/>
+            <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) * 360"/>
+          </Arc>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="icon"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="icon">
+            <PartImage x="32" y="16" width="19" height="19" tintColor="#ffffffff">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+            <PartText x="12" y="36" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="23.864" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="12" y="27" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="25.773" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="icon"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="icon">
+            <PartImage x="32" y="16" width="19" height="19" tintColor="#ffffffff">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+            <PartText x="12" y="36" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="23.864" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="12" y="27" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="25.773" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="0" y="0" width="84" height="84">
+          <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+        </PartImage>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <PartImage x="21" y="21" width="42" height="42" tintColor="#ffffffff">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="306" x="183" y="299" width="84" height="84" displayName="slot_bottom" supportedTypes="RANGED_VALUE SMALL_IMAGE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <DefaultProviderPolicy defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="RANGED_VALUE" primaryProvider="io.github.jnbp.watchmixer/io.github.jnbp.watchmixer.wear.BothBatteriesService" primaryProviderType="SMALL_IMAGE"/>
+      <BoundingOval x="0" y="0" width="84" height="84"/>
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <PartDraw x="4" y="4" width="76" height="76">
+          <Arc centerX="38.000" centerY="38.000" width="70" height="70" startAngle="0" endAngle="360">
+            <Stroke color="#40ffffff" thickness="4"/>
+          </Arc>
+          <Arc centerX="38.000" centerY="38.000" width="70" height="70" startAngle="0" endAngle="0">
+            <Stroke color="#ffffffff" thickness="4" cap="ROUND"/>
+            <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) * 360"/>
+          </Arc>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="icon"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="icon">
+            <PartImage x="32" y="16" width="19" height="19" tintColor="#ffffffff">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+            <PartText x="12" y="36" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="23.864" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="12" y="27" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="25.773" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="icon"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="icon">
+            <PartImage x="32" y="16" width="19" height="19" tintColor="#ffffffff">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+            <PartText x="12" y="36" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="23.864" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="12" y="27" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="25.773" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="0" y="0" width="84" height="84">
+          <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+        </PartImage>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <PartImage x="21" y="21" width="42" height="42" tintColor="#ffffffff">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ComplicationSlot slotId="400" x="183" y="67" width="84" height="84" displayName="slot_top" supportedTypes="RANGED_VALUE SMALL_IMAGE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY" isCustomizable="TRUE">
+      <DefaultProviderPolicy defaultSystemProvider="TIME_AND_DATE" defaultSystemProviderType="SHORT_TEXT"/>
+      <BoundingOval x="0" y="0" width="84" height="84"/>
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <PartDraw x="4" y="4" width="76" height="76">
+          <Arc centerX="38.000" centerY="38.000" width="70" height="70" startAngle="0" endAngle="360">
+            <Stroke color="#40ffffff" thickness="4"/>
+          </Arc>
+          <Arc centerX="38.000" centerY="38.000" width="70" height="70" startAngle="0" endAngle="0">
+            <Stroke color="#ffffffff" thickness="4" cap="ROUND"/>
+            <Transform target="endAngle" value="clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) * 360"/>
+          </Arc>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="icon"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="icon">
+            <PartImage x="32" y="16" width="19" height="19" tintColor="#ffffffff">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+            <PartText x="12" y="36" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="23.864" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="12" y="27" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="25.773" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <Condition>
+          <Expressions>
+            <Expression name="icon"><![CDATA[[COMPLICATION.MONOCHROMATIC_IMAGE] != null]]></Expression>
+          </Expressions>
+          <Compare expression="icon">
+            <PartImage x="32" y="16" width="19" height="19" tintColor="#ffffffff">
+              <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+            </PartImage>
+            <PartText x="12" y="36" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="23.864" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Compare>
+          <Default>
+            <PartText x="12" y="27" width="60" height="31">
+              <Text align="CENTER" ellipsis="TRUE" maxLines="1">
+                <Font family="SYNC_TO_DEVICE" size="25.773" weight="SEMI_BOLD" color="#ffffffff">
+                  <Template><![CDATA[%s]]><Parameter expression="[COMPLICATION.TEXT]"/></Template>
+                </Font>
+              </Text>
+            </PartText>
+          </Default>
+        </Condition>
+      </Complication>
+      <Complication type="SMALL_IMAGE">
+        <PartImage x="0" y="0" width="84" height="84">
+          <Image resource="[COMPLICATION.SMALL_IMAGE]"/>
+        </PartImage>
+      </Complication>
+      <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="84" height="84">
+          <Ellipse x="0" y="0" width="84" height="84">
+            <Fill color="#ff15191c"/>
+          </Ellipse>
+        </PartDraw>
+        <PartImage x="21" y="21" width="42" height="42" tintColor="#ffffffff">
+          <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]"/>
+        </PartImage>
+      </Complication>
+    </ComplicationSlot>
+    <ListConfiguration id="look">
+      <ListOption id="0">
+        <Group name="hands_first_0_all" x="0" y="0" width="450" height="450">
+          <Group name="always_on" x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Line startX="225.000" startY="9.574" endX="225.000" endY="28.723">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="38.436" endX="323.138" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="117.287" endX="394.981" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="440.426" startY="225.000" endX="421.277" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="332.713" endX="394.981" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="411.564" endX="323.138" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="225.000" startY="440.426" endX="225.000" endY="421.277">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="411.564" endX="126.862" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="332.713" endX="55.019" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="9.574" startY="225.000" endX="28.723" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="117.287" endX="55.019" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="38.436" endX="126.862" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="217.340" y="119.681" width="15.319" height="129.255" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Stroke color="#ffe4e7e6" thickness="3.830"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="219.734" y="47.872" width="10.532" height="205.851" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Stroke color="#ffe4e7e6" thickness="3.830"/>
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+          <Group name="hands" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="217.340" y="119.681" width="15.319" height="129.255" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Fill color="#ff17191a"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="219.734" y="47.872" width="10.532" height="205.851" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Fill color="#ff17191a"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[SECOND] * 6"/>
+              <RoundRectangle x="223.085" y="28.723" width="3.830" height="248.936" cornerRadiusX="1.915" cornerRadiusY="1.915">
+                <Fill color="#ffc4682f"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="213.989" y="213.989" width="22.021" height="22.021">
+                <Fill color="#ffc4682f"/>
+              </Ellipse>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="1">
+        <Group name="hands_fixed_0_all" x="0" y="0" width="450" height="450">
+          <Group name="always_on" x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Line startX="225.000" startY="9.574" endX="225.000" endY="28.723">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="38.436" endX="323.138" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="117.287" endX="394.981" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="440.426" startY="225.000" endX="421.277" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="332.713" endX="394.981" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="411.564" endX="323.138" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="225.000" startY="440.426" endX="225.000" endY="421.277">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="411.564" endX="126.862" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="332.713" endX="55.019" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="9.574" startY="225.000" endX="28.723" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="117.287" endX="55.019" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="38.436" endX="126.862" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="217.340" y="119.681" width="15.319" height="129.255" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Stroke color="#ffe4e7e6" thickness="3.830"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="219.734" y="47.872" width="10.532" height="205.851" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Stroke color="#ffe4e7e6" thickness="3.830"/>
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+          <Group name="hands" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="217.340" y="119.681" width="15.319" height="129.255" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Fill color="#ff17191a"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="219.734" y="47.872" width="10.532" height="205.851" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Fill color="#ff17191a"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[SECOND] * 6"/>
+              <RoundRectangle x="223.085" y="28.723" width="3.830" height="248.936" cornerRadiusX="1.915" cornerRadiusY="1.915">
+                <Fill color="#ffc4682f"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="213.989" y="213.989" width="22.021" height="22.021">
+                <Fill color="#ffc4682f"/>
+              </Ellipse>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="2">
+        <Group name="hands_fixed_1_all" x="0" y="0" width="450" height="450">
+          <Group name="always_on" x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Line startX="225.000" startY="9.574" endX="225.000" endY="28.723">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="38.436" endX="323.138" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="117.287" endX="394.981" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="440.426" startY="225.000" endX="421.277" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="332.713" endX="394.981" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="411.564" endX="323.138" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="225.000" startY="440.426" endX="225.000" endY="421.277">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="411.564" endX="126.862" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="332.713" endX="55.019" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="9.574" startY="225.000" endX="28.723" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="117.287" endX="55.019" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="38.436" endX="126.862" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="217.340" y="119.681" width="15.319" height="129.255" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Stroke color="#ffe4e7e6" thickness="3.830"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="219.734" y="47.872" width="10.532" height="205.851" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Stroke color="#ffe4e7e6" thickness="3.830"/>
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+          <Group name="hands" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="217.340" y="119.681" width="15.319" height="129.255" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Fill color="#fff1f3f2"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="219.734" y="47.872" width="10.532" height="205.851" cornerRadiusX="2.394" cornerRadiusY="2.394">
+                <Fill color="#fff1f3f2"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[SECOND] * 6"/>
+              <RoundRectangle x="223.085" y="28.723" width="3.830" height="248.936" cornerRadiusX="1.915" cornerRadiusY="1.915">
+                <Fill color="#ffc25a4e"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="213.989" y="213.989" width="22.021" height="22.021">
+                <Fill color="#ffc25a4e"/>
+              </Ellipse>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="3">
+        <Group name="hands_fixed_2_all" x="0" y="0" width="450" height="450">
+          <Group name="always_on" x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Line startX="225.000" startY="9.574" endX="225.000" endY="28.723">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="38.436" endX="323.138" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="117.287" endX="394.981" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="440.426" startY="225.000" endX="421.277" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="332.713" endX="394.981" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="411.564" endX="323.138" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="225.000" startY="440.426" endX="225.000" endY="421.277">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="411.564" endX="126.862" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="332.713" endX="55.019" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="9.574" startY="225.000" endX="28.723" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="117.287" endX="55.019" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="38.436" endX="126.862" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="215.904" y="119.681" width="18.191" height="119.681" cornerRadiusX="9.096" cornerRadiusY="9.096">
+                <Stroke color="#ffe4e7e6" thickness="3.830"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="218.298" y="47.872" width="13.404" height="191.489" cornerRadiusX="6.702" cornerRadiusY="6.702">
+                <Stroke color="#ffe4e7e6" thickness="3.830"/>
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+          <Group name="hands" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="215.904" y="119.681" width="18.191" height="119.681" cornerRadiusX="9.096" cornerRadiusY="9.096">
+                <Fill color="#ffd4d7d5"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="218.298" y="47.872" width="13.404" height="191.489" cornerRadiusX="6.702" cornerRadiusY="6.702">
+                <Fill color="#ffd4d7d5"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[SECOND] * 6"/>
+              <RoundRectangle x="223.085" y="28.723" width="3.830" height="248.936" cornerRadiusX="1.915" cornerRadiusY="1.915">
+                <Fill color="#ffcf7a3c"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="213.989" y="213.989" width="22.021" height="22.021">
+                <Fill color="#ffcf7a3c"/>
+              </Ellipse>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+      <ListOption id="4">
+        <Group name="hands_fixed_3_all" x="0" y="0" width="450" height="450">
+          <Group name="always_on" x="0" y="0" width="450" height="450" alpha="0">
+            <Variant mode="AMBIENT" target="alpha" value="255"/>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Line startX="225.000" startY="9.574" endX="225.000" endY="28.723">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="38.436" endX="323.138" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="117.287" endX="394.981" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="440.426" startY="225.000" endX="421.277" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="411.564" startY="332.713" endX="394.981" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="332.713" startY="411.564" endX="323.138" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="225.000" startY="440.426" endX="225.000" endY="421.277">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="411.564" endX="126.862" endY="394.981">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="332.713" endX="55.019" endY="323.138">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="9.574" startY="225.000" endX="28.723" endY="225.000">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="38.436" startY="117.287" endX="55.019" endY="126.862">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+              <Line startX="117.287" startY="38.436" endX="126.862" endY="55.019">
+                <Stroke color="#ff8b918f" thickness="3.234"/>
+              </Line>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <RoundRectangle x="221.410" y="114.894" width="7.181" height="110.106" cornerRadiusX="3.590" cornerRadiusY="3.590">
+                <Fill color="#ffe4e7e6"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <RoundRectangle x="222.367" y="43.085" width="5.266" height="181.915" cornerRadiusX="2.633" cornerRadiusY="2.633">
+                <Fill color="#ffe4e7e6"/>
+              </RoundRectangle>
+            </PartDraw>
+          </Group>
+          <Group name="hands" x="0" y="0" width="450" height="450">
+            <Variant mode="AMBIENT" target="alpha" value="0"/>
+            <PartImage x="211" y="24" width="29" height="239" pivotX="0.483" pivotY="0.841" tintColor="#ff2a2622">
+              <Transform target="angle" value="[HOUR_0_11] * 30 + [MINUTE] * 0.5"/>
+              <Image resource="hand_kite_hour"/>
+            </PartImage>
+            <PartImage x="211" y="24" width="29" height="239" pivotX="0.483" pivotY="0.841" tintColor="#ff2a2622">
+              <Transform target="angle" value="[MINUTE] * 6"/>
+              <Image resource="hand_kite_minute"/>
+            </PartImage>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Transform target="angle" value="[SECOND] * 6"/>
+              <RoundRectangle x="223.085" y="28.723" width="3.830" height="248.936" cornerRadiusX="1.915" cornerRadiusY="1.915">
+                <Fill color="#ff7a3b3b"/>
+              </RoundRectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="450" height="450" pivotX="0.500" pivotY="0.500">
+              <Ellipse x="213.989" y="213.989" width="22.021" height="22.021">
+                <Fill color="#ff7a3b3b"/>
+              </Ellipse>
+            </PartDraw>
+          </Group>
+        </Group>
+      </ListOption>
+    </ListConfiguration>
+  </Scene>
+</WatchFace>

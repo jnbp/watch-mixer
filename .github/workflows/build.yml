@@ -1,0 +1,89 @@
+# Tests and builds phone and watch app on every push and pull request. The APKs can be downloaded
+# from the run (Actions > run > Artifacts), so a change can be tried without a computer.
+#
+# If the signing secrets exist (docs/release.md), the APKs carry the GitHub release key and install
+# over earlier ones. Without them, and for pull requests from forks, they are debug builds with a
+# key made for this run: phone and watch of the same run fit together, but not with other runs.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Tests
+        run: |
+          python3 -m unittest tools/test_play_release.py
+          ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
+
+      - id: key
+        name: Is there a signing key?
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build debug APKs
+        if: steps.key.outputs.ready == 'false'
+        run: |
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug :wear:assembleDebug
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/watch-mixer-phone.apk
+          cp wear/build/outputs/apk/debug/wear-debug.apk dist/watch-mixer-watch.apk
+
+      - name: Build release APKs
+        if: steps.key.outputs.ready == 'true'
+        run: ./gradlew --no-daemon --stacktrace :app:assembleRelease :wear:assembleRelease
+
+      - name: Sign them
+        if: steps.key.outputs.ready == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -eu
+          keystore="$RUNNER_TEMP/key.jks"
+          trap 'rm -f "$keystore" "$RUNNER_TEMP"/aligned-*.apk' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          mkdir -p dist
+          sign() {
+            "$tools/zipalign" -p -f 4 "$1" "$RUNNER_TEMP/aligned-$2"
+            "$tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD \
+              --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD --out "dist/$2" "$RUNNER_TEMP/aligned-$2"
+          }
+          sign app/build/outputs/apk/release/app-release-unsigned.apk watch-mixer-phone.apk
+          sign wear/build/outputs/apk/release/wear-release-unsigned.apk watch-mixer-watch.apk
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: watch-mixer
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 30

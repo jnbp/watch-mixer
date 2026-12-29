@@ -1,0 +1,129 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
+  <img src="docs/images/hero.png" width="100%" alt="Watch Mixer: mix your own watch face on the phone, wear it on your Wear OS watch">
+</picture>
+
+<br>
+
+[![Build](https://github.com/jnbp/watch-mixer/actions/workflows/build.yml/badge.svg)](https://github.com/jnbp/watch-mixer/actions/workflows/build.yml)
+[![Wear OS](https://img.shields.io/badge/Wear%20OS-6%2B-1C62D6?logo=wearos&logoColor=white)](#install)
+[![Android](https://img.shields.io/badge/Android-12%2B-1C62D6?logo=android&logoColor=white)](#install)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-0C1E3E)](LICENSE)
+[![No ads, no account](https://img.shields.io/badge/no%20ads%20%C2%B7%20no%20account-0C1E3E)](#privacy-and-battery)
+
+**Pick a face, change every part of it, send it to your wrist.**
+
+[Features](#features) · [Install](#install) · [How it works](#how-it-works) · [Build](#build) · [Privacy](#privacy-and-battery) · [Roadmap](#roadmap)
+
+</div>
+
+<br>
+
+<p align="center"><img src="docs/images/templates.png" width="760" alt="The 20 templates of Watch Mixer"></p>
+<p align="center"><i>20 templates to start from. Each of them is only a starting point.</i></p>
+
+> [!NOTE]
+> Version 0.1.0 is an early version. The core works from the template to the watch; see the [roadmap](#roadmap) for what is missing.
+
+## Features
+
+<table>
+<tr>
+<td width="33%" valign="top"><b>Mix every part</b><br>Numerals, font, markers, hands, seconds, date, surface and colours: every part can be changed on its own, and the preview follows at once.</td>
+<td width="33%" valign="top"><b>Shuffle</b><br>Lock what you like and roll the dice for the rest. Undo brings the last mix back.</td>
+<td width="33%" valign="top"><b>Analogue, digital or both</b><br>Classic dials, large stacked digits, or a small digital time on an analogue face.</td>
+</tr>
+<tr>
+<td valign="top"><b>Four round fields</b><br>Steps, heart rate, the next appointment, sunrise and other short complications of your watch. Size and distance are adjustable.</td>
+<td valign="top"><b>Battery of phone and watch</b><br>As two fields, or both in a single one.</td>
+<td valign="top"><b>Time plan</b><br>One look for work, one for the weekend, one for the rest. The watch changes by itself.</td>
+</tr>
+<tr>
+<td valign="top"><b>Your colours</b><br>Ready-made colour sets, your own accent, or the Material You colours of your phone, for the whole face or just its accents.</td>
+<td valign="top"><b>Light and dark</b><br>Always light, always dark, or light by day and dark by night.</td>
+<td valign="top"><b>Quiet always-on display</b><br>Thin shapes on black, so that few pixels are lit.</td>
+</tr>
+</table>
+
+<p align="center"><img src="docs/images/fields.png" width="700" alt="Four looks with round fields for steps and the battery of phone and watch"></p>
+<p align="center"><img src="docs/images/always-on.png" width="700" alt="The always-on display of four looks"></p>
+
+The app speaks English and German.
+
+## Install
+
+You need a phone with **Android 12 or later** and a round watch with **Wear OS 6 or later**. Watches on Wear OS 5 or earlier, such as the first Pixel Watch, do not let apps install watch faces.
+
+1. Download both APKs of the same version from [Releases](https://github.com/jnbp/watch-mixer/releases).
+2. Open `watch-mixer-<version>.apk` on the phone.
+3. On the watch, turn on **Developer options** (tap the build number seven times) and **Wireless debugging**, and choose **Pair new device**. Then install the watch app from a computer with [adb](https://developer.android.com/tools/adb):
+
+   ```
+   adb pair <address and port shown for pairing>
+   adb connect <address and port of wireless debugging>
+   adb install watch-mixer-wear-<version>.apk
+   ```
+
+4. Open Watch Mixer once on the watch, then pick a look on the phone and send it.
+
+Phone and watch app must come from the same place. They are signed with the same key, and only then do they find each other.
+
+## How it works
+
+```mermaid
+flowchart LR
+    D[Design] --> S[Scene of simple shapes]
+    S --> P[Preview on the phone]
+    S --> X[Watch Face Format document]
+    X --> A[Signed and checked package]
+    A -->|Bluetooth or Wi-Fi| W[Watch app]
+    W -->|Watch Face Push| F[Watch face]
+```
+
+Preview and watch face are made from the same scene, so the preview shows what the watch will show. The phone puts the document into a small resource-only package, signs it with a key that never leaves the Android Keystore and checks it with Google's validator. The watch app installs it through [Watch Face Push](https://developer.android.com/training/wearables/watch-face-push).
+
+All saved looks travel in one watch face. You can switch between them on the watch, even without the phone.
+
+| Module | What it is |
+|---|---|
+| [`app`](app) | The phone app: templates, mixer, saved looks, packaging (Kotlin, Jetpack Compose) |
+| [`wear`](wear) | The watch app: receives and installs the face, offers the battery complications |
+| [`watchface`](watchface) | The resource-only template that every face is made from |
+| [`shared`](shared) | Fonts used by the preview and the watch face |
+
+## Build
+
+Open the folder in Android Studio and run `app` on the phone and `wear` on the watch, or use the command line. You need JDK 21 or later; Gradle fetches the JDK it runs on by itself.
+
+```
+./gradlew :app:assembleDebug :wear:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+You do not need a computer for it: every push to `main` and every pull request builds both apps on GitHub, and the APKs are attached to the [run](https://github.com/jnbp/watch-mixer/actions/workflows/build.yml). A version tag builds the signed release as a draft, see [docs/release.md](docs/release.md).
+
+## Privacy and battery
+
+- No account, no ads, no analytics. The app has no server, and your looks stay on your phone and watch (and in Android's own backup, if you use it).
+- The watch face is drawn by the system, not by this app. Only the battery fields come from the watch app.
+- The phone app has no timers. Only if a field shows the phone's battery, the watch asks for it about every 15 minutes.
+
+The full text is in [docs/privacy.md](docs/privacy.md).
+
+## Roadmap
+
+- A watch face from a photo of a watch, and photos as background
+- Sharing a look as a QR code
+- Own text, moon phase, countdown
+- Readability check, more field positions
+- Google Play
+
+Ideas and bug reports are welcome in the [issues](https://github.com/jnbp/watch-mixer/issues).
+
+## License
+
+[GPL-3.0](LICENSE) with an [additional permission for app stores and Google Play services](LICENSE-EXCEPTION.md). The fonts Jost, Outfit, Bodoni Moda, Oswald, DM Mono and Fredoka are under the SIL Open Font License, see [NOTICE](NOTICE).
+
+Wear OS, Pixel Watch and Google Play are trademarks of Google LLC. Watch Mixer is an independent project.

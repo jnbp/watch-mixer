@@ -1,0 +1,33 @@
+package io.github.jnbp.watchmixer.face
+
+/** A ready-made look. [id] is also part of its string resources: "look_<id>". */
+data class Template(val id: String, val design: Design)
+
+object Templates {
+    private val dark = Mode.DARK
+
+    val all = listOf(
+        Template("plain_text", Design(font = FaceFont.OUTFIT, markers = Markers.TRACK, date = DateStyle.WINDOW_BOTTOM, colors = ColorSets.signal)),
+        Template("shadow", Design(numerals = Numerals.NONE, markers = Markers.LONG, surface = Surface.SPLIT, mode = dark, colors = ColorSets.black)),
+        Template("night_line", Design(numerals = Numerals.NONE, markers = Markers.LONG, hands = Hands.BATON, mode = dark, colors = ColorSets.signal)),
+        Template("forum", Design(numerals = Numerals.ROMAN, font = FaceFont.BODONI, markers = Markers.TRACK, hands = Hands.KITE, colors = ColorSets.paper)),
+        Template("twilight", Design(numerals = Numerals.NONE, markers = Markers.BLOCK, hands = Hands.BATON, seconds = Seconds.DOT, surface = Surface.SPLIT, mode = Mode.DAY_NIGHT, colors = ColorSets.stone)),
+        Template("ink", Design(numerals = Numerals.NONE, markers = Markers.QUARTERS, hands = Hands.BATON, surface = Surface.SPLIT, mode = Mode.DAY_NIGHT, colors = ColorSets.ink)),
+        Template("workbench", Design(numerals = Numerals.NONE, hands = Hands.BATON, date = DateStyle.WINDOW_RIGHT, mode = dark, colors = ColorSets.walnut)),
+        Template("stack", Design(display = Display.STACKED, numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.NONE, seconds = Seconds.RING, mode = dark, colors = ColorSets.forest)),
+        Template("gauge", Design(numerals = Numerals.MINUTES, font = FaceFont.OUTFIT, markers = Markers.NONE, seconds = Seconds.LOOP, colors = ColorSets.stone)),
+        Template("hover", Design(numerals = Numerals.NONE, markers = Markers.BLOCK, hands = Hands.FLOATING, date = DateStyle.TEXT, mode = dark, colors = ColorSets.stone)),
+        Template("small_time", Design(numerals = Numerals.ARABIC_QUARTERS, markers = Markers.TRACK, hands = Hands.KITE, seconds = Seconds.SMALL_DIAL, colors = ColorSets.copper)),
+        Template("morning_light", Design(numerals = Numerals.NONE, markers = Markers.LONG, hands = Hands.BATON, surface = Surface.SPLIT, colors = ColorSets.mist)),
+        Template("daily", Design(font = FaceFont.OUTFIT, hands = Hands.BATON, date = DateStyle.WINDOW_BOTTOM, colors = ColorSets.forest)),
+        Template("panorama", Design(numerals = Numerals.NONE, markers = Markers.QUARTERS, hands = Hands.NEEDLE, surface = Surface.SPLIT, mode = dark, colors = ColorSets.harbour)),
+        Template("digits", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.DOTS, seconds = Seconds.RING, mode = dark, colors = ColorSets.plum)),
+        Template("grid", Design(numerals = Numerals.NONE, markers = Markers.DOTS, hands = Hands.BATON, surface = Surface.HOLES, colors = ColorSets.midnight)),
+        Template("norm", Design(date = DateStyle.TEXT, colors = ColorSets.mist)),
+        Template("workshop", Design(numerals = Numerals.HOURS_24, font = FaceFont.OSWALD, markers = Markers.TRACK, hands = Hands.OUTLINE, mode = dark, colors = ColorSets.lagoon)),
+        Template("dome", Design(numerals = Numerals.ROMAN, font = FaceFont.BODONI, markers = Markers.TRACK, hands = Hands.CIRCLE, seconds = Seconds.SMALL_DIAL, surface = Surface.GROOVES, mode = dark, colors = ColorSets.forest)),
+        Template("playground", Design(numerals = Numerals.ARABIC_QUARTERS, font = FaceFont.FREDOKA, markers = Markers.DOTS, hands = Hands.BATON, seconds = Seconds.LOOP, mode = Mode.DAY_NIGHT, colors = ColorSets.lagoon)),
+    )
+
+    fun byId(id: String): Template? = all.firstOrNull { it.id == id }
+}

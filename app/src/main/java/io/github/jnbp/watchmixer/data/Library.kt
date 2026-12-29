@@ -1,0 +1,130 @@
+package io.github.jnbp.watchmixer.data
+
+import android.content.Context
+import androidx.core.content.edit
+import io.github.jnbp.watchmixer.face.ColorSet
+import io.github.jnbp.watchmixer.face.ColorSets
+import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.Field
+import io.github.jnbp.watchmixer.face.FieldSource
+import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.face.Palette
+import io.github.jnbp.watchmixer.face.PhoneColors
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** A look the user keeps. [template] names the ready-made look it still equals or came from. */
+data class SavedLook(val id: Long, val template: String?, val name: String?, val design: Design)
+
+/** Which look "Automatic" shows when, by the ids of the looks. */
+data class TimePlan(val on: Boolean = false, val work: Long = 0, val weekend: Long = 0, val otherwise: Long = 0, val from: Int = 8, val to: Int = 18)
+
+/** Everything the app remembers. The order of [looks] is the order on the watch. */
+data class Library(
+    val looks: List<SavedLook> = emptyList(),
+    val fields: Fields = Fields(mapOf(Field.LEFT to FieldSource.STEPS, Field.RIGHT to FieldSource.PHONE_BATTERY)),
+    val plan: TimePlan = TimePlan(),
+)
+
+/** Keeps the [Library] as JSON in the preferences, which Android includes in its backup. */
+class LibraryStore(context: Context) {
+    private val preferences = context.getSharedPreferences("library", Context.MODE_PRIVATE)
+
+    fun load(): Library = try {
+        preferences.getString("library", null)?.let { LibraryJson.read(it) } ?: Library()
+    } catch (e: Exception) {
+        // Unreadable data is set aside, not overwritten.
+        preferences.edit { putString("unreadable", preferences.getString("library", null)) }
+        Library()
+    }
+
+    fun save(library: Library) = preferences.edit { putString("library", LibraryJson.write(library)) }
+}
+
+object LibraryJson {
+    fun write(library: Library): String = JSONObject()
+        .put("version", 1)
+        .put("looks", JSONArray().apply { library.looks.forEach { put(look(it)) } })
+        .put(
+            "fields",
+            JSONObject().put("size", library.fields.size).put("gap", library.fields.gap).put(
+                "sources", JSONObject().apply { library.fields.sources.forEach { (field, source) -> put(field.name, source.name) } },
+            ),
+        )
+        .put(
+            "plan",
+            with(library.plan) {
+                JSONObject().put("on", on).put("work", work).put("weekend", weekend).put("otherwise", otherwise).put("from", from).put("to", to)
+            },
+        )
+        .toString()
+
+    fun read(text: String): Library {
+        val json = JSONObject(text)
+        val looks = json.getJSONArray("looks")
+        val fields = json.getJSONObject("fields")
+        val sources = fields.getJSONObject("sources")
+        val plan = json.getJSONObject("plan")
+        return Library(
+            looks = List(looks.length()) { look(looks.getJSONObject(it)) },
+            fields = Fields(
+                sources = Field.entries.mapNotNull { field ->
+                    FieldSource.entries.firstOrNull { it.name == sources.optString(field.name) }?.let { field to it }
+                }.toMap(),
+                size = fields.getInt("size").coerceIn(Fields.SIZES),
+                gap = fields.getInt("gap").coerceIn(Fields.GAPS),
+            ),
+            plan = TimePlan(
+                plan.getBoolean("on"), plan.getLong("work"), plan.getLong("weekend"), plan.getLong("otherwise"), plan.getInt("from"), plan.getInt("to"),
+            ),
+        )
+    }
+
+    fun writeLook(look: SavedLook): String = look(look).toString()
+    fun readLook(text: String): SavedLook = look(JSONObject(text))
+
+    private fun look(look: SavedLook) = JSONObject()
+        .put("id", look.id).putOpt("template", look.template).putOpt("name", look.name).put("design", design(look.design))
+
+    private fun look(json: JSONObject) = SavedLook(
+        json.getLong("id"), json.optString("template").ifEmpty { null }, json.optString("name").ifEmpty { null }, design(json.getJSONObject("design")),
+    )
+
+    private fun design(design: Design) = with(design) {
+        JSONObject()
+            .put("display", display.name).put("numerals", numerals.name).put("font", font.name).put("markers", markers.name)
+            .put("hands", hands.name).put("seconds", seconds.name).put("surface", surface.name).put("date", date.name)
+            .put("alwaysOn", alwaysOn.name).put("mode", mode.name)
+            .put("colors", JSONObject().put("id", colors.id).put("light", palette(colors.light)).put("dark", palette(colors.dark)))
+            .put("phoneColors", phoneColors.name).put("glide", glide).put("depth", depth)
+    }
+
+    /** Values this version does not know fall back to the standard, so a newer backup still opens. */
+    private fun design(json: JSONObject): Design {
+        val standard = Design()
+        val colors = json.getJSONObject("colors")
+        return Design(
+            display = json.choice("display", standard.display),
+            numerals = json.choice("numerals", standard.numerals),
+            font = json.choice("font", standard.font),
+            markers = json.choice("markers", standard.markers),
+            hands = json.choice("hands", standard.hands),
+            seconds = json.choice("seconds", standard.seconds),
+            surface = json.choice("surface", standard.surface),
+            date = json.choice("date", standard.date),
+            alwaysOn = json.choice("alwaysOn", standard.alwaysOn),
+            mode = json.choice("mode", standard.mode),
+            colors = ColorSets.byId(colors.getString("id"))
+                ?: ColorSet(colors.getString("id"), palette(colors.getJSONArray("light")), palette(colors.getJSONArray("dark"))),
+            phoneColors = json.choice("phoneColors", standard.phoneColors),
+            glide = json.optBoolean("glide"),
+            depth = json.optBoolean("depth"),
+        )
+    }
+
+    private fun palette(palette: Palette) = JSONArray().put(palette.dial).put(palette.ink).put(palette.accent)
+    private fun palette(json: JSONArray) = Palette(json.getString(0), json.getString(1), json.getString(2))
+
+    private inline fun <reified T : Enum<T>> JSONObject.choice(key: String, standard: T): T =
+        enumValues<T>().firstOrNull { it.name == optString(key) } ?: standard
+}

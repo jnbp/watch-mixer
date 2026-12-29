@@ -1,0 +1,23 @@
+Watch Mixer
+===========
+
+Watch Mixer is licensed under the GNU General Public License, version 3 (GPL-3.0),
+see LICENSE. Its own code also carries additional permissions under GPLv3
+section 7 for app stores and Google Play services, see LICENSE-EXCEPTION.md. They
+do not apply to the third-party components below.
+
+Third-party components
+----------------------
+
+Libraries
+  Kotlin, kotlinx.coroutines, AndroidX/Jetpack (Compose, Activity, Core, Wear
+  Compose, Watch Face Push, complication data sources), apksig and the watch
+  face validator of Google: Apache License 2.0.
+  AXML by Xavier Gouchet, used by the validator: MIT License.
+  Google Play services Wearable: Android Software Development Kit License.
+
+Fonts (shared/res/font, SIL Open Font License 1.1, texts in docs/licenses)
+  Jost, Outfit, Bodoni Moda, Oswald, DM Mono, Fredoka
+
+"Pixel Watch", "Wear OS" and "Google Play" are trademarks of Google LLC. Watch
+Mixer is not affiliated with Google or any watch brand.

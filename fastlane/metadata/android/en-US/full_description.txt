@@ -1,0 +1,15 @@
+Pick a face, change every part of it, send it to your wrist.
+
+• 20 templates to start from
+• Change numerals, font, markers, hands, seconds, date, surface and colours
+• Shuffle: lock what you like and roll the dice for the rest
+• Analogue, digital or both
+• Four round fields for steps, heart rate, the next appointment and more
+• Battery of phone and watch in one field
+• Time plan: one look for work, one for the weekend
+• Colours of your phone (Material You), light and dark
+• Quiet always-on display
+
+No account, no ads, no tracking. The code is open source: github.com/jnbp/watch-mixer
+
+You need a watch with Wear OS 6 or later. Watch Mixer has to be installed on phone and watch.

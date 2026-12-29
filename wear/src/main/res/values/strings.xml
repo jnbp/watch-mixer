@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Watch Mixer</string>
+    <string name="battery_phone">Phone battery</string>
+    <string name="battery_watch">Watch battery</string>
+    <string name="battery_both">Both batteries</string>
+    <string name="none_installed">Send a watch face from the phone.</string>
+    <string name="installed">Installed</string>
+    <string name="active">Active</string>
+    <string name="activate">Use this face</string>
+    <string name="activate_help">Hold the current watch face and pick Watch Mixer.</string>
+    <string name="remove">Remove</string>
+    <string name="slots">Free slots: %1$d</string>
+    <string name="unsupported">This watch cannot install watch faces from apps (%1$s).</string>
+    <string name="battery_description">Phone %1$s percent, watch %2$d percent</string>
+    <string name="percent">%1$s percent</string>
+</resources>

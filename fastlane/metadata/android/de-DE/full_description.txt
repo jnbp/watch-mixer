@@ -1,0 +1,15 @@
+Such dir ein Zifferblatt aus, ändere jedes Teil davon und schick es auf deine Uhr.
+
+• 20 Vorlagen für den Anfang
+• Ziffern, Schrift, Striche, Zeiger, Sekunden, Datum, Fläche und Farben ändern
+• Würfeln: Behalte, was dir gefällt, und lass den Rest neu mischen
+• Analog, digital oder beides
+• Vier runde Felder für Schritte, Puls, den nächsten Termin und mehr
+• Akku von Handy und Uhr in einem Feld
+• Zeitplan: ein Look für die Arbeit, einer fürs Wochenende
+• Farben deines Handys (Material You), hell und dunkel
+• Ruhige Daueranzeige
+
+Kein Konto, keine Werbung, kein Tracking. Der Quellcode ist offen: github.com/jnbp/watch-mixer
+
+Du brauchst eine Uhr mit Wear OS 6 oder neuer. Watch Mixer muss auf Handy und Uhr installiert sein.

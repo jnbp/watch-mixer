@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Watch Mixer</string>
+    <string name="battery_phone">Akku Telefon</string>
+    <string name="battery_watch">Akku Uhr</string>
+    <string name="battery_both">Beide Akkus</string>
+    <string name="none_installed">Schick ein Watchface vom Telefon.</string>
+    <string name="installed">Installiert</string>
+    <string name="active">Aktiv</string>
+    <string name="activate">Einschalten</string>
+    <string name="activate_help">Aktuelles Watchface halten und Watch Mixer wählen.</string>
+    <string name="remove">Entfernen</string>
+    <string name="slots">Freie Plätze: %1$d</string>
+    <string name="unsupported">Diese Uhr kann keine Watchfaces aus Apps installieren (%1$s).</string>
+    <string name="battery_description">Telefon %1$s Prozent, Uhr %2$d Prozent</string>
+    <string name="percent">%1$s Prozent</string>
+</resources>

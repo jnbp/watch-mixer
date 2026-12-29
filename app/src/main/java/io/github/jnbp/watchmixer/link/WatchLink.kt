@@ -1,0 +1,69 @@
+package io.github.jnbp.watchmixer.link
+
+import android.content.Context
+import com.google.android.gms.wearable.CapabilityClient
+import com.google.android.gms.wearable.MessageClient
+import com.google.android.gms.wearable.Node
+import com.google.android.gms.wearable.Wearable
+import io.github.jnbp.watchmixer.apk.FacePackage
+import java.io.DataOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+
+/** The connection to the watch app. Paths and formats are mirrored in the watch app's PhoneLink. */
+class WatchLink(context: Context) {
+    private val capabilities = Wearable.getCapabilityClient(context)
+    private val channels = Wearable.getChannelClient(context)
+    private val nodes = Wearable.getNodeClient(context)
+    private val messages = Wearable.getMessageClient(context)
+
+    /** [announced]: the watch app is known to be there. False shortly after it was installed. */
+    class Watch(val node: Node, val announced: Boolean)
+
+    /**
+     * The connected watch, one with the watch app first. It can take minutes until a watch announces
+     * a newly installed app, so without an announcement any connected watch is taken.
+     */
+    suspend fun watch(): Watch? {
+        val withApp = capabilities.getCapability("watch_mixer_watch", CapabilityClient.FILTER_REACHABLE).await().nodes
+        val nodes = withApp.ifEmpty { this.nodes.connectedNodes.await() }
+        val node = nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull() ?: return null
+        return Watch(node, announced = withApp.isNotEmpty())
+    }
+
+    /** Token, length and bytes in one stream. The watch answers later with a message, see [results]. */
+    suspend fun send(watch: Node, face: FacePackage) = withContext(Dispatchers.IO) {
+        val channel = withTimeout(20_000) { channels.openChannel(watch.id, "/face").await() }
+        // Writing blocks and cannot be cancelled. If it hangs, closing the channel ends it.
+        val guard = launch {
+            delay(60_000)
+            channels.close(channel)
+        }
+        try {
+            val stream = withTimeout(20_000) { channels.getOutputStream(channel).await() }
+            DataOutputStream(stream.buffered()).use { out ->
+                out.writeUTF(face.token)
+                out.writeInt(face.file.length().toInt())
+                face.file.inputStream().use { it.copyTo(out) }
+            }
+        } finally {
+            guard.cancel()
+        }
+    }
+
+    /** What the watch reports, as text. */
+    fun results(): Flow<String> = callbackFlow {
+        val listener = MessageClient.OnMessageReceivedListener { event ->
+            if (event.path == "/result") trySend(String(event.data))
+        }
+        messages.addListener(listener)
+        awaitClose { messages.removeListener(listener) }
+    }
+}

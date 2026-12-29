@@ -1,0 +1,361 @@
+package io.github.jnbp.watchmixer.face
+
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/**
+ * Writes a [FaceSpec] as a Watch Face Format document (version 4).
+ *
+ * All looks sit in one watch face as options of one setting, so they can be switched on the watch
+ * without the phone. Option 0, "Automatic", picks a look by weekday and hour. The watch evaluates
+ * that itself, no app has to run for it.
+ */
+class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
+    private val out = StringBuilder()
+    private var depth = 0
+    private val size = spec.fields.size
+
+    private fun scaled(value: Int) = (value * size / DRAWN_FOR.toFloat()).roundToInt()
+
+    /** The drawings of one look: for daytime and, if it changes at night, for the night. */
+    private class Drawn(val design: Design, val day: Scene, val night: Scene?)
+
+    private val drawn = spec.looks.map { look ->
+        fun scene(palette: Palette) = SceneBuilder(look.design, palette, spec.fields, look.dark.accent).build()
+        when (look.design.mode) {
+            Mode.LIGHT -> Drawn(look.design, scene(look.light), null)
+            Mode.DARK -> Drawn(look.design, scene(look.dark), null)
+            Mode.DAY_NIGHT -> Drawn(look.design, scene(look.light), scene(look.dark))
+        }
+    }
+
+    fun write(): String {
+        out.clear()
+        out.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+        tag("WatchFace", "width" to SIZE, "height" to SIZE, "clipShape" to "CIRCLE") {
+            tag("Metadata", "key" to "CLOCK_TYPE", "value" to if (spec.looks.first().design.display == Display.ANALOG) "ANALOG" else "DIGITAL")
+            tag("Metadata", "key" to "PREVIEW_TIME", "value" to "10:08:32")
+            tag("UserConfigurations") {
+                tag("ListConfiguration", "id" to LOOK, "displayName" to "look", "defaultValue" to 0) {
+                    tag("ListOption", "id" to 0, "displayName" to "look_auto")
+                    spec.looks.forEachIndexed { index, look -> tag("ListOption", "id" to index + 1, "displayName" to look.label) }
+                }
+            }
+            tag("Scene", "backgroundColor" to "#ff000000") {
+                perLook("dial", ::dial)
+                spec.fields.sources.toSortedMap().forEach { (field, source) -> field(field, source) }
+                perLook("hands", ::hands)
+            }
+        }
+        return out.toString()
+    }
+
+    /** The same layer for every look, of which the watch shows the chosen one. */
+    private fun perLook(layer: String, content: (Design, Scene) -> Unit) {
+        fun lookGroup(option: String, index: Int) {
+            val look = drawn[index]
+            fun scene(part: String, scene: Scene) = group("${layer}_${option}_${index}_$part") { content(look.design, scene) }
+            if (look.night == null) return scene("all", look.day)
+            tag("Condition") {
+                tag("Expressions") { expression("night", "[HOUR_0_23] >= $NIGHT_FROM || [HOUR_0_23] < $NIGHT_TO") }
+                tag("Compare", "expression" to "night") { scene("night", look.night) }
+                tag("Default") { scene("day", look.day) }
+            }
+        }
+        tag("ListConfiguration", "id" to LOOK) {
+            tag("ListOption", "id" to 0) {
+                val schedule = spec.schedule
+                if (schedule == null) {
+                    lookGroup("first", 0)
+                } else {
+                    tag("Condition") {
+                        tag("Expressions") {
+                            expression("weekend", "[DAY_OF_WEEK] == 1 || [DAY_OF_WEEK] == 7")
+                            expression("work", "[HOUR_0_23] >= ${schedule.workFrom} && [HOUR_0_23] < ${schedule.workTo}")
+                        }
+                        // The first match wins, so "work" is only reached from Monday to Friday.
+                        tag("Compare", "expression" to "weekend") { lookGroup("weekend", schedule.weekend) }
+                        tag("Compare", "expression" to "work") { lookGroup("work", schedule.work) }
+                        tag("Default") { lookGroup("otherwise", schedule.otherwise) }
+                    }
+                }
+            }
+            spec.looks.indices.forEach { index -> tag("ListOption", "id" to index + 1) { lookGroup("fixed", index) } }
+        }
+    }
+
+    private fun dial(design: Design, scene: Scene) = group("dial") {
+        ambientAlpha(0)
+        if (design.depth) {
+            // Stays put, so the shifted dial never bares an edge.
+            tag("PartDraw", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
+                tag("Rectangle", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to scene.background) }
+            }
+            group("dial_shifted") {
+                gyro(-3)
+                layers(scene.dial)
+            }
+        } else {
+            layers(scene.dial)
+        }
+    }
+
+    private fun hands(design: Design, scene: Scene) {
+        group("always_on", "alpha" to 0) {
+            ambientAlpha(255)
+            layers(scene.alwaysOn)
+        }
+        group("hands") {
+            ambientAlpha(0)
+            if (design.depth) gyro(5)
+            layers(scene.hands)
+        }
+    }
+
+    // ---- shapes ----
+
+    private fun layers(layers: List<Layer>) = layers.forEach { layer ->
+        val plain = mutableListOf<Shape>()
+        fun flush() {
+            if (plain.isEmpty()) return
+            tag("PartDraw", "x" to 0, "y" to (layer.y * PX).roundToInt(), "width" to SIZE, "height" to SIZE, "pivotX" to 0.5f, "pivotY" to 0.5f) {
+                turn(layer.turn)
+                plain.forEach(::draw)
+            }
+            plain.clear()
+        }
+        for (shape in layer.shapes) {
+            when (shape) {
+                is Label -> { flush(); label(shape, layer.y) }
+                is Picture -> { flush(); picture(shape, layer.turn) }
+                else -> plain += shape
+            }
+        }
+        flush()
+    }
+
+    private fun turn(turn: Turn) {
+        if (turn != Turn.NONE) tag("Transform", "target" to "angle", "value" to angle(turn))
+    }
+
+    private fun angle(turn: Turn) = when (turn) {
+        Turn.NONE -> "0"
+        Turn.HOUR -> "[HOUR_0_11] * 30 + [MINUTE] * 0.5"
+        Turn.MINUTE -> "[MINUTE] * 6"
+        Turn.SECOND -> "[SECOND] * 6"
+        Turn.SECOND_SMOOTH -> "[SECOND_MILLISECOND] * 6"
+    }
+
+    private fun draw(shape: Shape) {
+        fun fill() = tag("Fill", "color" to shape.color)
+        fun stroke(width: Float) = tag("Stroke", "color" to shape.color, "thickness" to width * PX)
+        when (shape) {
+            is Disc -> box("Ellipse", shape.x - shape.r, shape.y - shape.r, 2 * shape.r, 2 * shape.r) { fill() }
+            is Ring -> box("Ellipse", shape.x - shape.r, shape.y - shape.r, 2 * shape.r, 2 * shape.r) { stroke(shape.width) }
+            is Line -> tag("Line", "startX" to at(shape.x1), "startY" to at(shape.y1), "endX" to at(shape.x2), "endY" to at(shape.y2)) { stroke(shape.width) }
+            is Bar -> box(
+                "RoundRectangle", -shape.width / 2, -shape.to, shape.width, shape.to - shape.from,
+                "cornerRadiusX" to shape.round * PX, "cornerRadiusY" to shape.round * PX,
+            ) { if (shape.outline == null) fill() else stroke(shape.outline) }
+            is Box -> box(
+                "RoundRectangle", shape.x - shape.width / 2, shape.y - shape.height / 2, shape.width, shape.height,
+                "cornerRadiusX" to shape.round * PX, "cornerRadiusY" to shape.round * PX,
+            ) { fill() }
+            // The format has no filled slices. A stroke as wide as the radius gives the same.
+            is Slice -> arc(shape.r / 2, shape.start, shape.end, shape.endTurn) { stroke(shape.r) }
+            is RimArc -> arc(shape.r, 0f, 0f, shape.end) { tag("Stroke", "color" to shape.color, "thickness" to shape.width * PX, "cap" to "ROUND") }
+            is Label, is Picture -> error("Not part of a drawing")
+        }
+    }
+
+    private fun arc(r: Float, start: Float, end: Float, endTurn: Turn, paint: () -> Unit) =
+        tag("Arc", "centerX" to CENTER, "centerY" to CENTER, "width" to 2 * r * PX, "height" to 2 * r * PX, "startAngle" to start, "endAngle" to end) {
+            paint()
+            if (endTurn != Turn.NONE) tag("Transform", "target" to "endAngle", "value" to angle(endTurn))
+        }
+
+    private fun box(type: String, x: Float, y: Float, width: Float, height: Float, vararg more: Pair<String, Any>, paint: () -> Unit) =
+        tag(type, "x" to at(x), "y" to at(y), "width" to width * PX, "height" to height * PX, *more, content = paint)
+
+    private fun label(label: Label, offset: Float) {
+        val letters = when (val value = label.value) {
+            is LabelValue.Fixed -> value.text.length
+            LabelValue.Hours, LabelValue.Minutes, LabelValue.Day -> 2
+            LabelValue.Time -> 5
+            LabelValue.WeekdayAndDay -> 8
+        }
+        val width = (label.size * (letters * 0.8f + 0.8f) * PX).roundToInt()
+        val height = (label.size * 1.6f * PX).roundToInt()
+        val place = arrayOf<Pair<String, Any>>(
+            "x" to (at(label.x) - width / 2f).roundToInt(), "y" to (at(label.y + offset) - height / 2f).roundToInt(), "width" to width, "height" to height,
+        )
+        fun font(content: (() -> Unit)?) =
+            tag("Font", "family" to label.font.resource, "size" to label.size * PX, "color" to label.color, content = content)
+        fun clock(format: String) = tag("DigitalClock", *place) {
+            tag("TimeText", "x" to 0, "y" to 0, "width" to width, "height" to height, "format" to format, "hourFormat" to "SYNC_TO_DEVICE", "align" to "CENTER") { font(null) }
+        }
+        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to "CENTER") { font { line(content) } } }
+        when (val value = label.value) {
+            is LabelValue.Fixed -> text(value.text)
+            LabelValue.Hours -> clock("hh")
+            LabelValue.Minutes -> clock("mm")
+            LabelValue.Time -> clock("hh:mm")
+            LabelValue.Day -> text("<Template><![CDATA[%s]]><Parameter expression=\"[DAY]\"/></Template>")
+            LabelValue.WeekdayAndDay ->
+                text("<Template><![CDATA[%s %s]]><Parameter expression=\"[DAY_OF_WEEK_S]\"/><Parameter expression=\"[DAY]\"/></Template>")
+        }
+    }
+
+    private fun picture(picture: Picture, turn: Turn) {
+        // Parts only take whole pixels, so the pivot is worked out from the rounded box.
+        val x = at(PictureHand.LEFT).roundToInt()
+        val y = at(PictureHand.TOP).roundToInt()
+        val width = (PictureHand.WIDTH * PX).roundToInt()
+        val height = (PictureHand.HEIGHT * PX).roundToInt()
+        tag(
+            "PartImage", "x" to x, "y" to y, "width" to width, "height" to height,
+            "pivotX" to (CENTER - x) / width, "pivotY" to (CENTER - y) / height, "tintColor" to picture.color,
+        ) {
+            turn(turn)
+            tag("Image", "resource" to picture.hand.resource)
+        }
+    }
+
+    private fun at(value: Float) = CENTER + value * PX
+
+    // ---- complications ----
+
+    private fun field(field: Field, source: FieldSource) {
+        val near = (CENTER - spec.fields.edge).roundToInt()
+        val far = (CENTER + spec.fields.edge - size).roundToInt()
+        val middle = (CENTER - size / 2).roundToInt()
+        when (field) {
+            Field.LEFT -> slot(field, source, near, middle)
+            Field.RIGHT -> slot(field, source, far, middle)
+            Field.BOTTOM -> slot(field, source, middle, far)
+            Field.TOP -> slot(field, source, middle, near)
+        }
+    }
+
+    /** A regular Wear OS complication: the wearer can put any installed data source into it. */
+    private fun slot(
+        field: Field, source: FieldSource, x: Int, y: Int,
+    ) {
+        tag(
+            "ComplicationSlot", "slotId" to SLOT_IDS * (field.ordinal + 1) + source.ordinal, "x" to x, "y" to y, "width" to size, "height" to size, "displayName" to "slot_${field.name.lowercase()}",
+            "supportedTypes" to "RANGED_VALUE SMALL_IMAGE SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY", "isCustomizable" to "TRUE",
+        ) {
+            val own = if (source.service == null || source.serviceType == null) emptyArray() else arrayOf<Pair<String, Any>>(
+                "primaryProvider" to "$appId/io.github.jnbp.watchmixer.wear.${source.service}", "primaryProviderType" to source.serviceType,
+            )
+            tag("DefaultProviderPolicy", "defaultSystemProvider" to source.system, "defaultSystemProviderType" to source.systemType, *own)
+            tag("BoundingOval", "x" to 0, "y" to 0, "width" to size, "height" to size)
+            tag("Complication", "type" to "RANGED_VALUE") {
+                bubble()
+                val ring = size - 8
+                tag("PartDraw", "x" to 4, "y" to 4, "width" to ring, "height" to ring) {
+                    val arc = arrayOf<Pair<String, Any>>(
+                        "centerX" to ring / 2f, "centerY" to ring / 2f, "width" to ring - 6, "height" to ring - 6, "startAngle" to 0,
+                    )
+                    tag("Arc", *arc, "endAngle" to 360) { tag("Stroke", "color" to "#40ffffff", "thickness" to 4) }
+                    tag("Arc", *arc, "endAngle" to 0) {
+                        tag("Stroke", "color" to "#ffffffff", "thickness" to 4, "cap" to "ROUND")
+                        tag(
+                            "Transform", "target" to "endAngle",
+                            "value" to "clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / " +
+                                "([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) * 360",
+                        )
+                    }
+                }
+                iconAndText()
+            }
+            tag("Complication", "type" to "SHORT_TEXT") {
+                bubble()
+                iconAndText()
+            }
+            tag("Complication", "type" to "SMALL_IMAGE") { image("[COMPLICATION.SMALL_IMAGE]", 0, 0, size) }
+            tag("Complication", "type" to "MONOCHROMATIC_IMAGE") {
+                bubble()
+                image("[COMPLICATION.MONOCHROMATIC_IMAGE]", size / 4, size / 4, size / 2, tint = true)
+            }
+        }
+    }
+
+    private fun bubble() = tag("PartDraw", "x" to 0, "y" to 0, "width" to size, "height" to size) {
+        tag("Ellipse", "x" to 0, "y" to 0, "width" to size, "height" to size) { tag("Fill", "color" to "#ff15191c") }
+    }
+
+    /** An icon above the text where the source sends one, otherwise only the text. */
+    private fun iconAndText() = tag("Condition") {
+        tag("Expressions") { expression("icon", "[COMPLICATION.MONOCHROMATIC_IMAGE] != null") }
+        tag("Compare", "expression" to "icon") {
+            image("[COMPLICATION.MONOCHROMATIC_IMAGE]", size / 2 - scaled(10), scaled(17), scaled(20), tint = true)
+            complicationText(scaled(38), 25f)
+        }
+        tag("Default") { complicationText(scaled(28), 27f) }
+    }
+
+    private fun complicationText(y: Int, textSize: Float) =
+        tag("PartText", "x" to scaled(13), "y" to y, "width" to size - 2 * scaled(13), "height" to scaled(32)) {
+            tag("Text", "align" to "CENTER", "ellipsis" to "TRUE", "maxLines" to 1) {
+                tag("Font", "family" to "SYNC_TO_DEVICE", "size" to textSize * size / DRAWN_FOR, "weight" to "SEMI_BOLD", "color" to "#ffffffff") {
+                    line("<Template><![CDATA[%s]]><Parameter expression=\"[COMPLICATION.TEXT]\"/></Template>")
+                }
+            }
+        }
+
+    private fun image(resource: String, x: Int, y: Int, size: Int, tint: Boolean = false) {
+        val tinted = if (tint) arrayOf<Pair<String, Any>>("tintColor" to "#ffffffff") else emptyArray()
+        tag("PartImage", "x" to x, "y" to y, "width" to size, "height" to size, *tinted) { tag("Image", "resource" to resource) }
+    }
+
+    private fun gyro(shift: Int) =
+        tag("Gyro", "x" to "$shift / 45 * clamp([ACCELEROMETER_ANGLE_X], -45, 45)", "y" to "$shift / 45 * clamp([ACCELEROMETER_ANGLE_Y], -45, 45)")
+
+    private fun ambientAlpha(value: Int) = tag("Variant", "mode" to "AMBIENT", "target" to "alpha", "value" to value)
+
+    private fun group(name: String, vararg attributes: Pair<String, Any>, content: () -> Unit) =
+        tag("Group", "name" to name, "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE, *attributes, content = content)
+
+    // ---- XML ----
+
+    private fun expression(name: String, value: String) = line("<Expression name=\"$name\"><![CDATA[$value]]></Expression>")
+
+    private fun tag(name: String, vararg attributes: Pair<String, Any>, content: (() -> Unit)? = null) {
+        val start = attributes.joinToString("", prefix = "<$name") { (key, value) -> " $key=\"${escape(value)}\"" }
+        if (content == null) return line("$start/>")
+        line("$start>")
+        depth++
+        content()
+        depth--
+        line("</$name>")
+    }
+
+    private fun line(text: String) {
+        repeat(depth) { out.append("  ") }
+        out.append(text).append('\n')
+    }
+
+    private fun escape(value: Any): String = when (value) {
+        is Float -> String.format(Locale.ROOT, "%.3f", value)
+        else -> value.toString().replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
+    }
+
+    private companion object {
+        const val SIZE = 450
+        const val CENTER = 225f
+        const val PX = SceneBuilder.PIXELS
+
+        /** The complications are laid out for this size and scaled from it. */
+        const val DRAWN_FOR = 88
+
+        /**
+         * The watch remembers the choice of the wearer by slot id. The id contains the source, so a
+         * new source picked in the app takes effect, and any other change keeps the choice.
+         */
+        const val SLOT_IDS = 100
+        const val LOOK = "look"
+        const val NIGHT_FROM = 20
+        const val NIGHT_TO = 7
+    }
+}

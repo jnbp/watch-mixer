@@ -1,0 +1,62 @@
+package io.github.jnbp.watchmixer
+
+import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.FaceSpec
+import io.github.jnbp.watchmixer.face.Field
+import io.github.jnbp.watchmixer.face.FieldSource
+import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.face.Look
+import io.github.jnbp.watchmixer.face.Schedule
+import io.github.jnbp.watchmixer.face.Templates
+import io.github.jnbp.watchmixer.face.WatchFaceXml
+import io.github.jnbp.watchmixer.ui.parts
+import io.github.jnbp.watchmixer.ui.shuffle
+import javax.xml.parsers.DocumentBuilderFactory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.w3c.dom.Document
+
+class WatchFaceXmlTest {
+    private fun document(spec: FaceSpec): Document =
+        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(WatchFaceXml(spec, "app.id").write().byteInputStream())
+
+    private fun looks(designs: List<Design>) = designs.mapIndexed { index, design -> Look("look_${index + 1}", design) }
+
+    @Test
+    fun everyChoiceOfTheMixerGivesAWellFormedDocument() {
+        val designs = parts.flatMap { part -> part.choices.map { it.apply(Design()) } }
+        for (some in designs.chunked(FaceSpec.MAX_LOOKS)) document(FaceSpec(looks(some)))
+    }
+
+    @Test
+    fun theWatchOffersAutomaticAndEveryLook() {
+        val spec = FaceSpec(looks(Templates.all.take(3).map { it.design }), schedule = Schedule(work = 0, weekend = 1, otherwise = 2))
+        val configuration = document(spec).getElementsByTagName("UserConfigurations").item(0).childNodes
+        val options = (0 until configuration.length).map { configuration.item(it) }.first { it.nodeName == "ListConfiguration" }.childNodes
+        assertEquals(4, (0 until options.length).count { options.item(it).nodeName == "ListOption" })
+    }
+
+    @Test
+    fun aSlotKeepsItsIdUntilItsSourceChanges() {
+        fun id(fields: Fields) = document(FaceSpec(looks(listOf(Design())), fields)).getElementsByTagName("ComplicationSlot").item(0).attributes.getNamedItem("slotId").nodeValue
+        val steps = Fields(mapOf(Field.LEFT to FieldSource.STEPS))
+        assertEquals(id(steps), id(steps.copy(size = 70, gap = 20)))
+        assertTrue(id(steps) != id(Fields(mapOf(Field.LEFT to FieldSource.DATE))))
+    }
+
+    @Test
+    fun shufflingLeavesLockedPartsAlone() {
+        val start = Templates.all.first { it.id == "forum" }.design
+        repeat(200) {
+            val mix = shuffle(start, setOf("hands", "colors"))
+            assertEquals(start.hands, mix.hands)
+            assertEquals(start.colors, mix.colors)
+        }
+    }
+
+    @Test
+    fun everyTemplateIsMadeOfChoicesInTheMixer() {
+        for (template in Templates.all) for (part in parts) assertEquals("${template.id}, ${part.id}", 1, part.choices.count { it.isIn(template.design) })
+    }
+}

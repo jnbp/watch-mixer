@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Watch Mixer</string>
+    <string name="look">Look</string>
+    <string name="look_auto">Automatisch</string>
+    <string name="look_1">Look 1</string>
+    <string name="look_2">Look 2</string>
+    <string name="look_3">Look 3</string>
+    <string name="look_4">Look 4</string>
+    <string name="look_5">Look 5</string>
+    <string name="look_6">Look 6</string>
+    <string name="look_7">Look 7</string>
+    <string name="look_8">Look 8</string>
+    <string name="look_9">Look 9</string>
+    <string name="look_10">Look 10</string>
+    <string name="look_11">Look 11</string>
+    <string name="look_12">Look 12</string>
+    <string name="look_plain_text">Klartext</string>
+    <string name="look_shadow">Schlagschatten</string>
+    <string name="look_night_line">Nachtlinie</string>
+    <string name="look_forum">Forum</string>
+    <string name="look_twilight">Dämmerung</string>
+    <string name="look_ink">Tinte</string>
+    <string name="look_workbench">Werkbank</string>
+    <string name="look_stack">Stapel</string>
+    <string name="look_gauge">Messgerät</string>
+    <string name="look_hover">Schwebe</string>
+    <string name="look_small_time">Kleinzeit</string>
+    <string name="look_morning_light">Morgenlicht</string>
+    <string name="look_daily">Tagwerk</string>
+    <string name="look_panorama">Rundblick</string>
+    <string name="look_digits">Ziffernblock</string>
+    <string name="look_grid">Raster</string>
+    <string name="look_norm">Norm</string>
+    <string name="look_workshop">Werkstatt</string>
+    <string name="look_dome">Kuppel</string>
+    <string name="look_playground">Spielplatz</string>
+    <string name="slot_left">Links</string>
+    <string name="slot_right">Rechts</string>
+    <string name="slot_bottom">Unten</string>
+    <string name="slot_top">Oben</string>
+</resources>
