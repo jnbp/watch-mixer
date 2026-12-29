@@ -11,22 +11,27 @@ import time
 APP = "io.github.jnbp.watchmixer"
 
 
-def adb(*args):
-    return subprocess.run(["adb", *args], check=True, capture_output=True).stdout
+def adb(*args, must=True):
+    result = subprocess.run(["adb", *args], capture_output=True)
+    print(args[:3], result.returncode, result.stderr.decode(errors="replace")[:300])
+    if must and result.returncode:
+        raise SystemExit(result.stdout.decode(errors="replace")[:1000])
+    return result.stdout
 
 
 def main(app, face, metadata):
-    adb("root")
+    # Signed system images refuse this. The pictures then show the current time.
+    adb("root", must=False)
     adb("wait-for-device")
     for apk in (app, face):
         adb("install", "-r", apk)
     packages = adb("shell", "pm", "list", "packages", APP).decode().split()
     face_package = next(p[len("package:"):] for p in packages if "watchfacepush" in p)
-    adb("shell", "settings put global auto_time 0; date $(date +%m%d)1008$(date +%Y).30")
+    adb("shell", "settings put global auto_time 0; date $(date +%m%d)1008$(date +%Y).30", must=False)
     adb("shell", f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --es watchFaceId {face_package}")
     time.sleep(20)
     adb("shell", "input keyevent KEYCODE_WAKEUP")
-    adb("shell", "date $(date +%m%d)1008$(date +%Y).34")
+    adb("shell", "date $(date +%m%d)1008$(date +%Y).34", must=False)
     time.sleep(3)
     pictures = {"1_face": adb("exec-out", "screencap", "-p")}
     for locale in ("en-US", "de-DE"):

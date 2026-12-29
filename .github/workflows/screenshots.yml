@@ -93,10 +93,21 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - id: image
+        name: Find the newest Wear OS image
+        run: |
+          set -eu
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$manager" --list 2>/dev/null | grep -o 'system-images;android-[0-9.]*;android-wear[^; ]*;x86_64' | sort -u | tee images.txt
+          image=$(sort -t';' -k2,2V images.txt | tail -1)
+          echo "level=$(echo "$image" | cut -d';' -f2 | cut -d- -f2)" >> "$GITHUB_OUTPUT"
+          echo "target=$(echo "$image" | cut -d';' -f3)" >> "$GITHUB_OUTPUT"
+          rm images.txt
+
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 36
-          target: android-wear
+          api-level: ${{ steps.image.outputs.level }}
+          target: ${{ steps.image.outputs.target }}
           arch: x86_64
           profile: wearos_large_round
           disable-animations: true

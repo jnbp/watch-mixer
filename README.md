@@ -24,6 +24,15 @@
 <p align="center"><img src="docs/images/templates.png" width="760" alt="The 20 templates of Watch Mixer"></p>
 <p align="center"><i>20 templates to start from. Each of them is only a starting point.</i></p>
 
+<table>
+<tr>
+<td align="center" width="25%"><img src="docs/images/app/1_discover.png" width="190" alt="Templates to start from"></td>
+<td align="center" width="25%"><img src="docs/images/app/3_hands.png" width="190" alt="The mixer with the choice of hands"></td>
+<td align="center" width="25%"><img src="docs/images/app/4_looks.png" width="190" alt="Saved looks"></td>
+<td align="center" width="25%"><img src="docs/images/app/6_colors.png" width="190" alt="Colours in the dark theme"></td>
+</tr>
+</table>
+
 > [!NOTE]
 > Version 0.1.0 is an early version. The core works from the template to the watch; see the [roadmap](#roadmap) for what is missing.
 
