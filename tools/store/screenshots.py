@@ -208,8 +208,6 @@ def main(apk, out):
         scroll()
         tap(text["source_countdown"])
         shot("fields")
-        tap(text["source_moon"] if "source_moon" in text else text["extra_moon"])
-        shot("field_moon")
         shell("cmd uimode night yes")
         start()
         tap(text["page_mine"])
