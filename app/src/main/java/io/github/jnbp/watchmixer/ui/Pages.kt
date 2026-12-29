@@ -18,6 +18,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,6 +50,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +65,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,6 +76,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import io.github.jnbp.watchmixer.AppModel
@@ -82,9 +92,15 @@ import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface as DialSurface
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 
-private enum class Screen { DISCOVER, MINE, WATCH, MIXER, SETTINGS }
+private enum class Screen {
+    DISCOVER, MINE, WATCH, MIXER, SETTINGS;
+
+    /** One of the pages of the bar at the bottom. */
+    val isPage: Boolean get() = this != MIXER && this != SETTINGS
+}
 
 /** One design after the other, each with another part changed. The first page shows them in turn. */
 private val mixing: List<Design> = buildList {
@@ -177,7 +193,7 @@ private fun Rooms(model: AppModel) {
                 BackHandler(enabled = screen == Screen.MINE || screen == Screen.WATCH) { model.page = Page.DISCOVER }
                 AnimatedContent(
                     screen,
-                    Modifier.fillMaxSize(),
+                    Modifier.fillMaxSize().then(if (screen.isPage) Modifier.swipe(model, hero) else Modifier),
                     transitionSpec = { fadeIn(tween(420, delayMillis = 120)) togetherWith fadeOut(tween(200)) },
                     label = "page",
                 ) { shown ->
@@ -195,7 +211,7 @@ private fun Rooms(model: AppModel) {
                     }
                 }
                 AnimatedVisibility(
-                    screen != Screen.MIXER && screen != Screen.SETTINGS,
+                    screen.isPage,
                     Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 300f)) { it } + fadeIn(),
                     exit = slideOutVertically(tween(260)) { it } + fadeOut(tween(200)),
@@ -203,6 +219,27 @@ private fun Rooms(model: AppModel) {
             }
         }
     }
+}
+
+/** A swipe to the side leads to the next page. The large watch turns along with the finger. */
+@Composable
+private fun Modifier.swipe(model: AppModel, hero: Hero): Modifier {
+    val enough = with(LocalDensity.current) { 72.dp.toPx() }
+    var way by remember { mutableFloatStateOf(0f) }
+    val left = LocalLayoutDirection.current == LayoutDirection.Ltr
+    return draggable(
+        rememberDraggableState { step ->
+            way += step
+            hero.held = Offset(way / (enough * 6), 0f)
+        },
+        Orientation.Horizontal,
+        onDragStarted = { way = 0f },
+        onDragStopped = { speed ->
+            hero.held = null
+            val side = if (abs(way) > enough || abs(speed) > enough * 8) (if (way + speed / 10 < 0) 1 else -1) else 0
+            Page.entries.getOrNull(model.page.ordinal + if (left) side else -side)?.let { model.page = it }
+        },
+    )
 }
 
 /** The icons of the system bars have to stand out from the page behind them. */
@@ -243,7 +280,20 @@ private fun PageBar(model: AppModel, onNew: () -> Unit) {
     Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = bottom + 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         // The round button keeps its size, and the names give way.
         Surface(Modifier.weight(1f, fill = false), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 8.dp) {
-            Row(Modifier.padding(6.dp), Arrangement.spacedBy(4.dp)) {
+            // A finger that slides along the bar takes the choice with it.
+            val touch = LocalHapticFeedback.current
+            val slide = Modifier.pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ ->
+                    change.consume()
+                    val place = (change.position.x / size.width * Page.entries.size).toInt().coerceIn(Page.entries.indices)
+                    val page = Page.entries[if (layoutDirection == LayoutDirection.Ltr) place else Page.entries.lastIndex - place]
+                    if (page != model.page) {
+                        touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        model.page = page
+                    }
+                }
+            }
+            Row(slide.padding(6.dp), Arrangement.spacedBy(4.dp)) {
                 for ((page, icon, title) in listOf(
                     Triple(Page.DISCOVER, R.drawable.ic_discover, R.string.page_discover),
                     Triple(Page.MINE, R.drawable.ic_looks, R.string.page_mine),
