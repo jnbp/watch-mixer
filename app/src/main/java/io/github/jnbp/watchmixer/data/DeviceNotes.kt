@@ -30,6 +30,7 @@ class BackupAgent : android.app.backup.BackupAgent() {
 
     override fun onFullBackup(data: FullBackupDataOutput) {
         super.onFullBackup(data)
-        DeviceNotes(this).backupTime = System.currentTimeMillis()
+        // The same way leads to a new phone next to this one, which is no backup.
+        if (data.transportFlags and FLAG_DEVICE_TO_DEVICE_TRANSFER == 0) DeviceNotes(this).backupTime = System.currentTimeMillis()
     }
 }

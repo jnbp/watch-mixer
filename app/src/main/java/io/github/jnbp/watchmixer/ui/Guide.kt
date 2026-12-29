@@ -39,10 +39,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -68,16 +68,16 @@ import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.SendState
 import io.github.jnbp.watchmixer.WatchApp
+import io.github.jnbp.watchmixer.data.SavedLook
+import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.Templates
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val background = Color(0xFF0B1A33)
-private val glow = Color(0xFF24508F)
+private val background = Color(0xFF090D14)
+private val glow = Color(0xFF22406E)
 private val soft = Color(0xFFB4C1D6)
 private val button = Color(0xFFD5E2F3)
 private val onButton = Color(0xFF0C1E3E)
@@ -89,7 +89,20 @@ private val starters = listOf("plain_text", "panorama", "dome", "ink", "small_ti
 @Composable
 fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) {
     LightBars()
-    var look by rememberSaveable { mutableStateOf(0) }
+    // A look that was sent is the first of the library, so the guide finds it at 0 after a restart.
+    val looks = remember { model.guideLooks(starters) }
+    var look by remember { mutableIntStateOf(0) }
+    // For another look the watch comes apart, changes its parts and goes together again.
+    var shown by remember { mutableIntStateOf(0) }
+    var apart by remember { mutableStateOf(false) }
+    LaunchedEffect(look) {
+        if (look == shown) return@LaunchedEffect
+        apart = true
+        delay(380)
+        shown = look
+        delay(260)
+        apart = false
+    }
     var turn by remember { mutableStateOf(Offset.Zero) }
     val time by runningTime(glide = false)
     val scope = rememberCoroutineScope()
@@ -130,21 +143,21 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
     }
 
     val lost = watchApp == WatchApp.NO_WATCH || watchApp == WatchApp.UNKNOWN
-    val watches = watches(model, look, step, lost)
+    val watch = watch(looks[shown], model.library.fields, step, lost)
     val name = stringResource(R.string.preview)
     val stage: @Composable (Modifier) -> Unit = { modifier ->
         Stage(
-            watches,
+            watch,
             modifier.semantics { contentDescription = name }.turnable(
                 step,
                 onEnd = {
-                    if (step == GuideStep.LOOK && abs(turn.x) > 0.12f && !model.sending) look = (look + (if (turn.x < 0) 1 else starters.size - 1)) % starters.size
+                    if (step == GuideStep.LOOK && abs(turn.x) > 0.12f && !model.sending) look = (look + (if (turn.x < 0) 1 else looks.size - 1)) % looks.size
                     turn = Offset.Zero
                 },
             ) { turn = Offset(turn.x + it.x, (turn.y + it.y).coerceIn(-0.3f, 0.3f)) },
             time,
             alive = true,
-        ) { index, seconds -> pose(step, index, look, lost, turn, seconds) }
+        ) { _, seconds -> pose(step, apart, lost, turn, seconds) }
     }
     val sheet: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 28.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
@@ -156,7 +169,7 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
                     Ways(null, R.string.guide_skip) { model.closeGuide(Page.DISCOVER) }
                 }
                 GuideStep.CONNECT -> Connect(model, back) { scope.launch { model.findWatch() } }
-                GuideStep.LOOK -> ChooseLook(model, look, back) { look = it }
+                GuideStep.LOOK -> ChooseLook(model, looks, look, back) { look = it }
                 GuideStep.ACTIVATE -> {
                     Words(R.string.guide_on_title, R.string.guide_on_text)
                     OpenedText(model.opened, R.string.open_failed)
@@ -192,35 +205,27 @@ fun Guide(model: AppModel, step: GuideStep) = WatchMixerTheme(darkTheme = true) 
     }
 }
 
-private fun pose(step: GuideStep, index: Int, look: Int, lost: Boolean, turn: Offset, seconds: Float): Pose {
+/** One watch on a dark stage, seen from another side in every step. */
+private fun pose(step: GuideStep, apart: Boolean, lost: Boolean, turn: Offset, seconds: Float): Pose {
     val sway = sin(seconds * 0.6f)
     val yaw = turn.x * 3.5f
     val pitch = turn.y * 2.5f
-    val shown = if (index == look) 1f else 0f
     return when (step) {
-        GuideStep.START -> Pose(
-            x = -0.42f, y = -0.28f, pitch = -0.6f + pitch, yaw = 0.62f + sway * 0.12f + yaw, scale = 0.72f * shown, explode = 0.8f + 0.07f * sin(seconds * 0.8f),
-        )
+        GuideStep.START -> Pose(x = -0.42f, y = -0.28f, pitch = -0.6f + pitch, yaw = 0.62f + sway * 0.12f + yaw, scale = 0.72f, explode = 0.8f + 0.07f * sin(seconds * 0.8f))
         GuideStep.CONNECT ->
-            if (lost) Pose(z = -1.2f, pitch = -0.1f + pitch, yaw = 0.35f + sway * 0.25f + yaw, scale = 0.85f * shown, screen = 1f)
-            else Pose(pitch = -0.12f + pitch, yaw = -0.4f + sway * 0.12f + yaw, scale = shown, screen = 1f)
-        GuideStep.LOOK -> {
-            // A ring of watches around a point behind the one in front.
-            val around = (index - look) * 2 * PI.toFloat() / starters.size + turn.x * 1.6f
-            Pose(
-                x = sin(around) * 1.95f, z = cos(around) * 1.95f - 1.95f, pitch = -0.14f, yaw = sin(around) * 0.75f + sway * 0.1f * shown,
-                scale = 0.78f + 0.2f * cos(around),
-            )
-        }
-        GuideStep.ACTIVATE -> Pose(pitch = -0.12f + pitch, yaw = 0.34f + sway * 0.1f + yaw, scale = shown, screen = 1f)
-        GuideStep.DONE -> Pose(pitch = -0.2f + pitch, yaw = sway * 0.6f + yaw, scale = shown)
+            if (lost) Pose(z = -1.2f, pitch = -0.7f + pitch, yaw = -0.45f + sway * 0.2f + yaw, scale = 0.95f, screen = 1f)
+            else Pose(pitch = -0.12f + pitch, yaw = -0.6f + sway * 0.12f + yaw, scale = 1.05f, screen = 1f)
+        GuideStep.LOOK ->
+            if (apart) Pose(x = -0.3f, y = -0.2f, pitch = -0.6f, yaw = 0.7f, scale = 0.76f, explode = 0.75f)
+            else Pose(pitch = -0.4f + pitch, yaw = 0.5f + sway * 0.12f + yaw, scale = 1.08f)
+        GuideStep.ACTIVATE -> Pose(pitch = 0.05f + pitch, yaw = 0.12f + sway * 0.08f + yaw, scale = 1.12f, screen = 1f)
+        GuideStep.DONE -> Pose(pitch = -0.22f + pitch, yaw = sway * 0.6f + yaw, scale = 1.08f)
     }
 }
 
-/** The starters as watches. What the screen says fits the step. */
+/** The watch of the guide. What its screen says fits the step. */
 @Composable
-private fun watches(model: AppModel, look: Int, step: GuideStep, lost: Boolean): List<StageWatch> {
-    val fields = model.library.fields
+private fun watch(look: SavedLook, fields: Fields, step: GuideStep, lost: Boolean): List<StageWatch> {
     val labels = partLabels()
     val app = stringResource(R.string.app_name)
     val turnOn = stringResource(R.string.guide_on)
@@ -228,13 +233,11 @@ private fun watches(model: AppModel, look: Int, step: GuideStep, lost: Boolean):
         val screen = WatchScreen(app, turnOn)
         when {
             step == GuideStep.CONNECT && lost -> { _ -> }
-            step == GuideStep.CONNECT -> screen::install
+            step == GuideStep.CONNECT || step == GuideStep.START -> screen::install
             else -> screen::activate
         }
     }
-    return remember(fields, labels, message, look) {
-        starters.mapIndexed { index, template -> StageWatch(template.design, fields, if (index == look) labels else emptyList(), message) }
-    }
+    return remember(look, fields, labels, message, step) { listOf(StageWatch(look.design, fields, if (step == GuideStep.START) labels else emptyList(), message)) }
 }
 
 /** Draws what the real watch shows in a step, in the measures of a face with the radius 94. */
@@ -306,13 +309,12 @@ private fun Connect(model: AppModel, back: () -> Unit, search: () -> Unit) = whe
 }
 
 @Composable
-private fun ChooseLook(model: AppModel, look: Int, back: () -> Unit, onLook: (Int) -> Unit) {
-    var full by remember { mutableStateOf(false) }
+private fun ChooseLook(model: AppModel, looks: List<SavedLook>, look: Int, back: () -> Unit, onLook: (Int) -> Unit) {
     val list = rememberLazyListState()
     LaunchedEffect(look) { list.animateScrollToItem(maxOf(0, look - 1)) }
     Words(R.string.guide_look_title, R.string.guide_look_text)
     LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        itemsIndexed(starters) { index, template -> Pill(stringResource(templateName(template.id)), index == look) { if (!model.sending) onLook(index) } }
+        itemsIndexed(looks) { index, saved -> Pill(saved.title(), index == look) { if (!model.sending) onLook(index) } }
     }
     val message = when (model.sendState) {
         SendState.BUSY -> R.string.state_busy
@@ -322,12 +324,12 @@ private fun ChooseLook(model: AppModel, look: Int, back: () -> Unit, onLook: (In
         SendState.FAILED -> R.string.state_failed
         else -> null
     }
-    if (full) Hint(stringResource(R.string.full_text)) else if (message != null) Hint(stringResource(message))
+    if (message != null) Hint(stringResource(message))
     // Without a watch the look is kept for later.
     val alone = model.watchApp == WatchApp.NO_WATCH
     Go(if (alone) R.string.guide_keep else R.string.guide_send, busy = model.sending) {
-        full = !model.use(starters[look])
-        if (!full) if (alone) model.closeGuide(Page.MINE) else model.send()
+        model.use(looks[look])
+        if (alone) model.closeGuide(Page.MINE) else model.send()
     }
     Ways(back, R.string.guide_skip) { model.closeGuide(Page.DISCOVER) }
 }

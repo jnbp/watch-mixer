@@ -57,7 +57,7 @@
 <tr>
 <td valign="top"><b>See it in 3D</b><br>Turn your watch, take it apart into its layers, or look at it as on your wrist.</td>
 <td valign="top"><b>Guided setup</b><br>Finds your watch, gets the app onto it and sends the first look.</td>
-<td valign="top"><b>Backup</b><br>Looks, fields and time plan are part of Android's own backup, and the settings show when it last ran.</td>
+<td valign="top"><b>Backup</b><br>Looks, fields and time plan are part of Android's own backup, and the settings show when Android last collected them.</td>
 </tr>
 </table>
 

@@ -13,12 +13,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -169,7 +169,7 @@ fun Palette.watchColors(): WatchColors {
     val dark = light(dial) < 0.5f
     val steel = if (dark) 0x6c757e else 0xc9ccd0
     // A little of the accent warms or cools the metal, and the strap takes the darker of the two main colours.
-    return WatchColors(Material(mix(steel, accent, if (dark) 0.3f else 0.12f), metal = true), Material(mix(if (dark) dial else ink, accent, 0.16f), metal = false))
+    return WatchColors(Material(mix(steel, accent, if (dark) 0.18f else 0.05f), metal = true), Material(mix(if (dark) dial else ink, accent, 0.07f), metal = false))
 }
 
 /** Names a part of an opened watch, at a place on its layer. The dial has the radius 1, y points up. */
@@ -198,9 +198,9 @@ fun Stage(watches: List<StageWatch>, modifier: Modifier = Modifier, time: FaceTi
     val target by rememberUpdatedState(pose)
     var frame by remember { mutableLongStateOf(0L) }
     val floating by rememberUpdatedState(alive)
-    // A recomposition can bring new goals, so it wakes a resting stage.
+    // New goals wake a resting stage, whether they come from a finger or from a new composition.
     val wake = remember { Channel<Unit>(Channel.CONFLATED) }
-    SideEffect { wake.trySend(Unit) }
+    LaunchedEffect(watches.size) { snapshotFlow { floating to watches.indices.map { target(it, 0f) } }.collect { wake.trySend(Unit) } }
     LaunchedEffect(watches.size) {
         var last = 0L
         var seconds = 0f

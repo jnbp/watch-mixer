@@ -199,7 +199,7 @@
     <string name="solid_open_text">Choose a part to change it.</string>
     <string name="solid_wrist_text">This is how you see it when you look down at your arm.</string>
     <string name="guide_start_title">Mix your watch</string>
-    <string name="guide_start_text">Dial, hands, colors: every part is yours. Three steps, and it is on your wrist.</string>
+    <string name="guide_start_text">Dial, hands, colours: every part is yours. Three steps, and it is on your wrist.</string>
     <string name="guide_start">Let’s go</string>
     <string name="guide_skip">Skip</string>
     <string name="guide_step">Step %1$d of 3</string>
@@ -220,7 +220,7 @@
     <string name="guide_send">Send to the watch</string>
     <string name="guide_keep">Keep this look</string>
     <string name="guide_on_title">Switch it on</string>
-    <string name="guide_on_text">Open Watch Mixer on the watch and tap “Use this face”.</string>
+    <string name="guide_on_text">Open Watch Mixer on the watch and tap “Use this face”. If the button is not there, hold the current watch face and pick Watch Mixer.</string>
     <string name="guide_on">Use this face</string>
     <string name="guide_is_on">It is on</string>
     <string name="guide_done_title">It is yours</string>
@@ -231,7 +231,7 @@
     <string name="backup_never">Not collected yet. Android does this by itself, usually at night while the phone is charging.</string>
     <string name="backup_looks">Your looks</string>
     <string name="backup_fields">Fields on the watch face</string>
-    <string name="backup_plan">Schedule</string>
+    <string name="backup_plan">Time plan</string>
     <string name="backup_text">Android keeps this in your Google account if the backup is on in the settings of your phone, usually under System. On a new phone your looks are back, and you send them to the watch once more.</string>
     <string name="backup_open">Open phone settings</string>
     <string name="guide_repeat">Set up the watch</string>

@@ -220,7 +220,7 @@
     <string name="guide_send">Auf die Uhr senden</string>
     <string name="guide_keep">Look behalten</string>
     <string name="guide_on_title">Schalt sie ein</string>
-    <string name="guide_on_text">Öffne Watch Mixer auf der Uhr und tippe auf „Einschalten“.</string>
+    <string name="guide_on_text">Öffne Watch Mixer auf der Uhr und tippe auf „Einschalten“. Fehlt der Knopf, halte das aktuelle Watchface gedrückt und wähle Watch Mixer.</string>
     <string name="guide_on">Einschalten</string>
     <string name="guide_is_on">Ist eingeschaltet</string>
     <string name="guide_done_title">Sie gehört dir</string>

@@ -98,7 +98,9 @@ fun runningTime(glide: Boolean): State<FaceTime> {
     val context = LocalContext.current
     return produceState(now(context), glide) {
         while (true) {
-            if (glide) withFrameMillis { } else delay(1000 - System.currentTimeMillis() % 1000)
+            // Android pauses the frames while the app is not on screen.
+            withFrameMillis { }
+            if (!glide) delay(1000 - System.currentTimeMillis() % 1000)
             value = now(context)
         }
     }

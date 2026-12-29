@@ -28,12 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Draft
 import io.github.jnbp.watchmixer.R
@@ -59,7 +61,9 @@ fun Preview3d(model: AppModel, draft: Draft, onClose: () -> Unit) {
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh).windowInsetsPadding(WindowInsets.safeDrawing),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The strap of a turned watch reaches beyond the stage, below these bars.
+        val back = MaterialTheme.colorScheme.surfaceContainerHigh
+        Row(Modifier.zIndex(1f).fillMaxWidth().background(back).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClose) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
             Text(draft.name ?: stringResource(templateName(draft.template)), style = MaterialTheme.typography.titleMedium)
         }
@@ -77,7 +81,11 @@ fun Preview3d(model: AppModel, draft: Draft, onClose: () -> Unit) {
                 Solid.WRIST -> Pose(y = 0.1f, pitch = -0.85f + pitch, yaw = 0.32f + yaw, scale = 1.05f)
             }
         }
-        Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+        Column(
+            Modifier.fillMaxWidth().background(Brush.verticalGradient(0f to back.copy(alpha = 0f), 0.2f to back)).padding(start = 16.dp, end = 16.dp, top = 44.dp, bottom = 16.dp),
+            Arrangement.spacedBy(12.dp),
+            Alignment.CenterHorizontally,
+        ) {
             Text(stringResource(mode.text), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (mode == Solid.OPEN) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {

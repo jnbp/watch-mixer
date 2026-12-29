@@ -111,6 +111,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         private set
     val log = mutableStateListOf<String>()
     private var waiting: Job? = null
+    private var opening: Job? = null
     private var sendAgain = false
 
     /** What the watch said to the current transfer. It can come before sending returns. */
@@ -253,6 +254,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     fun guideTo(step: GuideStep) {
         // What an earlier transfer said would skip the step.
         if (step == GuideStep.LOOK && !sending) sendState = SendState.IDLE
+        opening?.cancel()
         opened = Opened.NO
         guide = step
     }
@@ -263,19 +265,27 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         page = next
     }
 
-    /** Puts a ready-made look first, where the watch starts. False if there is no room for it. */
-    fun use(template: Template): Boolean {
-        val known = library.looks.firstOrNull { it.template == template.id && it.name == null && it.design == template.design }
-        if (known == null && isFull) return false
-        moveToFront(known ?: SavedLook(System.currentTimeMillis(), template.id, null, template.design))
-        return true
+    /** What the guide offers: the first own looks, and ready-made ones as long as there is room. */
+    fun guideLooks(starters: List<Template>): List<SavedLook> {
+        val looks = library.looks
+        if (isFull) return looks.take(6)
+        val new = starters.filter { starter -> looks.none { it.template == starter.id && it.name == null && it.design == starter.design } }
+        // The negative numbers mark what is not saved yet.
+        return (looks.take(2) + new.mapIndexed { index, template -> SavedLook(-1L - index, template.id, null, template.design) }).take(6)
+    }
+
+    /** Puts a look of [guideLooks] first, where the watch starts. */
+    fun use(look: SavedLook) {
+        val known = library.looks.firstOrNull { it.id == look.id || (it.template == look.template && it.name == look.name && it.design == look.design) }
+        if (known != null) moveToFront(known) else if (!isFull) moveToFront(look.copy(id = System.currentTimeMillis()))
     }
 
     val sending: Boolean get() = sendState == SendState.BUSY || sendState == SendState.WAITING
 
     /** Opens the watch app on the watch, or the Play Store there if [store]. */
     fun openOnWatch(store: Boolean) {
-        viewModelScope.launch {
+        opening?.cancel()
+        opening = viewModelScope.launch {
             opened = try {
                 val watch = link.watch()
                 if (watch == null) {
