@@ -17,7 +17,7 @@ android {
         minSdk = 31
         targetSdk = 37
         versionCode = 5
-        versionName = "0.1.0"
+        versionName = "0.1.1"
     }
 
     // The fonts: the app draws its previews with the same files the watch gets.

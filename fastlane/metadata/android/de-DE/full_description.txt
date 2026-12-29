@@ -2,6 +2,8 @@ Such dir ein Zifferblatt aus, ändere jedes Teil davon und schick es auf deine U
 
 • 30 Vorlagen für den Anfang
 • Ziffern, Schrift, Striche, Zeiger, Sekunden, Datum, Fläche und Farben ändern
+• 20 Schriften, dazu deine eigene als Datei
+• Deine Uhr in 3D: drehen und zerlegen
 • Würfeln: Behalte, was dir gefällt, und lass den Rest neu mischen
 • Analog, digital oder beides
 • Vier runde Felder für Schritte, Puls, den nächsten Termin und mehr

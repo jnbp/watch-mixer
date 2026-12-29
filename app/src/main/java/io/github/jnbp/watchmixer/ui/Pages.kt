@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -178,10 +179,12 @@ private fun Rooms(model: AppModel) {
     val time by runningTime(wanted.glide && screen == Screen.MIXER)
     val colors = remember(hero.design, phone, time.hour) { hero.design.lookColors(phone, time.hour) }
 
-    LookTheme(colors) {
+    // On the home page the watch always mixes itself, the switch is for the own work.
+    val move = model.partsMove || screen == Screen.DISCOVER
+    LookTheme(colors, flowing = move) {
         BarIcons(light = colors.dark)
         val scheme = MaterialTheme.colorScheme
-        val glow by animateColorAsState(colors.glow, tween(800), label = "glow")
+        val glow by animateColorAsState(colors.glow, if (move) tween(800) else snap(), label = "glow")
         CompositionLocalProvider(LocalHero provides hero) {
             Box(
                 Modifier.fillMaxSize().background(scheme.background).drawBehind {
@@ -189,7 +192,7 @@ private fun Rooms(model: AppModel) {
                 },
             ) {
                 val fields = if (screen == Screen.DISCOVER) Fields() else model.library.fields
-                HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize())
+                HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize(), move)
                 BackHandler(enabled = screen == Screen.MINE || screen == Screen.WATCH) { model.page = Page.DISCOVER }
                 AnimatedContent(
                     screen,

@@ -39,7 +39,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -278,6 +281,9 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
                 label = "value",
             ) { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             if (part != null) {
+                IconToggleButton(model.showsAll, onCheckedChange = { model.showsAll = it }) {
+                    Icon(painterResource(if (model.showsAll) R.drawable.ic_row else R.drawable.ic_grid), stringResource(R.string.shows_all), Modifier.size(22.dp))
+                }
                 IconToggleButton(locked, onCheckedChange = { model.locked = if (it) model.locked + part.id else model.locked - part.id }) {
                     Icon(painterResource(if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open), stringResource(R.string.lock, stringResource(part.title)), Modifier.size(22.dp))
                 }
@@ -294,7 +300,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
     }
 }
 
-/** All variants in a row. The chosen one lies in the middle and is the largest. */
+/** The variants of a part, in a row or all at once. The chosen one is the largest. */
 @Composable
 private fun Reel(model: AppModel, part: Part, design: Design, onLoadFont: () -> Unit) {
     val isFont = part.id == "font"
@@ -306,32 +312,50 @@ private fun Reel(model: AppModel, part: Part, design: Design, onLoadFont: () -> 
         part.id == "colors" && design.phoneColors == PhoneColors.ALL -> -1
         else -> part.choices.indexOfFirst { it.isIn(design) }.let { if (it < 0) -1 else it + before }
     }
-    val state = rememberLazyListState(maxOf(0, selected))
-    LaunchedEffect(selected) { if (selected >= 0) state.animateScrollToItem(selected) }
     val touch = LocalHapticFeedback.current
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        LazyRow(
-            state = state, modifier = Modifier.padding(vertical = 10.dp), contentPadding = PaddingValues(horizontal = (maxWidth - OPTION) / 2),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), flingBehavior = rememberSnapFlingBehavior(state),
-        ) {
-            if (isFont) {
-                item {
-                    OwnFontOption(model, own, onUse = { model.edit(design.copy(font = FaceFont.OWN)) }, onLoad = onLoadFont)
-                }
-            }
-            itemsIndexed(part.choices) { index, choice ->
-                val name = stringResource(choice.label)
-                Variant(name, index + before == selected, onClick = { touch.performHapticFeedback(HapticFeedbackType.SegmentTick); model.edit(choice.apply(design)) }) {
-                    val changed = choice.apply(design)
-                    when (part.id) {
-                        "font" -> Digits(changed.font)
-                        "colors" -> Swatch(changed.colors)
-                        else -> FaceView(changed, Modifier.fillMaxSize(), ambient = part.id == "alwaysOn")
-                    }
+    // Index -1 is the own font.
+    val variant: @Composable (Int) -> Unit = { index ->
+        if (index < 0) {
+            OwnFontOption(model, own, onUse = { model.edit(design.copy(font = FaceFont.OWN)) }, onLoad = onLoadFont)
+        } else {
+            val choice = part.choices[index]
+            Variant(stringResource(choice.label), index + before == selected, onClick = { touch.performHapticFeedback(HapticFeedbackType.SegmentTick); model.edit(choice.apply(design)) }) {
+                val changed = choice.apply(design)
+                when (part.id) {
+                    "font" -> Digits(changed.font)
+                    "colors" -> Swatch(changed.colors)
+                    else -> FaceView(changed, Modifier.fillMaxSize(), ambient = part.id == "alwaysOn")
                 }
             }
         }
     }
+    val indices = (-before..part.choices.lastIndex).toList()
+    AnimatedContent(model.showsAll, label = "layout") { all -> if (all) AllVariants(indices, selected, variant) else VariantRow(indices, selected, variant) }
+}
+
+/** The chosen variant lies in the middle, and the row follows it. */
+@Composable
+private fun VariantRow(indices: List<Int>, selected: Int, variant: @Composable (Int) -> Unit) {
+    val state = rememberLazyListState(maxOf(0, selected))
+    LaunchedEffect(selected) { if (selected >= 0) state.animateScrollToItem(selected) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        LazyRow(
+            state = state, modifier = Modifier.padding(vertical = 10.dp), contentPadding = PaddingValues(horizontal = (maxWidth - OPTION) / 2),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), flingBehavior = rememberSnapFlingBehavior(state),
+        ) { items(indices, key = { it }) { variant(it) } }
+    }
+}
+
+/** All variants at a glance, to compare them without scrolling to the side. */
+@Composable
+private fun AllVariants(indices: List<Int>, selected: Int, variant: @Composable (Int) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val columns = ((maxWidth - 24.dp) / OPTION).toInt().coerceAtLeast(1)
+    val state = rememberLazyGridState()
+    LaunchedEffect(Unit) { if (selected >= 0) state.scrollToItem(selected / columns * columns) }
+    LazyVerticalGrid(
+        GridCells.Fixed(columns), Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(max = OPTION * 2.6f), state,
+        contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+    ) { gridItems(indices, key = { it }) { Box(contentAlignment = Alignment.Center) { variant(it) } } }
 }
 
 /** A round variant. Chosen, it grows with a small bounce and gets a ring. */
@@ -425,6 +449,7 @@ private fun PartBar(model: AppModel) {
 private fun Motion(model: AppModel, design: Design) = Column(Modifier.padding(vertical = 6.dp)) {
     Option(stringResource(R.string.glide), stringResource(R.string.glide_text), design.glide) { model.edit(design.copy(glide = it)) }
     Option(stringResource(R.string.depth), stringResource(R.string.depth_text), design.depth) { model.edit(design.copy(depth = it)) }
+    PartsMove(model)
 }
 
 @Composable

@@ -4,3 +4,4 @@
 • Zehn neue Vorlagen, jetzt 30, nach Stimmung sortiert
 • Felder belegst du direkt auf der Uhr
 • Einrichtung, die dich Schritt für Schritt führt
+• Alle Varianten auf einmal als Raster, Animation beim Wechseln abschaltbar

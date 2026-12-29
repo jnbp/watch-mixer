@@ -1,6 +1,7 @@
 package io.github.jnbp.watchmixer.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,12 +117,13 @@ val LocalLookColors = staticCompositionLocalOf<LookColors> { error("No look") }
 
 /** The theme made from a look. A new look flows in slowly. */
 @Composable
-fun LookTheme(look: LookColors, content: @Composable () -> Unit) {
-    val dial by animateColorAsState(look.dial, tween(800), label = "dial")
-    val ink by animateColorAsState(look.ink, tween(800), label = "ink")
-    val accent by animateColorAsState(look.accent, tween(800), label = "accent")
+fun LookTheme(look: LookColors, flowing: Boolean = true, content: @Composable () -> Unit) {
+    val flow = if (flowing) tween<Color>(800) else snap()
+    val dial by animateColorAsState(look.dial, flow, label = "dial")
+    val ink by animateColorAsState(look.ink, flow, label = "ink")
+    val accent by animateColorAsState(look.accent, flow, label = "accent")
     val now = LookColors(dial, ink, accent, look.dark)
-    val back by animateColorAsState(look.back, tween(800), label = "back")
+    val back by animateColorAsState(look.back, flow, label = "back")
     val scheme = remember(now, back) {
         fun on(part: Float) = lerp(back, ink, part)
         fun light(part: Float) = lerp(back, if (now.dark) lerp(dial, ink, 0.12f) else dial, part)

@@ -193,6 +193,21 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         changed = true
     }
 
+    private val partsMoveState = mutableStateOf(device.partsMove)
+    var partsMove: Boolean
+        get() = partsMoveState.value
+        set(value) {
+            partsMoveState.value = value
+            device.partsMove = value
+        }
+    private val showsAllState = mutableStateOf(device.showsAll)
+    var showsAll: Boolean
+        get() = showsAllState.value
+        set(value) {
+            showsAllState.value = value
+            device.showsAll = value
+        }
+
     var hasOwnFont by mutableStateOf(OwnFont.exists(application))
         private set
 

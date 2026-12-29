@@ -269,4 +269,8 @@
     <string name="edit">Change</string>
     <string name="backup_own_font">Your own font</string>
     <string name="sending">Sending</string>
+    <string name="mixer">Mixer</string>
+    <string name="parts_move">Animate changes</string>
+    <string name="parts_move_text">New parts lift off and settle. Turn it off to compare quickly. Applies only in this app.</string>
+    <string name="shows_all">Show all variants at once</string>
 </resources>

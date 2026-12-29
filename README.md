@@ -34,7 +34,7 @@
 </table>
 
 > [!NOTE]
-> Version 0.1.0 is an early version. The core works from the template to the watch; see the [roadmap](#roadmap) for what is missing.
+> Watch Mixer is at an early stage. The core works from the template to the watch; see the [roadmap](#roadmap) for what is missing.
 
 ## Features
 

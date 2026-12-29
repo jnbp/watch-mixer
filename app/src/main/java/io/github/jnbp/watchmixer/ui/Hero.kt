@@ -118,10 +118,10 @@ fun HeroSpace(
 
 /** Draws the large watch over the whole screen, behind the pages. */
 @Composable
-fun HeroStage(hero: Hero, wanted: Design, fields: Fields, time: FaceTime, modifier: Modifier) {
+fun HeroStage(hero: Hero, wanted: Design, fields: Fields, time: FaceTime, modifier: Modifier, partsMove: Boolean) {
     LaunchedEffect(wanted) {
         val part = wanted.changedFrom(hero.design)
-        if (part != null && ValueAnimator.areAnimatorsEnabled()) {
+        if (part != null && partsMove && ValueAnimator.areAnimatorsEnabled()) {
             hero.lifted = part
             delay(420)
             hero.design = wanted

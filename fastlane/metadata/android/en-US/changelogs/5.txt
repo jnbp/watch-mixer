@@ -4,3 +4,4 @@
 • Ten new templates, now 30, sorted by mood
 • Fill the fields right on the watch
 • A setup guide that leads you step by step
+• All variants at once in a grid, and the animation of changes can be turned off

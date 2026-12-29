@@ -269,4 +269,8 @@
     <string name="edit">Anpassen</string>
     <string name="backup_own_font">Deine eigene Schrift</string>
     <string name="sending">Wird gesendet</string>
+    <string name="mixer">Mischer</string>
+    <string name="parts_move">Wechsel animieren</string>
+    <string name="parts_move_text">Neue Teile heben ab und setzen sich ein. Ausgeschaltet vergleichst du schneller. Gilt nur hier in der App.</string>
+    <string name="shows_all">Alle Varianten auf einmal zeigen</string>
 </resources>

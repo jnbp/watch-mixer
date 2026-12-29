@@ -53,11 +53,15 @@ fun SettingsPage(model: AppModel, onBack: () -> Unit) {
             Note(stringResource(R.string.backup_text))
             Wide(stringResource(R.string.backup_open)) { openBackupSettings(context) }
         }
+        Card(stringResource(R.string.mixer), null) { PartsMove(model) }
         Card(stringResource(R.string.guide_repeat), stringResource(R.string.guide_repeat_text)) {
             Wide(stringResource(R.string.guide_start)) { onBack(); model.guideTo(GuideStep.START) }
         }
     }
 }
+
+@Composable
+fun PartsMove(model: AppModel) = Option(stringResource(R.string.parts_move), stringResource(R.string.parts_move_text), model.partsMove) { model.partsMove = it }
 
 @Composable
 private fun Item(@DrawableRes icon: Int, text: String) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
