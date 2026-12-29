@@ -17,6 +17,11 @@ class DeviceNotes(context: Context) {
         get() = preferences.getBoolean("partsMove", true)
         set(value) = preferences.edit { putBoolean("partsMove", value) }
 
+    /** The colours of the phone in the watch face that was sent last. */
+    var sentColors: String?
+        get() = preferences.getString("sentColors", null)
+        set(value) = preferences.edit { putString("sentColors", value) }
+
     /** The mixer shows all variants at once instead of a row. */
     var showsAll: Boolean
         get() = preferences.getBoolean("showsAll", false)

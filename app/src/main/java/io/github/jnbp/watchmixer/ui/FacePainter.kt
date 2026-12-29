@@ -59,6 +59,8 @@ data class FaceTime(
         Turn.NONE -> 0f
         Turn.HOUR -> hour % 12 * 30f + minute * 0.5f
         Turn.MINUTE -> minute * 6f
+        Turn.HOUR_SMOOTH -> hour % 12 * 30f + minute * 0.5f + second / 120
+        Turn.MINUTE_SMOOTH -> minute * 6f + second * 0.1f
         Turn.SECOND -> second.toInt() * 6f
         Turn.SECOND_SMOOTH -> second * 6f
         Turn.DAY -> hour * 15f + minute * 0.25f

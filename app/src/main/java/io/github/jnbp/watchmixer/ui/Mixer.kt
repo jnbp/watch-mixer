@@ -55,6 +55,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -231,8 +232,11 @@ private fun LiveWatch(model: AppModel, design: Design, modifier: Modifier, onSol
         turnable = true,
         message = message,
     ) {
-        FilledTonalIconButton(onSolid, Modifier.align(Alignment.BottomEnd).padding(end = 14.dp).size(48.dp)) {
-            Icon(painterResource(R.drawable.ic_solid), stringResource(R.string.solid))
+        Column(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp), Arrangement.spacedBy(10.dp)) {
+            FilledTonalIconToggleButton(model.partsMove, onCheckedChange = { model.partsMove = it }, Modifier.size(48.dp)) {
+                Icon(painterResource(if (model.partsMove) R.drawable.ic_animated else R.drawable.ic_still), stringResource(R.string.parts_move))
+            }
+            FilledTonalIconButton(onSolid, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_solid), stringResource(R.string.solid)) }
         }
     }
 }
@@ -541,7 +545,6 @@ private fun PartBar(model: AppModel) {
 private fun Motion(model: AppModel, design: Design) = Column(Modifier.padding(vertical = 6.dp)) {
     Option(stringResource(R.string.glide), stringResource(R.string.glide_text), design.glide) { model.edit(design.copy(glide = it)) }
     Option(stringResource(R.string.depth), stringResource(R.string.depth_text), design.depth) { model.edit(design.copy(depth = it)) }
-    PartsMove(model)
 }
 
 @Composable

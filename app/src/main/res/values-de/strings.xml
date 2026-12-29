@@ -26,9 +26,9 @@
     <string name="discard">Verwerfen</string>
     <string name="leave_title">Änderungen behalten?</string>
     <string name="glide">Gleitender Sekundenzeiger</string>
-    <string name="glide_text">Läuft fließend, braucht etwas mehr Akku</string>
+    <string name="glide_text">Alle Zeiger laufen fließend. Braucht etwas mehr Akku, solange das Display an ist.</string>
     <string name="depth">Tiefe</string>
-    <string name="depth_text">Zeiger und Zifferblatt verschieben sich, wenn du das Handgelenk neigst</string>
+    <string name="depth_text">Zeiger und Zifferblatt verschieben sich, wenn du das Handgelenk neigst. Braucht etwas mehr Akku, solange das Display an ist.</string>
     <string name="date_note">Liegt dort ein Feld, weicht das Datum aus oder entfällt.</string>
     <string name="always_on_note">So sieht die Uhr aus, wenn sie ruht. Wenig Licht spart Akku.</string>
     <string name="send_all">Alle Looks senden</string>
@@ -204,7 +204,7 @@
     <string name="part_phone_colors">Handyfarben</string>
     <string name="phone_colors_accents">Nur Akzente</string>
     <string name="phone_colors_all">Alles</string>
-    <string name="phone_colors_note">Farben vom Telefon passen zum Hintergrundbild und werden beim Senden übernommen. Bei „Nur Akzente“ behält das Zifferblatt die Farben, die du unter „Farben“ auswählst.</string>
+    <string name="phone_colors_note">Farben vom Telefon passen zum Hintergrundbild. Ändern sie sich, zieht die Uhr von selbst nach. Bei „Nur Akzente“ behält das Zifferblatt die Farben, die du unter „Farben“ auswählst.</string>
     <string name="settings">Einstellungen</string>
     <string name="solid">In 3D ansehen</string>
     <string name="solid_turn">Drehen</string>
@@ -222,7 +222,6 @@
     <string name="guide_search_text">Das dauert nur einen Moment.</string>
     <string name="guide_missing_title">Hol Watch Mixer auf die Uhr</string>
     <string name="guide_missing_text">Auf der Uhr öffnet sich der Play Store. Sobald die App da ist, geht es von selbst weiter. Das kann ein paar Minuten dauern.</string>
-    <string name="guide_installed">Ist schon drauf</string>
     <string name="guide_lost_title">Deine Uhr ist gerade nicht erreichbar</string>
     <string name="guide_lost_text">Leg sie neben das Handy. Sobald sie da ist, geht es von selbst weiter.</string>
     <string name="guide_lost_check">Ist Bluetooth an? Ist die Uhr mit diesem Handy gekoppelt? Läuft auf ihr Wear OS 6 oder neuer?</string>
@@ -235,9 +234,8 @@
     <string name="guide_send">Auf die Uhr senden</string>
     <string name="guide_keep">Look behalten</string>
     <string name="guide_on_title">Schalt sie ein</string>
-    <string name="guide_on_text">Öffne Watch Mixer auf der Uhr und tippe auf „Einschalten“. Fehlt der Knopf, halte das aktuelle Watchface gedrückt und wähle Watch Mixer.</string>
+    <string name="guide_on_text">Watch Mixer öffnet sich auf der Uhr. Tippe dort auf „Einschalten“. Fehlt der Knopf, halte das aktuelle Watchface gedrückt und wähle Watch Mixer.</string>
     <string name="guide_on">Einschalten</string>
-    <string name="guide_is_on">Ist eingeschaltet</string>
     <string name="guide_done_title">Sie gehört dir</string>
     <string name="guide_done_text">Halte das Zifferblatt auf der Uhr gedrückt, um den Look zu wechseln.</string>
     <string name="guide_more">Weitere Looks entdecken</string>
@@ -269,9 +267,7 @@
     <string name="edit">Anpassen</string>
     <string name="backup_own_font">Deine eigene Schrift</string>
     <string name="sending">Wird gesendet</string>
-    <string name="mixer">Mischer</string>
     <string name="parts_move">Wechsel animieren</string>
-    <string name="parts_move_text">Neue Teile heben ab und setzen sich ein. Ausgeschaltet vergleichst du schneller. Gilt nur hier in der App.</string>
     <string name="shows_all">Alle Varianten auf einmal zeigen</string>
     <string name="part_rim">Rand</string>
     <string name="part_extra">Extra</string>
@@ -349,4 +345,9 @@
     <string name="photo_note">Dasselbe Foto, das du auch als Fläche des Zifferblatts nehmen kannst.</string>
     <string name="colors_mix">Eigene Farben mischen</string>
     <string name="photo_other">Anderes Foto auswählen</string>
+    <string name="plan_never">Nie</string>
+    <string name="plan_weather">Bei Regen oder Schnee</string>
+    <string name="plan_low_battery">Uhr unter 20 %</string>
+    <string name="guide_next">Weiter</string>
+    <string name="guide_retry">Noch einmal versuchen</string>
 </resources>

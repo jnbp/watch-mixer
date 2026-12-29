@@ -59,11 +59,19 @@ data class Look(val label: String, val design: Design, val light: Palette = desi
 /** Which look the "Automatic" option shows when. The values are indices into [FaceSpec.looks]. */
 data class Schedule(val work: Int, val weekend: Int, val otherwise: Int, val workFrom: Int = 8, val workTo: Int = 18)
 
+/** Looks that "Automatic" shows before everything else: in rain or snow, and with an almost empty battery. */
+data class Occasions(val weather: Int? = null, val lowBattery: Int? = null)
+
 /** Everything that goes into one watch face package. */
-data class FaceSpec(val looks: List<Look>, val fields: Fields = Fields(), val schedule: Schedule? = null) {
+data class FaceSpec(
+    val looks: List<Look>, val fields: Fields = Fields(), val schedule: Schedule? = null, val occasions: Occasions = Occasions(),
+    /** "Automatic" shows this look at all times. */
+    val now: Int? = null,
+) {
     init {
         require(looks.size in 1..MAX_LOOKS) { "1 to $MAX_LOOKS looks, not ${looks.size}" }
         schedule?.let { for (index in listOf(it.work, it.weekend, it.otherwise)) require(index in looks.indices) { "No look $index" } }
+        for (index in listOfNotNull(occasions.weather, occasions.lowBattery, now)) require(index in looks.indices) { "No look $index" }
     }
 
     companion object {

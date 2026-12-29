@@ -274,5 +274,65 @@
         <receiver
             android:name=".CounterTap"
             android:exported="false" />
+
+        <service
+            android:name=".BatteryTile"
+            android:description="@string/battery_tile"
+            android:exported="true"
+            android:icon="@drawable/ic_both"
+            android:label="@string/battery_both"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/battery_tile" />
+        </service>
+
+        <service
+            android:name=".CountdownTile"
+            android:description="@string/countdown_tile"
+            android:exported="true"
+            android:icon="@drawable/ic_countdown"
+            android:label="@string/countdown"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/countdown_tile" />
+        </service>
+
+        <service
+            android:name=".CounterTile"
+            android:description="@string/counter_tile"
+            android:exported="true"
+            android:icon="@drawable/ic_counter"
+            android:label="@string/counter"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/counter_tile" />
+        </service>
+
+        <service
+            android:name=".LooksTile"
+            android:description="@string/looks_tile"
+            android:exported="true"
+            android:icon="@drawable/ic_looks"
+            android:label="@string/looks"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/looks_tile" />
+        </service>
     </application>
 </manifest>

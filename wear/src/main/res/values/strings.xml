@@ -4,18 +4,16 @@
     <string name="battery_phone">Phone battery</string>
     <string name="battery_watch">Watch battery</string>
     <string name="battery_both">Both batteries</string>
-    <string name="none_installed">Send a watch face from the phone.</string>
+    <string name="none_installed">Pick a look on your phone and send it here.</string>
     <string name="open_on_phone">Open on the phone</string>
     <string name="look_at_phone">Look at your phone.</string>
     <string name="no_phone">No phone connected.</string>
     <string name="phone_failed">Nothing opened. Open Watch Mixer on the phone yourself.</string>
-    <string name="installed">Installed</string>
-    <string name="active">Active</string>
+    <string name="installed">It is here. Only switch it on.</string>
     <string name="activate">Use this face</string>
     <string name="activate_help">Hold the current watch face and pick Watch Mixer.</string>
-    <string name="remove">Remove</string>
-    <string name="slots">Free slots: %1$d</string>
-    <string name="unsupported">This watch cannot install watch faces from apps (%1$s).</string>
+    <string name="remove">Remove watch face</string>
+    <string name="unsupported">This watch cannot install watch faces from apps. It needs Wear OS 6 or later.</string>
     <string name="battery_description">Phone %1$s percent, watch %2$d percent</string>
     <string name="percent">%1$s percent</string>
     <string name="own_text">Own text</string>
@@ -27,4 +25,20 @@
     <string name="photo">Your photo</string>
     <string name="counter">Daily goal</string>
     <string name="counter_state">%1$d of %2$d</string>
+    <string name="looks">Looks</string>
+    <string name="battery_tile">Battery of watch and phone</string>
+    <string name="countdown_tile">Days up to your date</string>
+    <string name="counter_tile">Your daily goal, one tap for each</string>
+    <string name="looks_tile">Switch to another look</string>
+    <string name="countdown_empty">Choose a day in the app on your phone.</string>
+    <string name="counter_of">of %1$d</string>
+    <string name="look_coming">The look is on its way…</string>
+    <string name="look_sent">Here it comes. If nothing changes, choose “Automatic” when customising the watch face.</string>
+    <string name="look_failed">That did not work. Open Watch Mixer on your phone and try again.</string>
+    <plurals name="days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <string name="remove_sure">Really remove?</string>
+    <string name="current">On the watch</string>
 </resources>

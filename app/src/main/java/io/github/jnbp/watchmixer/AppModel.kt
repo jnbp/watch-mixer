@@ -1,7 +1,6 @@
 package io.github.jnbp.watchmixer
 
 import android.app.Application
-import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -12,7 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import io.github.jnbp.watchmixer.apk.FacePackager
+import io.github.jnbp.watchmixer.apk.FaceMaker
 import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.Library
 import io.github.jnbp.watchmixer.data.LibraryJson
@@ -26,21 +25,14 @@ import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.FieldValues
-import io.github.jnbp.watchmixer.face.Look
 import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.PhoneColors
-import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
+import io.github.jnbp.watchmixer.link.ColorWatch
 import io.github.jnbp.watchmixer.link.FieldLink
 import io.github.jnbp.watchmixer.link.WatchLink
-import io.github.jnbp.watchmixer.ui.FacePainter
-import io.github.jnbp.watchmixer.ui.colorsWith
-import io.github.jnbp.watchmixer.ui.phonePalette
-import io.github.jnbp.watchmixer.ui.sampleTime
-import io.github.jnbp.watchmixer.ui.scene
 import io.github.jnbp.watchmixer.ui.shuffle
-import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -176,7 +168,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     }
 
     private suspend fun shareValues() = try {
-        FieldLink.share(getApplication(), library.fields.values, OwnPhoto.bytes(getApplication()))
+        FieldLink.share(getApplication(), library, OwnPhoto.bytes(getApplication()))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -367,7 +359,10 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     /** Looks whether the watch app is there. Called whenever the app comes to the front. */
     fun checkWatch() {
         opened = Opened.NO
-        viewModelScope.launch { findWatch() }
+        viewModelScope.launch {
+            findWatch()
+            ColorWatch.check(getApplication())
+        }
     }
 
     suspend fun findWatch() {
@@ -484,37 +479,15 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             return SendState.NO_WATCH
         }
         if (!watch.announced) note("${watch.node.displayName} has not announced the watch app yet, trying anyway")
-        val spec = spec()
-        val face = FacePackager(getApplication()).build(spec, preview(spec))
-        note("${spec.looks.size} looks, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms, ${face.file.length() / 1024} KB")
+        val colors = ColorWatch.colors(getApplication())
+        val face = FaceMaker(getApplication()).make(library)
+        note("${library.looks.size} looks, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms, ${face.file.length() / 1024} KB")
         shareValues()
         link.send(watch.node, face)
+        device.sentColors = colors
+        ColorWatch.wait(getApplication())
         note("Sent to ${watch.node.displayName}")
         return SendState.WAITING
-    }
-
-    private fun spec(): FaceSpec {
-        val phone = phonePalette(getApplication())
-        // A photo can be missing on a new phone.
-        val looks = library.looks.take(FaceSpec.MAX_LOOKS).map { if (it.design.surface == Surface.PHOTO && !hasOwnPhoto) it.copy(design = it.design.copy(surface = Surface.PLAIN)) else it }
-        fun index(id: Long) = looks.indexOfFirst { it.id == id }.coerceAtLeast(0)
-        return FaceSpec(
-            looks = looks.mapIndexed { index, look ->
-                val colors = look.design.colorsWith(phone)
-                // Names have to be in the package already, so looks with a name of their own are numbered.
-                Look(if (look.name == null && look.template != null) "look_${look.template}" else "look_${index + 1}", look.design, colors.light, colors.dark)
-            },
-            fields = library.fields,
-            schedule = library.plan.takeIf { it.on }?.let { Schedule(index(it.work), index(it.weekend), index(it.otherwise), it.from, it.to) },
-        )
-    }
-
-    /** The picture the watch shows in its list of watch faces. */
-    private suspend fun preview(spec: FaceSpec): ByteArray = withContext(Dispatchers.Default) {
-        val time = sampleTime(getApplication())
-        val scene = spec.looks.first().design.scene(phonePalette(getApplication()), spec.fields, time.hour)
-        val picture = FacePainter(getApplication()).picture(450, scene, time, spec.fields)
-        ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
 
     private fun note(line: String) {

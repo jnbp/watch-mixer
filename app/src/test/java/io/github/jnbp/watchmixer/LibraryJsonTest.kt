@@ -36,7 +36,7 @@ class LibraryJsonTest {
                 )
             },
             fields = Fields(mapOf(Field.TOP to FieldSource.TIME, Field.LEFT to FieldSource.STEPS), size = 70, gap = 3, values = FieldValues("Hey \"you\"".take(7), countdown = 20_800, zone = "Asia/Tokyo", date = DatePattern.NUMBERS, goal = 5)),
-            plan = TimePlan(on = true, work = 1, weekend = 2, otherwise = 3, from = 9, to = 17),
+            plan = TimePlan(on = true, work = 1, weekend = 2, otherwise = 3, from = 9, to = 17, weather = 2, lowBattery = 3),
         )
         assertEquals(library, LibraryJson.read(LibraryJson.write(library)))
         assertEquals(Library(), LibraryJson.read(LibraryJson.write(Library())))

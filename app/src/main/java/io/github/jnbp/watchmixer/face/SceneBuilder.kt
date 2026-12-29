@@ -334,7 +334,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
     // ---- hands ----
 
     private fun hands(): List<Layer> = buildList {
-        if (analog) addAll(pair(design.hands, handColor, outline = null))
+        if (analog) addAll(pair(design.hands, handColor, outline = null).map(::gliding))
         when (seconds) {
             Seconds.HAND -> if (analog) {
                 add(Layer(smooth, listOf(Bar(1.6f, -22f, 82f, 0.8f, accent))))
@@ -350,6 +350,12 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
             Seconds.NONE -> Unit
         }
         if (analog && seconds != Seconds.HAND && seconds != Seconds.LOOP) add(still(Disc(0f, 0f, 3.6f, handColor)))
+    }
+
+    /** With gliding seconds the other hands do not jump either. */
+    private fun gliding(layer: Layer): Layer {
+        if (!design.glide) return layer
+        return Layer(if (layer.turn == Turn.HOUR) Turn.HOUR_SMOOTH else Turn.MINUTE_SMOOTH, layer.shapes)
     }
 
     /** Hour and minute hand, filled or, for the always-on screen, as an [outline]. */

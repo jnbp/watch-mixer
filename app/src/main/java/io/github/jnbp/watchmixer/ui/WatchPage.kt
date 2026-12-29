@@ -264,6 +264,12 @@ private fun PlanSettings(model: AppModel) {
         fun known(id: Long, index: Int) = if (looks.any { it.id == id }) id else looks[index % looks.size].id
         model.change { it.copy(plan = plan.copy(on = on, work = known(plan.work, 0), weekend = known(plan.weekend, 1), otherwise = known(plan.otherwise, 2))) }
     }
+    val never = stringResource(R.string.plan_never)
+    @Composable
+    fun occasion(title: Int, id: Long, set: (Long) -> Unit) =
+        Pick(stringResource(title), looks.firstOrNull { it.id == id }?.title() ?: never, listOf(null) + looks, { it?.title() ?: never }) { set(it?.id ?: 0) }
+    occasion(R.string.plan_weather, plan.weather) { id -> model.change { it.copy(plan = it.plan.copy(weather = id)) } }
+    occasion(R.string.plan_low_battery, plan.lowBattery) { id -> model.change { it.copy(plan = it.plan.copy(lowBattery = id)) } }
     if (!plan.on) return
     @Composable
     fun row(title: Int, id: Long, set: (Long) -> Unit) {

@@ -10,8 +10,10 @@ import com.google.android.gms.wearable.Wearable
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /** Leads to the phone app: opens it, or its page in the Play Store on the phone if it is missing. */
 class PhoneApp(private val context: Context) {
@@ -32,6 +34,37 @@ class PhoneApp(private val context: Context) {
     } catch (e: Exception) {
         Log.w("WatchMixer", "Phone not reached", e)
         Result.FAILED
+    }
+
+    /** Asks the phone to show the look with this [id] and waits until it is on its way. */
+    suspend fun show(id: String): Result = try {
+        val phone = Wearable.getCapabilityClient(context).getCapability("watch_mixer_phone", CapabilityClient.FILTER_REACHABLE).await().nodes.firstOrNull()
+        if (phone == null) {
+            Result.NO_PHONE
+        } else {
+            val answer = withTimeout(40_000) { Wearable.getMessageClient(context).sendRequest(phone.id, "/look", id.toByteArray()).await() }
+            if (String(answer) == "ok") Result.OPENED.also { FieldValues(context).current = id } else Result.FAILED
+        }
+    } catch (e: TimeoutCancellationException) {
+        Result.FAILED
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("WatchMixer", "Look not switched", e)
+        Result.FAILED
+    }
+
+    /** Tells the phone that the face was switched on, so its setup guide can go on. */
+    suspend fun activated() {
+        try {
+            for (node in Wearable.getNodeClient(context).connectedNodes.await()) {
+                Wearable.getMessageClient(context).sendMessage(node.id, "/result", "switched on, active: true".toByteArray()).await()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.i("WatchMixer", "Phone not told: $e")
+        }
     }
 
     private suspend fun start(node: String, address: String): Boolean = withContext(Dispatchers.IO) {

@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
  * Writes a [FaceSpec] as a Watch Face Format document (version 4).
  *
  * All looks sit in one watch face as options of one setting, so they can be switched on the watch
- * without the phone. Option 0, "Automatic", picks a look by weekday and hour. The watch evaluates
+ * without the phone. Option 0, "Automatic", picks a look by weekday, hour, weather and battery. The watch evaluates
  * that itself, no app has to run for it.
  */
 class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
@@ -64,23 +64,40 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         }
         tag("ListConfiguration", "id" to LOOK) {
             tag("ListOption", "id" to 0) {
-                val schedule = spec.schedule
-                if (schedule == null) {
-                    lookGroup("first", 0)
+                val (weather, lowBattery) = spec.occasions
+                val now = spec.now
+                if (now != null) {
+                    lookGroup("now", now)
+                } else if (weather == null && lowBattery == null) {
+                    byTime(::lookGroup)
                 } else {
                     tag("Condition") {
                         tag("Expressions") {
-                            expression("weekend", "[DAY_OF_WEEK] == 1 || [DAY_OF_WEEK] == 7")
-                            expression("work", "[HOUR_0_23] >= ${schedule.workFrom} && [HOUR_0_23] < ${schedule.workTo}")
+                            if (lowBattery != null) expression("low", "[BATTERY_PERCENT] < $LOW_BATTERY")
+                            if (weather != null) expression("wet", "[WEATHER.IS_AVAILABLE] && (" + WET.joinToString(" || ") { "[WEATHER.CONDITION] == $it" } + ")")
                         }
-                        // The first match wins, so "work" is only reached from Monday to Friday.
-                        tag("Compare", "expression" to "weekend") { lookGroup("weekend", schedule.weekend) }
-                        tag("Compare", "expression" to "work") { lookGroup("work", schedule.work) }
-                        tag("Default") { lookGroup("otherwise", schedule.otherwise) }
+                        // The first match wins.
+                        if (lowBattery != null) tag("Compare", "expression" to "low") { lookGroup("low", lowBattery) }
+                        if (weather != null) tag("Compare", "expression" to "wet") { lookGroup("wet", weather) }
+                        tag("Default") { byTime(::lookGroup) }
                     }
                 }
             }
             spec.looks.indices.forEach { index -> tag("ListOption", "id" to index + 1) { lookGroup("fixed", index) } }
+        }
+    }
+
+    private fun byTime(look: (String, Int) -> Unit) {
+        val schedule = spec.schedule ?: return look("first", 0)
+        tag("Condition") {
+            tag("Expressions") {
+                expression("weekend", "[DAY_OF_WEEK] == 1 || [DAY_OF_WEEK] == 7")
+                expression("work", "[HOUR_0_23] >= ${schedule.workFrom} && [HOUR_0_23] < ${schedule.workTo}")
+            }
+            // The first match wins, so "work" is only reached from Monday to Friday.
+            tag("Compare", "expression" to "weekend") { look("weekend", schedule.weekend) }
+            tag("Compare", "expression" to "work") { look("work", schedule.work) }
+            tag("Default") { look("otherwise", schedule.otherwise) }
         }
     }
 
@@ -163,6 +180,8 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         Turn.NONE -> "0"
         Turn.HOUR -> "[HOUR_0_11] * 30 + [MINUTE] * 0.5"
         Turn.MINUTE -> "[MINUTE] * 6"
+        Turn.HOUR_SMOOTH -> "[HOUR_0_11] * 30 + [MINUTE] * 0.5 + [SECOND] / 120"
+        Turn.MINUTE_SMOOTH -> "[MINUTE] * 6 + [SECOND] * 0.1"
         Turn.SECOND -> "[SECOND] * 6"
         Turn.SECOND_SMOOTH -> "[SECOND_MILLISECOND] * 6"
         Turn.DAY -> "[HOUR_0_23] * 15 + [MINUTE] * 0.25"
@@ -225,12 +244,11 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         val place = arrayOf<Pair<String, Any>>(
             "x" to (at(label.x) - width / 2f).roundToInt(), "y" to (at(label.y + offset) - height / 2f).roundToInt(), "width" to width, "height" to height,
         )
-        fun font(content: (() -> Unit)?) =
-            tag("Font", "family" to label.font.resource, "size" to label.size * PX, "color" to label.color, content = content)
+        val font = arrayOf<Pair<String, Any>>("family" to label.font.resource, "size" to label.size * PX, "color" to label.color)
         fun clock(format: String) = tag("DigitalClock", *place) {
-            tag("TimeText", "x" to 0, "y" to 0, "width" to width, "height" to height, "format" to format, "hourFormat" to "SYNC_TO_DEVICE", "align" to "CENTER") { font(null) }
+            tag("TimeText", "x" to 0, "y" to 0, "width" to width, "height" to height, "format" to format, "hourFormat" to "SYNC_TO_DEVICE", "align" to "CENTER") { tag("Font", *font) }
         }
-        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to "CENTER") { font { line(content) } } }
+        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to "CENTER") { written("Font", content, *font) } }
         when (val value = label.value) {
             is LabelValue.Fixed -> text(value.text)
             LabelValue.Hours -> clock("hh")
@@ -342,9 +360,10 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private fun complicationText(y: Int, textSize: Float) =
         tag("PartText", "x" to scaled(13), "y" to y, "width" to size - 2 * scaled(13), "height" to scaled(32)) {
             tag("Text", "align" to "CENTER", "ellipsis" to "TRUE", "maxLines" to 1) {
-                tag("Font", "family" to "SYNC_TO_DEVICE", "size" to textSize * size / DRAWN_FOR, "weight" to "SEMI_BOLD", "color" to "#ffffffff") {
-                    line("<Template><![CDATA[%s]]><Parameter expression=\"[COMPLICATION.TEXT]\"/></Template>")
-                }
+                written(
+                    "Font", "<Template><![CDATA[%s]]><Parameter expression=\"[COMPLICATION.TEXT]\"/></Template>",
+                    "family" to "SYNC_TO_DEVICE", "size" to textSize * size / DRAWN_FOR, "weight" to "SEMI_BOLD", "color" to "#ffffffff",
+                )
             }
         }
 
@@ -366,7 +385,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private fun expression(name: String, value: String) = line("<Expression name=\"$name\"><![CDATA[$value]]></Expression>")
 
     private fun tag(name: String, vararg attributes: Pair<String, Any>, content: (() -> Unit)? = null) {
-        val start = attributes.joinToString("", prefix = "<$name") { (key, value) -> " $key=\"${escape(value)}\"" }
+        val start = start(name, attributes)
         if (content == null) return line("$start/>")
         line("$start>")
         depth++
@@ -374,6 +393,12 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         depth--
         line("</$name>")
     }
+
+    /** An element with [text] and nothing else on one line. A watch also draws the blanks around a text, which pushes it aside. */
+    private fun written(name: String, text: String, vararg attributes: Pair<String, Any>) = line("${start(name, attributes)}>$text</$name>")
+
+    private fun start(name: String, attributes: Array<out Pair<String, Any>>) =
+        attributes.joinToString("", prefix = "<$name") { (key, value) -> " $key=\"${escape(value)}\"" }
 
     private fun line(text: String) {
         repeat(depth) { out.append("  ") }
@@ -401,5 +426,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         const val LOOK = "look"
         const val NIGHT_FROM = 20
         const val NIGHT_TO = 7
+        const val LOW_BATTERY = 20
+        val WET = (Sky.RAIN.codes + Sky.SNOW.codes + Sky.THUNDER.codes).toList()
     }
 }

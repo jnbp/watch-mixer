@@ -10,6 +10,7 @@ import android.graphics.drawable.Icon
 import android.icu.util.TimeZone
 import android.os.BatteryManager
 import androidx.annotation.DrawableRes
+import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationText
 import androidx.wear.watchface.complications.data.ComplicationType
@@ -131,11 +132,9 @@ class CounterService : SuspendingComplicationDataSourceService() {
     }
 }
 
-/** One more. After the goal the next tap starts over. */
 class CounterTap : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val values = FieldValues(context)
-        values.count = if (values.count >= values.goal) 0 else values.count + 1
-        values.refresh(CounterService::class.java)
+        FieldValues(context).countOne()
+        TileService.getUpdater(context).requestUpdate(CounterTile::class.java)
     }
 }

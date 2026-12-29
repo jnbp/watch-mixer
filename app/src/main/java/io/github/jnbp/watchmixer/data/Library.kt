@@ -16,8 +16,14 @@ import org.json.JSONObject
 /** A look the user keeps. [template] names the ready-made look it still equals or came from. */
 data class SavedLook(val id: Long, val template: String?, val name: String?, val design: Design)
 
-/** Which look "Automatic" shows when, by the ids of the looks. */
-data class TimePlan(val on: Boolean = false, val work: Long = 0, val weekend: Long = 0, val otherwise: Long = 0, val from: Int = 8, val to: Int = 18)
+/**
+ * Which look "Automatic" shows when, by the ids of the looks. [weather] and [lowBattery] come before
+ * the hours and also work without them; 0 turns them off.
+ */
+data class TimePlan(
+    val on: Boolean = false, val work: Long = 0, val weekend: Long = 0, val otherwise: Long = 0, val from: Int = 8, val to: Int = 18,
+    val weather: Long = 0, val lowBattery: Long = 0,
+)
 
 /** Everything the app remembers. The order of [looks] is the order on the watch. */
 data class Library(
@@ -60,6 +66,7 @@ object LibraryJson {
             "plan",
             with(library.plan) {
                 JSONObject().put("on", on).put("work", work).put("weekend", weekend).put("otherwise", otherwise).put("from", from).put("to", to)
+                    .put("weather", weather).put("lowBattery", lowBattery)
             },
         )
         .toString()
@@ -82,6 +89,7 @@ object LibraryJson {
             ),
             plan = TimePlan(
                 plan.getBoolean("on"), plan.getLong("work"), plan.getLong("weekend"), plan.getLong("otherwise"), plan.getInt("from"), plan.getInt("to"),
+                plan.optLong("weather"), plan.optLong("lowBattery"),
             ),
         )
     }

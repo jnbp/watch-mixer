@@ -26,9 +26,9 @@
     <string name="discard">Discard</string>
     <string name="leave_title">Keep your changes?</string>
     <string name="glide">Gliding second hand</string>
-    <string name="glide_text">Moves smoothly, uses a little more battery</string>
+    <string name="glide_text">All hands move smoothly. Uses a little more battery while the display is on.</string>
     <string name="depth">Depth</string>
-    <string name="depth_text">Hands and dial shift when you tilt your wrist</string>
+    <string name="depth_text">Hands and dial shift when you tilt your wrist. Uses a little more battery while the display is on.</string>
     <string name="date_note">If a field sits there, the date moves or is left out.</string>
     <string name="always_on_note">This is the resting watch. Little light saves battery.</string>
     <string name="send_all">Send all looks</string>
@@ -204,7 +204,7 @@
     <string name="part_phone_colors">Phone colours</string>
     <string name="phone_colors_accents">Accents only</string>
     <string name="phone_colors_all">Everything</string>
-    <string name="phone_colors_note">Colours of the phone match your wallpaper and are taken over when you send. With “Accents only” the dial keeps the colours you pick under Colours.</string>
+    <string name="phone_colors_note">Colours of the phone match your wallpaper. When they change, the watch follows by itself. With “Accents only” the dial keeps the colours you pick under Colours.</string>
     <string name="settings">Settings</string>
     <string name="solid">See it in 3D</string>
     <string name="solid_turn">Turn</string>
@@ -222,7 +222,6 @@
     <string name="guide_search_text">This takes only a moment.</string>
     <string name="guide_missing_title">Get Watch Mixer onto the watch</string>
     <string name="guide_missing_text">The Play Store opens on your watch. Once the app is there, this continues by itself. That can take a few minutes.</string>
-    <string name="guide_installed">It is already there</string>
     <string name="guide_lost_title">Your watch is out of reach</string>
     <string name="guide_lost_text">Put it next to your phone. Once it is there, this continues by itself.</string>
     <string name="guide_lost_check">Is Bluetooth on? Is the watch paired with this phone? Does it run Wear OS 6 or newer?</string>
@@ -235,9 +234,8 @@
     <string name="guide_send">Send to the watch</string>
     <string name="guide_keep">Keep this look</string>
     <string name="guide_on_title">Switch it on</string>
-    <string name="guide_on_text">Open Watch Mixer on the watch and tap “Use this face”. If the button is not there, hold the current watch face and pick Watch Mixer.</string>
+    <string name="guide_on_text">Watch Mixer opens on your watch. Tap “Use this face” there. If the button is missing, hold the current watch face and pick Watch Mixer.</string>
     <string name="guide_on">Use this face</string>
-    <string name="guide_is_on">It is on</string>
     <string name="guide_done_title">It is yours</string>
     <string name="guide_done_text">Hold the watch face on your watch to switch between your looks.</string>
     <string name="guide_more">Discover more looks</string>
@@ -269,9 +267,7 @@
     <string name="edit">Change</string>
     <string name="backup_own_font">Your own font</string>
     <string name="sending">Sending</string>
-    <string name="mixer">Mixer</string>
     <string name="parts_move">Animate changes</string>
-    <string name="parts_move_text">New parts lift off and settle. Turn it off to compare quickly. Applies only in this app.</string>
     <string name="shows_all">Show all variants at once</string>
     <string name="part_rim">Rim</string>
     <string name="part_extra">Extra</string>
@@ -349,4 +345,9 @@
     <string name="photo_note">The same photo that you can also use as the surface of the dial.</string>
     <string name="colors_mix">Mix your own colours</string>
     <string name="photo_other">Choose another photo</string>
+    <string name="plan_never">Never</string>
+    <string name="plan_weather">In rain or snow</string>
+    <string name="plan_low_battery">Watch below 20 %</string>
+    <string name="guide_next">Continue</string>
+    <string name="guide_retry">Try again</string>
 </resources>

@@ -18,7 +18,7 @@ class Scene(
 }
 
 /** An angle that follows the time or another value of the watch. [DAY] turns once in 24 hours, and [FULL] is a whole turn. */
-enum class Turn { NONE, HOUR, MINUTE, SECOND, SECOND_SMOOTH, DAY, BATTERY, STEPS, FULL }
+enum class Turn { NONE, HOUR, HOUR_SMOOTH, MINUTE, MINUTE_SMOOTH, SECOND, SECOND_SMOOTH, DAY, BATTERY, STEPS, FULL }
 
 /** What the weather looks like, with the condition codes of the watch face format. */
 enum class Sky(vararg val codes: Int, val day: Boolean? = null) {

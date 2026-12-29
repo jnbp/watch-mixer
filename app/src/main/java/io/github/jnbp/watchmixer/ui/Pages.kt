@@ -213,6 +213,11 @@ private fun Rooms(model: AppModel) {
                         }
                     }
                 }
+                if (screen != Screen.MIXER) {
+                    // What scrolls up fades before it reaches the clock and the icons of the system.
+                    val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+                    Box(Modifier.fillMaxWidth().height(top + 10.dp).background(Brush.verticalGradient(0f to scheme.background, 0.7f to scheme.background.copy(alpha = 0.9f), 1f to scheme.background.copy(alpha = 0f))))
+                }
                 AnimatedVisibility(
                     screen.isPage,
                     Modifier.align(Alignment.BottomCenter),

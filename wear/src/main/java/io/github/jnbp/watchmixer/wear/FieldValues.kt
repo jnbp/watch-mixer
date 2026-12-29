@@ -11,17 +11,22 @@ import android.graphics.Shader
 import androidx.core.content.edit
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
+import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.Wearable
 import java.io.File
 import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /** What the phone has set for the fields. It is kept here, so the fields work without the phone. */
 class FieldValues(private val context: Context) {
     private val store = context.getSharedPreferences("fields", Context.MODE_PRIVATE)
     private val photoFile = File(context.filesDir, "field_photo.png")
+    private val pictures = File(context.filesDir, "looks")
 
     val text: String get() = store.getString("text", null).orEmpty()
 
@@ -35,6 +40,16 @@ class FieldValues(private val context: Context) {
     var count: Int
         get() = if (store.getLong("countDay", 0) == LocalDate.now().toEpochDay()) store.getInt("count", 0) else 0
         set(value) = store.edit { putInt("count", value).putLong("countDay", LocalDate.now().toEpochDay()) }
+
+    /** One more. After the goal the next tap starts over. */
+    fun countOne() {
+        count = if (count >= goal) 0 else count + 1
+        refresh(CounterService::class.java)
+    }
+
+    /** The looks on the phone, each with its id and name. */
+    val looks: List<Pair<String, String>>
+        get() = store.getString("looks", null).orEmpty().lines().filter { it.isNotEmpty() }.map { it.substringBefore(' ') to it.substringAfter(' ') }
 
     /** The photo as a disc of the size of a field. */
     fun photo(): Bitmap? {
@@ -53,23 +68,44 @@ class FieldValues(private val context: Context) {
             putString("zone", data.getString("zone"))
             putString("date", data.getString("date"))
             putInt("goal", data.getInt("goal", 8))
+            putString("looks", data.getString("looks"))
+            // A new watch face starts with the first look again.
+            remove("current")
         }
         val photo = data.getAsset("photo")
-        if (photo == null) {
-            photoFile.delete()
-        } else {
-            Tasks.await(Wearable.getDataClient(context).getFdForAsset(photo)).inputStream.use { input -> photoFile.outputStream().use { input.copyTo(it) } }
-        }
+        if (photo == null) photoFile.delete() else keep(photo, photoFile)
+        pictures.mkdirs()
+        val known = looks.map { it.first }
+        pictures.listFiles()?.filter { it.nameWithoutExtension !in known }?.forEach { it.delete() }
+        for (id in known) data.getAsset("look_$id")?.let { keep(it, File(pictures, "$id.png")) }
+        changeCount.value++
         refresh()
     }
 
-    /** Lets the watch face ask the fields again. */
-    fun refresh() = SERVICES.forEach { refresh(it) }
+    private fun keep(asset: Asset, file: File) =
+        Tasks.await(Wearable.getDataClient(context).getFdForAsset(asset)).inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+
+    fun picture(look: String): Bitmap? = File(pictures, "$look.png").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+
+    /** The look "Automatic" shows, as far as this app knows: the one chosen here, or the first. */
+    var current: String?
+        get() = store.getString("current", null)?.takeIf { id -> looks.any { it.first == id } } ?: looks.firstOrNull()?.first
+        set(value) = store.edit { putString("current", value) }
+
+    /** Lets the watch face ask the fields again, and the system the tiles. */
+    fun refresh() {
+        SERVICES.forEach { refresh(it) }
+        for (tile in listOf(CountdownTile::class.java, CounterTile::class.java, LooksTile::class.java)) TileService.getUpdater(context).requestUpdate(tile)
+    }
 
     fun refresh(service: Class<*>) = ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, service)).requestUpdateAll()
 
     companion object {
         const val SIZE = 264
+        private val changeCount = MutableStateFlow(0)
+
+        /** Rises whenever something new came from the phone. */
+        val changes: StateFlow<Int> = changeCount
         private val SERVICES = listOf(
             OwnTextService::class.java, CountdownService::class.java, OwnDateService::class.java, SecondZoneService::class.java, PhotoService::class.java, CounterService::class.java,
         )

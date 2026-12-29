@@ -29,6 +29,18 @@ class WatchFaceXmlTest {
         for (some in designs.chunked(FaceSpec.MAX_LOOKS)) document(FaceSpec(looks(some)))
     }
 
+    /** A real watch draws the blanks of an indented text and pushes it out of its box. */
+    @Test
+    fun textsHaveNoBlanksAroundThem() {
+        val designs = Templates.all.map { it.design }.take(FaceSpec.MAX_LOOKS)
+        val fonts = document(FaceSpec(looks(designs), Fields(mapOf(Field.LEFT to FieldSource.STEPS)))).getElementsByTagName("Font")
+        assertTrue(fonts.length > 0)
+        for (index in 0 until fonts.length) {
+            val children = fonts.item(index).childNodes
+            for (child in 0 until children.length) children.item(child).let { if (it.nodeName == "#text") assertEquals(it.nodeValue.trim(), it.nodeValue) }
+        }
+    }
+
     @Test
     fun theWatchOffersAutomaticAndEveryLook() {
         val spec = FaceSpec(looks(Templates.all.take(3).map { it.design }), schedule = Schedule(work = 0, weekend = 1, otherwise = 2))

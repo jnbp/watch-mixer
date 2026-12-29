@@ -4,18 +4,16 @@
     <string name="battery_phone">Akku Telefon</string>
     <string name="battery_watch">Akku Uhr</string>
     <string name="battery_both">Beide Akkus</string>
-    <string name="none_installed">Schick ein Watchface vom Telefon.</string>
+    <string name="none_installed">Such dir auf dem Handy einen Look aus und schick ihn hierher.</string>
     <string name="open_on_phone">Auf dem Telefon öffnen</string>
     <string name="look_at_phone">Schau auf dein Telefon.</string>
     <string name="no_phone">Kein Telefon verbunden.</string>
     <string name="phone_failed">Es hat sich nichts geöffnet. Öffne Watch Mixer selbst auf dem Telefon.</string>
-    <string name="installed">Installiert</string>
-    <string name="active">Aktiv</string>
+    <string name="installed">Es ist da. Jetzt nur noch einschalten.</string>
     <string name="activate">Einschalten</string>
     <string name="activate_help">Aktuelles Watchface halten und Watch Mixer wählen.</string>
-    <string name="remove">Entfernen</string>
-    <string name="slots">Freie Plätze: %1$d</string>
-    <string name="unsupported">Diese Uhr kann keine Watchfaces aus Apps installieren (%1$s).</string>
+    <string name="remove">Zifferblatt entfernen</string>
+    <string name="unsupported">Diese Uhr kann keine Zifferblätter aus Apps installieren. Sie braucht Wear OS 6 oder neuer.</string>
     <string name="battery_description">Telefon %1$s Prozent, Uhr %2$d Prozent</string>
     <string name="percent">%1$s Prozent</string>
     <string name="own_text">Eigener Text</string>
@@ -27,4 +25,20 @@
     <string name="photo">Dein Foto</string>
     <string name="counter">Tagesziel</string>
     <string name="counter_state">%1$d von %2$d</string>
+    <string name="looks">Looks</string>
+    <string name="battery_tile">Akku von Uhr und Handy</string>
+    <string name="countdown_tile">Tage bis zu deinem Datum</string>
+    <string name="counter_tile">Dein Tagesziel, ein Tipp für jedes Mal</string>
+    <string name="looks_tile">Zu einem anderen Look wechseln</string>
+    <string name="countdown_empty">Wähl in der App auf dem Handy einen Tag aus.</string>
+    <string name="counter_of">von %1$d</string>
+    <string name="look_coming">Der Look ist unterwegs …</string>
+    <string name="look_sent">Er ist da. Ändert sich nichts, stell beim Anpassen des Zifferblatts „Automatisch“ ein.</string>
+    <string name="look_failed">Das hat nicht geklappt. Öffne Watch Mixer auf dem Handy und versuch es noch mal.</string>
+    <plurals name="days">
+        <item quantity="one">Tag</item>
+        <item quantity="other">Tage</item>
+    </plurals>
+    <string name="remove_sure">Wirklich entfernen?</string>
+    <string name="current">Auf der Uhr</string>
 </resources>

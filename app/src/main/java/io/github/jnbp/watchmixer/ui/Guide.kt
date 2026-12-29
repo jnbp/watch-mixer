@@ -145,9 +145,9 @@ fun Guide(model: AppModel, step: GuideStep) {
         }
     }
     LaunchedEffect(step, model.sendState) {
-        if (step != GuideStep.LOOK) return@LaunchedEffect
-        if (model.sendState == SendState.DONE) model.guideTo(GuideStep.DONE)
-        if (model.sendState == SendState.INSTALLED) model.guideTo(GuideStep.ACTIVATE)
+        // The watch also reports when the face was switched on there.
+        if (step == GuideStep.LOOK || step == GuideStep.ACTIVATE) if (model.sendState == SendState.DONE) model.guideTo(GuideStep.DONE)
+        if (step == GuideStep.LOOK && model.sendState == SendState.INSTALLED) model.guideTo(GuideStep.ACTIVATE)
     }
 
     val lost = watchApp == WatchApp.NO_WATCH || watchApp == WatchApp.UNKNOWN
@@ -187,8 +187,8 @@ fun Guide(model: AppModel, step: GuideStep) {
                 GuideStep.ACTIVATE -> {
                     Words(R.string.guide_on_title, R.string.guide_on_text)
                     OpenedText(model.opened, R.string.open_failed)
-                    Go(R.string.open_on_watch) { model.openOnWatch(store = false) }
-                    Ways(back, R.string.guide_is_on) { model.guideTo(GuideStep.DONE) }
+                    GoOn(model, R.string.open_on_watch, store = false, GuideStep.DONE)
+                    Ways(back)
                 }
                 GuideStep.DONE -> {
                     Words(R.string.guide_done_title, R.string.guide_done_text)
@@ -318,12 +318,13 @@ private fun Connect(model: AppModel, back: () -> Unit, search: () -> Unit) = whe
     WatchApp.MISSING -> {
         Words(R.string.guide_missing_title, R.string.guide_missing_text)
         OpenedText(model.opened, R.string.install_failed)
-        Go(R.string.install_on_watch) { model.openOnWatch(store = true) }
-        Ways(back, R.string.guide_installed) { model.guideTo(GuideStep.LOOK) }
+        GoOn(model, R.string.install_on_watch, store = true, GuideStep.LOOK)
+        Ways(back)
     }
     WatchApp.READY -> {
         Words(R.string.guide_ready_title, R.string.guide_ready_text)
-        Ways(back, R.string.guide_look_title) { model.guideTo(GuideStep.LOOK) }
+        Go(R.string.guide_next) { model.guideTo(GuideStep.LOOK) }
+        Ways(back)
     }
 }
 
@@ -389,6 +390,21 @@ private fun Go(title: Int, busy: Boolean = false, onClick: () -> Unit) = Button(
     colors = ButtonDefaults.buttonColors(disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), disabledContentColor = MaterialTheme.colorScheme.onPrimary),
 ) {
     if (busy) CircularProgressIndicator(Modifier.size(22.dp), MaterialTheme.colorScheme.onPrimary, 2.5.dp) else Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+}
+
+/** The large button first opens something on the watch, and then leads on, so one button is enough. */
+@Composable
+private fun GoOn(model: AppModel, title: Int, store: Boolean, next: GuideStep) {
+    if (model.opened == Opened.NO) return Go(title) { model.openOnWatch(store) }
+    Go(R.string.guide_next) { model.guideTo(next) }
+    if (model.opened == Opened.FAILED) {
+        TextButton({ model.openOnWatch(store) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.guide_retry)) }
+    }
+}
+
+@Composable
+private fun Ways(back: () -> Unit) = Row(Modifier.fillMaxWidth()) {
+    TextButton(back, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(R.string.back)) }
 }
 
 /** The quiet ways out of a step: back, and past what it asks for. */
