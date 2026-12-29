@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -475,9 +476,24 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
         Sizes(R.string.hand_length, design.handLength, R.string.length_short, R.string.length_long) { model.edit(design.copy(handLength = it)) }
         Sizes(R.string.hand_width, design.handWidth, R.string.width_slim, R.string.width_wide) { model.edit(design.copy(handWidth = it)) }
     }
-    "colors" -> if (design.colors.id == ColorSets.OWN && design.phoneColors != PhoneColors.ALL) OwnColors(model, design, loaders.colors) else Unit
+    "colors" -> if (design.colors.id == ColorSets.OWN && design.phoneColors != PhoneColors.ALL) {
+        OwnColors(model, design, loaders.colors)
+    } else {
+        val phone = LocalPhonePalette.current
+        val hour = sampleTime().hour
+        MoreButton(R.drawable.ic_colors, R.string.colors_mix) { model.edit(design.asOwnColors(phone, hour)) }
+    }
+    "surface" -> MoreButton(R.drawable.ic_photo, if (model.hasOwnPhoto) R.string.photo_other else R.string.photo_load, loaders.photo)
     else -> Unit
 }
+
+/** Leads to something that is easily missed at the start of a long row. */
+@Composable
+private fun MoreButton(@DrawableRes icon: Int, @StringRes text: Int, onClick: () -> Unit) =
+    FilledTonalButton(onClick, Modifier.padding(start = 20.dp, bottom = 8.dp)) {
+        Icon(painterResource(icon), null, Modifier.size(20.dp))
+        Text(stringResource(text), Modifier.padding(start = 8.dp))
+    }
 
 @Composable
 private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @StringRes large: Int, onPick: (Scale) -> Unit) {

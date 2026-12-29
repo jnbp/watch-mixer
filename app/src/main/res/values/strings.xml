@@ -347,4 +347,6 @@
     <string name="counter_note">For glasses of water, breaks or whatever you like: tap the field on the watch, and it counts one more. It starts at zero every day.</string>
     <string name="counter_goal">Goal per day</string>
     <string name="photo_note">The same photo that you can also use as the surface of the dial.</string>
+    <string name="colors_mix">Mix your own colours</string>
+    <string name="photo_other">Choose another photo</string>
 </resources>
