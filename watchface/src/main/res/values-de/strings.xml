@@ -35,6 +35,16 @@
     <string name="look_workshop">Werkstatt</string>
     <string name="look_dome">Kuppel</string>
     <string name="look_playground">Spielplatz</string>
+    <string name="look_espresso">Espresso</string>
+    <string name="look_regatta">Regatta</string>
+    <string name="look_aviator">Flieger</string>
+    <string name="look_sunrise">Sonnenaufgang</string>
+    <string name="look_vinyl">Schallplatte</string>
+    <string name="look_terminal">Terminal</string>
+    <string name="look_poster">Plakat</string>
+    <string name="look_time_slice">Zeitscheibe</string>
+    <string name="look_duet">Duett</string>
+    <string name="look_candy">Bonbon</string>
     <string name="slot_left">Links</string>
     <string name="slot_right">Rechts</string>
     <string name="slot_bottom">Unten</string>

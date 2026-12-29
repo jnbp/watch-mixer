@@ -27,6 +27,16 @@ object Templates {
         Template("workshop", Design(numerals = Numerals.HOURS_24, font = FaceFont.OSWALD, markers = Markers.TRACK, hands = Hands.OUTLINE, mode = dark, colors = ColorSets.lagoon)),
         Template("dome", Design(numerals = Numerals.ROMAN, font = FaceFont.BODONI, markers = Markers.TRACK, hands = Hands.CIRCLE, seconds = Seconds.SMALL_DIAL, surface = Surface.GROOVES, mode = dark, colors = ColorSets.forest)),
         Template("playground", Design(numerals = Numerals.ARABIC_QUARTERS, font = FaceFont.FREDOKA, markers = Markers.DOTS, hands = Hands.BATON, seconds = Seconds.LOOP, mode = Mode.DAY_NIGHT, colors = ColorSets.lagoon)),
+        Template("espresso", Design(numerals = Numerals.ROMAN_QUARTERS, font = FaceFont.BODONI, markers = Markers.DOTS, hands = Hands.NEEDLE, mode = dark, colors = ColorSets.walnut)),
+        Template("regatta", Design(numerals = Numerals.ARABIC_QUARTERS, font = FaceFont.OSWALD, markers = Markers.BLOCK, hands = Hands.OUTLINE, seconds = Seconds.LOOP, colors = ColorSets.harbour)),
+        Template("aviator", Design(font = FaceFont.OSWALD, markers = Markers.LONG, hands = Hands.KITE, mode = dark, colors = ColorSets.black)),
+        Template("sunrise", Design(numerals = Numerals.NONE, markers = Markers.QUARTERS, hands = Hands.BATON, seconds = Seconds.DOT, surface = Surface.RAYS, mode = Mode.DAY_NIGHT, colors = ColorSets.copper)),
+        Template("vinyl", Design(numerals = Numerals.NONE, markers = Markers.NONE, hands = Hands.FLOATING, seconds = Seconds.LOOP, surface = Surface.GROOVES, mode = dark, colors = ColorSets.signal)),
+        Template("terminal", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.MONO, markers = Markers.FINE, date = DateStyle.TEXT, mode = dark, colors = ColorSets.lagoon)),
+        Template("poster", Design(display = Display.STACKED, numerals = Numerals.NONE, font = FaceFont.OSWALD, markers = Markers.NONE, seconds = Seconds.DOT, colors = ColorSets.paper)),
+        Template("time_slice", Design(numerals = Numerals.NONE, markers = Markers.DOTS, hands = Hands.STRAIGHT, seconds = Seconds.NONE, surface = Surface.SWEEP, date = DateStyle.WINDOW_BOTTOM, colors = ColorSets.ink)),
+        Template("duet", Design(display = Display.BOTH, numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.TRACK, hands = Hands.STRAIGHT, mode = dark, colors = ColorSets.midnight)),
+        Template("candy", Design(font = FaceFont.FREDOKA, markers = Markers.DOTS, hands = Hands.CIRCLE, seconds = Seconds.RING, surface = Surface.INNER, colors = ColorSets.plum)),
     )
 
     fun byId(id: String): Template? = all.firstOrNull { it.id == id }

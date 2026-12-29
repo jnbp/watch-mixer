@@ -14,7 +14,7 @@ from html import escape
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CAPTIONS = {
-    "1_discover": ("20 faces to start from", "20 Zifferblätter für den Anfang"),
+    "1_discover": ("30 faces to start from", "30 Zifferblätter für den Anfang"),
     "2_mixer": ("Change every part", "Ändere jedes Teil"),
     "3_hands": ("Find your hands", "Finde deine Zeiger"),
     "4_looks": ("All your looks in one face", "Alle Looks in einem Zifferblatt"),

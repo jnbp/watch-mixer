@@ -183,6 +183,16 @@
     <string name="look_workshop">Workshop</string>
     <string name="look_dome">Dome</string>
     <string name="look_playground">Playground</string>
+    <string name="look_espresso">Espresso</string>
+    <string name="look_regatta">Regatta</string>
+    <string name="look_aviator">Aviator</string>
+    <string name="look_sunrise">Sunrise</string>
+    <string name="look_vinyl">Vinyl</string>
+    <string name="look_terminal">Terminal</string>
+    <string name="look_poster">Poster</string>
+    <string name="look_time_slice">Time slice</string>
+    <string name="look_duet">Duet</string>
+    <string name="look_candy">Candy</string>
     <string name="reset">Reset size and distance</string>
     <string name="duplicate">Duplicate</string>
     <string name="copy_of">%1$s copy</string>
@@ -236,5 +246,5 @@
     <string name="backup_open">Open phone settings</string>
     <string name="guide_repeat">Set up the watch</string>
     <string name="guide_repeat_text">Get the app onto the watch, send a look, switch it on</string>
-    <string name="locked">stays when mixing</string>
+    <string name="locked">stays when shuffling</string>
 </resources>

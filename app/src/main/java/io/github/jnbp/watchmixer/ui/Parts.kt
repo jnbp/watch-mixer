@@ -156,5 +156,15 @@ fun templateName(id: String?): Int = when (id) {
     "workshop" -> R.string.look_workshop
     "dome" -> R.string.look_dome
     "playground" -> R.string.look_playground
+    "espresso" -> R.string.look_espresso
+    "regatta" -> R.string.look_regatta
+    "aviator" -> R.string.look_aviator
+    "sunrise" -> R.string.look_sunrise
+    "vinyl" -> R.string.look_vinyl
+    "terminal" -> R.string.look_terminal
+    "poster" -> R.string.look_poster
+    "time_slice" -> R.string.look_time_slice
+    "duet" -> R.string.look_duet
+    "candy" -> R.string.look_candy
     else -> R.string.own_look
 }
