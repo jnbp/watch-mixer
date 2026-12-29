@@ -110,8 +110,8 @@ fun partLabels(): List<StageLabel> {
     val surface = stringResource(R.string.part_surface)
     return remember(hands, numerals, surface) {
         listOf(
-            StageLabel(surface, Part3d.GROUND, -0.75f, -0.85f),
-            StageLabel(numerals, Part3d.DIAL, -0.95f, -0.2f),
+            StageLabel(surface, Part3d.GROUND, -0.95f, -0.9f),
+            StageLabel(numerals, Part3d.DIAL, 0.3f, -1.12f),
             StageLabel(hands, Part3d.HANDS, -0.75f, 0.75f),
         )
     }
