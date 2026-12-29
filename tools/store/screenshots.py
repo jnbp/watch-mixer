@@ -68,6 +68,7 @@ def seed():
 
 def main(apk, out):
     adb("install", "-r", apk)
+    shell("settings put global hide_error_dialogs 1")
     shell("settings put global sysui_demo_allowed 1")
     adb("root")
     adb("wait-for-device")

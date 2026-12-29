@@ -12,6 +12,8 @@ from screenshots import APP, adb, find, shell, strings, tap
 
 def main(apk):
     adb("install", "-r", apk)
+    # On a slow emulator the launcher may hang for a moment, and its message would cover the app.
+    shell("settings put global hide_error_dialogs 1")
     adb("logcat", "-c")
     text = strings("values")
     shell(f"am start -W -n {APP}/.MainActivity")
