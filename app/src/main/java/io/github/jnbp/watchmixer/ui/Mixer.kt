@@ -1,9 +1,9 @@
 package io.github.jnbp.watchmixer.ui
 
+import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,7 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +75,7 @@ import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.PhoneColors
 import kotlin.math.hypot
+import kotlinx.coroutines.delay
 
 /** The live watch above, its parts as reels below. */
 @Composable
@@ -94,10 +102,10 @@ fun Mixer(model: AppModel, draft: Draft) {
                 }
             }
         } else {
-            val face = minOf(280.dp, maxHeight * 0.36f)
+            val face = minOf(340.dp, maxHeight * 0.42f)
             Column {
                 MixerTop(model, draft, leave, keep)
-                LiveFace(model, draft.design, Modifier.fillMaxWidth().padding(vertical = 8.dp).height(face)) { solid = true }
+                LiveFace(model, draft.design, Modifier.fillMaxWidth().height(face)) { solid = true }
                 Tabs(model)
                 Panel(model, draft.design, Modifier.weight(1f), send)
             }
@@ -170,40 +178,85 @@ private fun MixerTop(model: AppModel, draft: Draft, onBack: () -> Unit, onSave: 
 private fun TopButton(@DrawableRes icon: Int, name: String, enabled: Boolean = true, onClick: () -> Unit) =
     IconButton(onClick, enabled = enabled) { Icon(painterResource(icon), name) }
 
-/** The running watch. A tap on a part opens its reels, dragging tilts a watch with depth. */
+/** The dial fills this part of the height, so that the case and the beginning of the strap fit around it. */
+private const val DIAL = 0.37f
+
+/** The running watch. A tap on a part opens its reels, dragging turns the watch, and a new part drops into its place. */
 @Composable
 private fun LiveFace(model: AppModel, design: Design, modifier: Modifier, onSolid: () -> Unit) {
     val time by runningTime(design.glide)
-    var tilt by remember { mutableStateOf(0f to 0f) }
+    val fields = model.library.fields
     val name = stringResource(R.string.preview)
-    BoxWithConstraints(modifier, Alignment.Center) {
-        val side = minOf(maxWidth, maxHeight, 280.dp)
-        FaceView(
-            design,
-            Modifier.size(side).semantics { contentDescription = name }
-                .pointerInput(Unit) {
-                    detectTapGestures { point ->
-                        val distance = hypot(point.x - size.width / 2f, point.y - size.height / 2f) / (size.width / 2f)
-                        model.tab = if (distance < 0.5f) Tab.HANDS else Tab.DIAL
-                    }
-                }
-                .pointerInput(design.depth) {
-                    if (!design.depth) return@pointerInput
-                    detectDragGestures(onDragEnd = { tilt = 0f to 0f }, onDragCancel = { tilt = 0f to 0f }) { change, _ ->
-                        change.consume()
-                        fun lean(value: Float, whole: Int) = (value / whole * 2 - 1).coerceIn(-1f, 1f)
-                        tilt = lean(change.position.x, size.width) to lean(change.position.y, size.height)
-                    }
-                },
-            model.library.fields,
-            time,
-            ambient = model.tab == Tab.ALWAYS_ON,
-            tilt = tilt,
-        )
+    Box(modifier, Alignment.Center) {
+        val tappable = Modifier.semantics { contentDescription = name }.pointerInput(Unit) {
+            detectTapGestures { point ->
+                val distance = hypot(point.x - size.width / 2f, point.y - size.height / 2f) / (minOf(size.width, size.height) * DIAL)
+                if (distance < 1.2f) model.tab = if (distance < 0.5f) Tab.HANDS else Tab.DIAL
+            }
+        }
+        // The always-on display is about its lit shapes alone, so it stays flat.
+        if (model.tab == Tab.ALWAYS_ON) {
+            Box(tappable.fillMaxSize(), Alignment.Center) { FaceView(design, Modifier.fillMaxHeight(DIAL * 2), fields, time, ambient = true) }
+        } else {
+            LiveWatch(design, fields, time, tappable.fillMaxSize())
+        }
         FilledTonalIconButton(onSolid, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp).size(48.dp)) {
             Icon(painterResource(R.drawable.ic_solid), stringResource(R.string.solid))
         }
     }
+}
+
+@Composable
+private fun LiveWatch(design: Design, fields: Fields, time: FaceTime, modifier: Modifier) {
+    // What has changed lifts off, is exchanged in the air and settles again.
+    var shown by remember { mutableStateOf(design) }
+    var lifted by remember { mutableStateOf<Part3d?>(null) }
+    LaunchedEffect(design) {
+        val part = design.changedFrom(shown)
+        if (part != null && ValueAnimator.areAnimatorsEnabled()) {
+            lifted = part
+            delay(150)
+            shown = design
+            delay(170)
+        }
+        shown = design
+        lifted = null
+    }
+    var turn by remember { mutableStateOf<Offset?>(null) }
+    val watches = remember(shown, fields) { listOf(StageWatch(shown, fields)) }
+    Stage(
+        watches,
+        modifier.fadedEdges().turnable(Unit, onEnd = { turn = null }) { turn = (turn ?: Offset.Zero) + it },
+        time,
+        fill = DIAL,
+    ) { _, _ ->
+        val part = lifted
+        val by = turn
+        when {
+            by != null -> Pose(
+                pitch = (by.y * 3).coerceIn(-1.1f, 1.1f), yaw = (by.x * 3.5f).coerceIn(-1.2f, 1.2f),
+                // With depth the hands float above the dial.
+                lift = if (design.depth) 0.3f else 0f,
+            )
+            part != null -> Pose(pitch = -0.3f, yaw = 0.32f, scale = 0.94f, lift = 0.8f, liftFrom = part)
+            else -> Pose()
+        }
+    }
+}
+
+/** The lowest layer of the watch that looks different, or null if only settings changed. */
+private fun Design.changedFrom(other: Design): Part3d? = when {
+    this == other -> null
+    colors != other.colors || phoneColors != other.phoneColors || mode != other.mode || surface != other.surface || display != other.display -> Part3d.GROUND
+    numerals != other.numerals || markers != other.markers || font != other.font || date != other.date -> Part3d.DIAL
+    hands != other.hands || seconds != other.seconds -> Part3d.HANDS
+    else -> null
+}
+
+/** Lets the strap run out softly at the top and the bottom. */
+private fun Modifier.fadedEdges(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.06f to Color.Black, 0.94f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
 }
 
 @Composable

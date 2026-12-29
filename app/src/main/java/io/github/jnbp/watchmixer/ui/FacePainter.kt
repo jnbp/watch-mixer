@@ -62,27 +62,22 @@ class FacePainter(private val context: Context) {
     private val colors = mutableMapOf<String, Int>()
     private var shadow: Int? = null
 
-    /** Fills a square of [size] pixels at the origin. [tilt] is the lean of the wrist from -1 to 1. */
-    fun draw(canvas: Canvas, size: Float, scene: Scene, time: FaceTime, fields: Fields, ambient: Boolean = false, tilt: Pair<Float, Float> = 0f to 0f) {
+    /** Fills a square of [size] pixels at the origin. */
+    fun draw(canvas: Canvas, size: Float, scene: Scene, time: FaceTime, fields: Fields, ambient: Boolean = false) {
         path.rewind()
         path.addCircle(size / 2, size / 2, size / 2, Path.Direction.CW)
         canvas.withClip(path) {
             translate(size / 2, size / 2)
             scale(size / 2 / Scene.RADIUS, size / 2 / Scene.RADIUS)
             drawColor((if (ambient) "#ff000000" else scene.background).toColorInt())
-            if (!ambient) layers(this, scene.dial, time, -1.25f * tilt.first, -1.25f * tilt.second)
+            if (!ambient) scene.dial.forEach { layer(this, it, time) }
             fields(this, fields)
-            if (ambient) layers(this, scene.alwaysOn, time, 0f, 0f) else layers(this, scene.hands, time, 2.1f * tilt.first, 2.1f * tilt.second)
+            (if (ambient) scene.alwaysOn else scene.hands).forEach { layer(this, it, time) }
         }
     }
 
     fun picture(size: Int, scene: Scene, time: FaceTime, fields: Fields): Bitmap =
         createBitmap(size, size).also { draw(Canvas(it), size.toFloat(), scene, time, fields) }
-
-    private fun layers(canvas: Canvas, layers: List<Layer>, time: FaceTime, x: Float, y: Float) = canvas.withSave {
-        translate(x, y)
-        layers.forEach { layer(this, it, time) }
-    }
 
     /** One layer around the origin, as large as the [Scene]. With [shadow] it is drawn in that colour alone. */
     fun layer(canvas: Canvas, layer: Layer, time: FaceTime, shadow: Int? = null) = canvas.withSave {

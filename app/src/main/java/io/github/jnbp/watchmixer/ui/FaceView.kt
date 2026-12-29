@@ -73,13 +73,12 @@ fun FaceView(
     fields: Fields = Fields(),
     time: FaceTime = sampleTime(),
     ambient: Boolean = false,
-    tilt: Pair<Float, Float> = 0f to 0f,
 ) {
     val painter = LocalFacePainter.current
     val phone = LocalPhonePalette.current
     val scene = remember(design, fields, phone, time.hour) { design.scene(phone, fields, time.hour) }
     Canvas(modifier.aspectRatio(1f)) {
-        drawIntoCanvas { painter.draw(it.nativeCanvas, size.minDimension, scene, time, fields, ambient, tilt) }
+        drawIntoCanvas { painter.draw(it.nativeCanvas, size.minDimension, scene, time, fields, ambient) }
     }
 }
 

@@ -1,0 +1,5 @@
+• Your watch is now in 3D in the mixer: new parts drop into place, dragging turns it
+• New setup guide with watches you can turn: get the app onto the watch, send a look, switch it on
+• Your look in 3D: turn it, take it apart, see it on the wrist
+• Settings with the state of the Google backup
+• The same look is no longer saved twice

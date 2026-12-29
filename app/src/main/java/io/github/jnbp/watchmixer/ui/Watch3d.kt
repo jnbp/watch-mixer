@@ -10,6 +10,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,9 +40,6 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlinx.coroutines.channels.Channel
 
-/** The layers a watch comes apart into, with their height above the case when it is fully open. */
-enum class Part3d(val height: Float) { GROUND(0.35f), DIAL(0.85f), FIELDS(1.1f), HANDS(1.4f), GLASS(2.3f) }
-
 /** Draws whole watches: case and strap from [WatchBody], and the face in layers between them. */
 class WatchPainter(private val faces: FacePainter) {
     private val body = WatchBody()
@@ -68,7 +66,7 @@ class WatchPainter(private val faces: FacePainter) {
     fun draw(canvas: Canvas, view: View3d, pose: Pose, colors: WatchColors, scene: Scene, time: FaceTime, fields: Fields, message: ((Canvas) -> Unit)? = null) {
         fill.color = 0xffffffff.toInt()
         val surfaces = CanvasSurfaces(canvas, fill, line)
-        val apart = pose.explode > 0.02f
+        val apart = pose.open
         // The back of a watch hides its face.
         if (view.front) {
             body.behind(view, colors.metal, colors.strap, surfaces)
@@ -82,24 +80,23 @@ class WatchPainter(private val faces: FacePainter) {
     }
 
     private fun face(canvas: Canvas, view: View3d, pose: Pose, scene: Scene, time: FaceTime, fields: Fields, message: ((Canvas) -> Unit)?) {
-        val open = pose.explode
         if (pose.screen < 1f || message == null) {
-            on(canvas, view, open * Part3d.GROUND.height) {
+            on(canvas, view, pose.height(Part3d.GROUND)) {
                 drawColor(scene.background.toColorInt())
                 scene.dial.take(scene.ground).forEach { faces.layer(this, it, time) }
             }
-            on(canvas, view, open * Part3d.DIAL.height) { scene.dial.drop(scene.ground).forEach { faces.layer(this, it, time) } }
-            if (fields.sources.isNotEmpty()) on(canvas, view, open * Part3d.FIELDS.height) { faces.fields(this, fields) }
+            on(canvas, view, pose.height(Part3d.DIAL)) { scene.dial.drop(scene.ground).forEach { faces.layer(this, it, time) } }
+            if (fields.sources.isNotEmpty()) on(canvas, view, pose.height(Part3d.FIELDS)) { faces.fields(this, fields) }
             // The shadow fades while the hands lift off.
-            val shadow = ((1 - open) * 0x38).toInt().coerceIn(0, 255) shl 24
+            val shadow = ((1 - pose.explode) * 0x38).toInt().coerceIn(0, 255) shl 24
             if (shadow != 0) {
-                on(canvas, view, 0f) {
+                on(canvas, view, pose.height(Part3d.DIAL)) {
                     translate(1.6f, 2.6f)
                     scene.hands.forEach { faces.layer(this, it, time, shadow) }
                 }
             }
             scene.hands.forEachIndexed { index, layer ->
-                on(canvas, view, 0.02f + index * 0.012f + open * (Part3d.HANDS.height + index * 0.14f)) { faces.layer(this, layer, time) }
+                on(canvas, view, 0.02f + index * 0.012f + pose.height(Part3d.HANDS) + pose.explode * index * 0.14f) { faces.layer(this, layer, time) }
             }
         }
         if (message != null && pose.screen > 0.01f) {
@@ -185,7 +182,15 @@ class StageWatch(val design: Design, val fields: Fields = Fields(), val labels: 
  * animations are off in Android, nothing moves by itself.
  */
 @Composable
-fun Stage(watches: List<StageWatch>, modifier: Modifier = Modifier, time: FaceTime = sampleTime(), alive: Boolean = false, pose: (index: Int, seconds: Float) -> Pose) {
+fun Stage(
+    watches: List<StageWatch>,
+    modifier: Modifier = Modifier,
+    time: FaceTime = sampleTime(),
+    alive: Boolean = false,
+    /** The radius of the dial as a part of the height. */
+    fill: Float = 0.36f,
+    pose: (index: Int, seconds: Float) -> Pose,
+) {
     val faces = LocalFacePainter.current
     val phone = LocalPhonePalette.current
     val painter = remember(faces) { WatchPainter(faces) }
@@ -228,7 +233,7 @@ fun Stage(watches: List<StageWatch>, modifier: Modifier = Modifier, time: FaceTi
     }
     androidx.compose.foundation.Canvas(modifier) {
         frame
-        val unit = min(size.width * 0.37f, size.height * 0.36f)
+        val unit = min(size.width * 0.37f, size.height * fill)
         drawIntoCanvas { canvas ->
             current.indices.sortedBy { current[it].z }.forEach { index ->
                 val place = current[index]
@@ -247,18 +252,20 @@ private fun Pose.towards(goal: Pose, part: Float): Pose {
     return Pose(
         mix(x, goal.x), mix(y, goal.y), mix(z, goal.z), mix(pitch, goal.pitch), mix(yaw, goal.yaw),
         mix(scale, goal.scale), mix(explode, goal.explode), mix(screen, goal.screen),
+        mix(lift, goal.lift), if (goal.lift > 0) goal.liftFrom else liftFrom,
     )
 }
 
 private fun Pose.near(goal: Pose): Boolean =
     abs(x - goal.x) + abs(y - goal.y) + abs(z - goal.z) + abs(pitch - goal.pitch) + abs(yaw - goal.yaw) +
-        abs(scale - goal.scale) + abs(explode - goal.explode) + abs(screen - goal.screen) < 0.002f
+        abs(scale - goal.scale) + abs(explode - goal.explode) + abs(screen - goal.screen) + abs(lift - goal.lift) < 0.002f
 
-/** Reports how far a finger moves, in widths of the element, and when it lets go. */
+/** Reports how far a finger moves, in widths of the element, and when it lets go. A tap stays a tap. */
 fun Modifier.turnable(key: Any?, onEnd: () -> Unit = {}, onTurn: (Offset) -> Unit): Modifier = pointerInput(key) {
     awaitEachGesture {
         val down = awaitFirstDown()
-        drag(down.id) { change ->
+        val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+        drag(start.id) { change ->
             onTurn(change.positionChange() / size.width.toFloat())
             change.consume()
         }

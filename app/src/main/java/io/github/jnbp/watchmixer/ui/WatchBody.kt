@@ -9,6 +9,9 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** The layers a watch comes apart into, with their height above the case when it is fully open. */
+enum class Part3d(val height: Float) { GROUND(0.35f), DIAL(0.85f), FIELDS(1.1f), HANDS(1.4f), GLASS(2.3f) }
+
 /**
  * Where a drawn watch is and how it is turned. Its dial has the radius 1, x points right, y up and z
  * to the viewer. [explode] pulls the layers of the watch apart, from 0 to 1.
@@ -23,7 +26,18 @@ data class Pose(
     val explode: Float = 0f,
     /** How much the screen of the watch covers the face, for the steps that show a message there. */
     val screen: Float = 0f,
-)
+    /** Lifts [liftFrom] and the layers above it, from 0 to 1. */
+    val lift: Float = 0f,
+    val liftFrom: Part3d = Part3d.HANDS,
+) {
+    fun height(part: Part3d): Float {
+        val above = part.ordinal - liftFrom.ordinal
+        return explode * part.height + if (above >= 0) lift * (0.4f + 0.22f * above) else 0f
+    }
+
+    /** The layers are clear of the case. */
+    val open: Boolean get() = explode > 0.02f || lift > 0.08f
+}
 
 /** A [Pose] on a canvas: [unit] pixels are 1 at the place of the watch. */
 class View3d(private val pose: Pose, private val centerX: Float, private val centerY: Float, private val unit: Float) {
