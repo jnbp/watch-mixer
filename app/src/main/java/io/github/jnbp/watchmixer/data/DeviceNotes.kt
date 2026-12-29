@@ -1,0 +1,35 @@
+package io.github.jnbp.watchmixer.data
+
+import android.app.backup.FullBackupDataOutput
+import android.content.Context
+import androidx.core.content.edit
+
+/** What concerns only this phone and stays out of the backup. */
+class DeviceNotes(context: Context) {
+    private val preferences = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+
+    var guideSeen: Boolean
+        get() = preferences.getBoolean("guideSeen", false)
+        set(value) = preferences.edit { putBoolean("guideSeen", value) }
+
+    /** When Android last collected the data for the backup, or null. */
+    var backupTime: Long?
+        get() = preferences.getLong("backupTime", 0).takeIf { it > 0 }
+        // Android ends the process right after the backup, so this cannot wait.
+        set(value) = preferences.edit(commit = true) { putLong("backupTime", value ?: 0) }
+}
+
+/**
+ * Leaves the backup to Android and its rules in backup_rules.xml, and only notes the time. Android tells
+ * no app whether the backup is on or has arrived at Google.
+ */
+class BackupAgent : android.app.backup.BackupAgent() {
+    override fun onBackup(oldState: android.os.ParcelFileDescriptor?, data: android.app.backup.BackupDataOutput?, newState: android.os.ParcelFileDescriptor?) = Unit
+
+    override fun onRestore(data: android.app.backup.BackupDataInput?, appVersionCode: Int, newState: android.os.ParcelFileDescriptor?) = Unit
+
+    override fun onFullBackup(data: FullBackupDataOutput) {
+        super.onFullBackup(data)
+        DeviceNotes(this).backupTime = System.currentTimeMillis()
+    }
+}

@@ -20,6 +20,8 @@ CAPTIONS = {
     "4_looks": ("All your looks in one face", "Alle Looks in einem Zifferblatt"),
     "5_watch": ("Fields for what matters", "Felder für das, was zählt"),
     "6_colors": ("Light, dark, your colours", "Hell, dunkel, deine Farben"),
+    "7_solid": ("See it from every side", "Sieh sie von allen Seiten"),
+    "8_apart": ("Take it apart", "Nimm sie auseinander"),
 }
 PAGE = """<!DOCTYPE html><meta charset="utf-8"><style>
 @font-face {{ font-family: Caption; src: url("file://{root}/shared/res/font/wm_jost.ttf") }}

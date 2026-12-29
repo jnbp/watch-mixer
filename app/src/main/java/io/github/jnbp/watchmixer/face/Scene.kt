@@ -4,7 +4,14 @@ package io.github.jnbp.watchmixer.face
  * A drawn watch face, as shapes that both the phone and the watch face format can draw. The centre
  * is 0,0, y points down, and the edge of the screen is [RADIUS] away.
  */
-class Scene(val background: String, val dial: List<Layer>, val hands: List<Layer>, val alwaysOn: List<Layer>) {
+class Scene(
+    val background: String,
+    val dial: List<Layer>,
+    val hands: List<Layer>,
+    val alwaysOn: List<Layer>,
+    /** So many of the [dial] layers are its surface, below marks and numerals. */
+    val ground: Int,
+) {
     companion object {
         const val RADIUS = 94f
     }

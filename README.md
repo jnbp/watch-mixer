@@ -54,6 +54,11 @@
 <td valign="top"><b>Light and dark</b><br>Always light, always dark, or light by day and dark by night.</td>
 <td valign="top"><b>Quiet always-on display</b><br>Thin shapes on black, so that few pixels are lit.</td>
 </tr>
+<tr>
+<td valign="top"><b>See it in 3D</b><br>Turn your watch, take it apart into its layers, or look at it as on your wrist.</td>
+<td valign="top"><b>Guided setup</b><br>Finds your watch, gets the app onto it and sends the first look.</td>
+<td valign="top"><b>Backup</b><br>Looks, fields and time plan are part of Android's own backup, and the settings show when it last ran.</td>
+</tr>
 </table>
 
 <p align="center"><img src="docs/images/fields.png" width="700" alt="Four looks with round fields for steps and the battery of phone and watch"></p>
@@ -117,7 +122,7 @@ You do not need a computer for it: every push to `main` and every pull request b
 
 - No account, no ads, no analytics. The app has no server, and your looks stay on your phone and watch (and in Android's own backup, if you use it).
 - The watch face is drawn by the system, not by this app. Only the battery fields come from the watch app.
-- The phone app has no timers. Only if a field shows the phone's battery, the watch asks for it about every 15 minutes.
+- The phone app does nothing in the background. Its setup guide looks for the watch only while it is on screen. Only if a field shows the phone's battery, the watch asks for it about every 15 minutes.
 
 The full text is in [docs/privacy.md](docs/privacy.md).
 

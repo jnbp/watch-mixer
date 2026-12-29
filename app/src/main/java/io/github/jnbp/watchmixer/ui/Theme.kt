@@ -66,5 +66,5 @@ private val shapes = Shapes(
 )
 
 @Composable
-fun WatchMixerTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) dark else light, shapes = shapes, content = content)
+fun WatchMixerTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
+    MaterialTheme(colorScheme = if (darkTheme) dark else light, shapes = shapes, content = content)

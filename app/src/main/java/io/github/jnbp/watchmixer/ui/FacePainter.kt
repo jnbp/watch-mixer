@@ -60,6 +60,7 @@ class FacePainter(private val context: Context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG)
     private val path = Path()
     private val colors = mutableMapOf<String, Int>()
+    private var shadow: Int? = null
 
     /** Fills a square of [size] pixels at the origin. [tilt] is the lean of the wrist from -1 to 1. */
     fun draw(canvas: Canvas, size: Float, scene: Scene, time: FaceTime, fields: Fields, ambient: Boolean = false, tilt: Pair<Float, Float> = 0f to 0f) {
@@ -70,7 +71,7 @@ class FacePainter(private val context: Context) {
             scale(size / 2 / Scene.RADIUS, size / 2 / Scene.RADIUS)
             drawColor((if (ambient) "#ff000000" else scene.background).toColorInt())
             if (!ambient) layers(this, scene.dial, time, -1.25f * tilt.first, -1.25f * tilt.second)
-            fields.sources.forEach { (field, source) -> complication(this, field, source, fields) }
+            fields(this, fields)
             if (ambient) layers(this, scene.alwaysOn, time, 0f, 0f) else layers(this, scene.hands, time, 2.1f * tilt.first, 2.1f * tilt.second)
         }
     }
@@ -80,14 +81,19 @@ class FacePainter(private val context: Context) {
 
     private fun layers(canvas: Canvas, layers: List<Layer>, time: FaceTime, x: Float, y: Float) = canvas.withSave {
         translate(x, y)
-        for (layer in layers) {
-            withSave {
-                translate(0f, layer.y)
-                rotate(time.angle(layer.turn))
-                layer.shapes.forEach { shape(this, it, time) }
-            }
-        }
+        layers.forEach { layer(this, it, time) }
     }
+
+    /** One layer around the origin, as large as the [Scene]. With [shadow] it is drawn in that colour alone. */
+    fun layer(canvas: Canvas, layer: Layer, time: FaceTime, shadow: Int? = null) = canvas.withSave {
+        this@FacePainter.shadow = shadow
+        translate(0f, layer.y)
+        rotate(time.angle(layer.turn))
+        layer.shapes.forEach { shape(this, it, time) }
+        this@FacePainter.shadow = null
+    }
+
+    fun fields(canvas: Canvas, fields: Fields) = fields.sources.forEach { (field, source) -> complication(canvas, field, source, fields) }
 
     private fun shape(canvas: Canvas, shape: Shape, time: FaceTime) {
         fill(shape.color)
@@ -215,7 +221,7 @@ class FacePainter(private val context: Context) {
 
     private fun fill(color: String) {
         paint.style = Paint.Style.FILL
-        paint.color = colors.getOrPut(color) { color.toColorInt() }
+        paint.color = shadow ?: colors.getOrPut(color) { color.toColorInt() }
     }
 
     private fun stroke(width: Float, round: Boolean = false): Paint {

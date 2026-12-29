@@ -11,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.jnbp.watchmixer.apk.FacePackager
+import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.Library
 import io.github.jnbp.watchmixer.data.LibraryJson
 import io.github.jnbp.watchmixer.data.LibraryStore
@@ -44,8 +45,11 @@ data class Draft(val id: Long?, val template: String?, val name: String?, val de
 
 enum class SendState { IDLE, BUSY, WAITING, DONE, INSTALLED, NO_WATCH, NO_ANSWER, FAILED }
 
-/** Whether the watch app is on the connected watch, as far as the phone knows. */
-enum class WatchApp { UNKNOWN, MISSING, READY }
+/** Whether a watch is in reach and has the watch app, as far as the phone knows. */
+enum class WatchApp { UNKNOWN, NO_WATCH, MISSING, READY }
+
+/** The steps of the setup guide. */
+enum class GuideStep { START, CONNECT, LOOK, ACTIVATE, DONE }
 
 /** What became of opening something on the watch. */
 enum class Opened { NO, YES, FAILED }
@@ -62,6 +66,19 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         set(value) {
             pageState.value = value
             handle["page"] = value.ordinal
+        }
+
+    private val device = DeviceNotes(application)
+    private val guideState = mutableStateOf(
+        handle.get<Int>("guide")?.let { GuideStep.entries.getOrNull(it) } ?: if (device.guideSeen) null else GuideStep.START,
+    )
+
+    /** Where the setup guide is, or null while it is closed. */
+    var guide: GuideStep?
+        get() = guideState.value
+        private set(value) {
+            guideState.value = value
+            handle["guide"] = value?.ordinal ?: -1
         }
 
     // The draft also survives if Android ends the app in the background.
@@ -176,7 +193,15 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     /** Keeps the draft. False if there is no room for another look. */
     fun save(): Boolean {
         val current = draft ?: return false
-        if (current.id == null && isFull) return false
+        if (current.id == null) {
+            // A ready-made look that is already there as it is does not come in twice.
+            val same = library.looks.firstOrNull { it.template == current.template && it.name == current.name && it.design == current.design }
+            if (same != null) {
+                draft = current.copy(id = same.id)
+                return true
+            }
+            if (isFull) return false
+        }
         val look = SavedLook(current.id ?: System.currentTimeMillis(), current.template, current.name, current.design)
         change { library ->
             library.copy(looks = if (current.id == null) listOf(look) + library.looks else library.looks.map { if (it.id == look.id) look else it })
@@ -204,22 +229,49 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     /** Looks whether the watch app is there. Called whenever the app comes to the front. */
     fun checkWatch() {
         opened = Opened.NO
-        viewModelScope.launch {
-            watchApp = try {
-                val watch = link.watch()
-                when {
-                    watch == null -> WatchApp.UNKNOWN
-                    watch.announced -> WatchApp.READY
-                    else -> WatchApp.MISSING
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Watch not checked", e)
-                WatchApp.UNKNOWN
+        viewModelScope.launch { findWatch() }
+    }
+
+    suspend fun findWatch() {
+        watchApp = try {
+            val watch = link.watch()
+            when {
+                watch == null -> WatchApp.NO_WATCH
+                watch.announced -> WatchApp.READY
+                else -> WatchApp.MISSING
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Watch not checked", e)
+            WatchApp.NO_WATCH
         }
     }
+
+    // ---- setup guide ----
+
+    fun guideTo(step: GuideStep) {
+        // What an earlier transfer said would skip the step.
+        if (step == GuideStep.LOOK && !sending) sendState = SendState.IDLE
+        opened = Opened.NO
+        guide = step
+    }
+
+    fun closeGuide(next: Page) {
+        device.guideSeen = true
+        guide = null
+        page = next
+    }
+
+    /** Puts a ready-made look first, where the watch starts. False if there is no room for it. */
+    fun use(template: Template): Boolean {
+        val known = library.looks.firstOrNull { it.template == template.id && it.name == null && it.design == template.design }
+        if (known == null && isFull) return false
+        moveToFront(known ?: SavedLook(System.currentTimeMillis(), template.id, null, template.design))
+        return true
+    }
+
+    val sending: Boolean get() = sendState == SendState.BUSY || sendState == SendState.WAITING
 
     /** Opens the watch app on the watch, or the Play Store there if [store]. */
     fun openOnWatch(store: Boolean) {
@@ -281,7 +333,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     private suspend fun transfer(): SendState {
         val watch = link.watch()
         if (watch == null) {
-            note("No watch connected")
+            note("No watch in reach. It has to be paired with this phone, and Bluetooth has to be on.")
             return SendState.NO_WATCH
         }
         if (!watch.announced) note("${watch.node.displayName} has not announced the watch app yet, trying anyway")

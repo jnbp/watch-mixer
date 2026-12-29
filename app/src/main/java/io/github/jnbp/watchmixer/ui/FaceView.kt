@@ -59,10 +59,11 @@ fun Design.colorsWith(phone: PhonePalette): ColorSet = when (phoneColors) {
     PhoneColors.ALL -> phone.full
 }
 
+fun Design.isDark(hour: Int): Boolean = mode == Mode.DARK || (mode == Mode.DAY_NIGHT && (hour >= 20 || hour < 7))
+
 fun Design.scene(phone: PhonePalette, fields: Fields, hour: Int): Scene {
     val colors = colorsWith(phone)
-    val night = mode == Mode.DARK || (mode == Mode.DAY_NIGHT && (hour >= 20 || hour < 7))
-    return SceneBuilder(this, if (night) colors.dark else colors.light, fields, colors.dark.accent).build()
+    return SceneBuilder(this, if (isDark(hour)) colors.dark else colors.light, fields, colors.dark.accent).build()
 }
 
 @Composable

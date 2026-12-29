@@ -74,6 +74,8 @@ import kotlin.math.hypot
 fun Mixer(model: AppModel, draft: Draft) {
     var full by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
+    var solid by rememberSaveable { mutableStateOf(false) }
+    if (solid) return Preview3d(model, draft) { solid = false }
     fun save(then: () -> Unit) = if (model.save()) then() else full = true
     val leave = { if (model.changed) leaving = true else model.close() }
     val keep = { save { model.close(); model.page = Page.MINE } }
@@ -84,7 +86,7 @@ fun Mixer(model: AppModel, draft: Draft) {
             Row {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     MixerTop(model, draft, leave, keep)
-                    LiveFace(model, draft.design, Modifier.weight(1f).padding(12.dp))
+                    LiveFace(model, draft.design, Modifier.weight(1f).fillMaxWidth().padding(12.dp)) { solid = true }
                 }
                 Column(Modifier.weight(1.2f)) {
                     Tabs(model)
@@ -95,7 +97,7 @@ fun Mixer(model: AppModel, draft: Draft) {
             val face = minOf(280.dp, maxHeight * 0.36f)
             Column {
                 MixerTop(model, draft, leave, keep)
-                LiveFace(model, draft.design, Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).height(face))
+                LiveFace(model, draft.design, Modifier.fillMaxWidth().padding(vertical = 8.dp).height(face)) { solid = true }
                 Tabs(model)
                 Panel(model, draft.design, Modifier.weight(1f), send)
             }
@@ -170,7 +172,7 @@ private fun TopButton(@DrawableRes icon: Int, name: String, enabled: Boolean = t
 
 /** The running watch. A tap on a part opens its reels, dragging tilts a watch with depth. */
 @Composable
-private fun LiveFace(model: AppModel, design: Design, modifier: Modifier) {
+private fun LiveFace(model: AppModel, design: Design, modifier: Modifier, onSolid: () -> Unit) {
     val time by runningTime(design.glide)
     var tilt by remember { mutableStateOf(0f to 0f) }
     val name = stringResource(R.string.preview)
@@ -198,6 +200,9 @@ private fun LiveFace(model: AppModel, design: Design, modifier: Modifier) {
             ambient = model.tab == Tab.ALWAYS_ON,
             tilt = tilt,
         )
+        FilledTonalIconButton(onSolid, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp).size(48.dp)) {
+            Icon(painterResource(R.drawable.ic_solid), stringResource(R.string.solid))
+        }
     }
 }
 

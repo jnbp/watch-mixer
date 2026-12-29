@@ -76,7 +76,13 @@ fun Pages(model: AppModel) {
     val pages = rememberSaveableStateHolder()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val draft = model.draft
-        if (draft != null) {
+        val guide = model.guide
+        var settings by rememberSaveable { mutableStateOf(false) }
+        if (guide != null) {
+            Guide(model, guide)
+        } else if (settings) {
+            SettingsPage(model, onBack = { settings = false })
+        } else if (draft != null) {
             Mixer(model, draft)
         } else {
             BackHandler(enabled = model.page != Page.DISCOVER) { model.page = Page.DISCOVER }
@@ -85,8 +91,8 @@ fun Pages(model: AppModel) {
                 pages.SaveableStateProvider(model.page.name) {
                     when (model.page) {
                         Page.DISCOVER -> Discover(model)
-                        Page.MINE -> Mine(model)
-                        Page.WATCH -> WatchPage(model)
+                        Page.MINE -> Mine(model, onSettings = { settings = true })
+                        Page.WATCH -> WatchPage(model, onSettings = { settings = true })
                     }
                 }
                 PageBar(model, Modifier.align(Alignment.BottomCenter))
@@ -104,6 +110,15 @@ fun pagePadding(): PaddingValues {
         start = system.calculateStartPadding(direction) + 16.dp, end = system.calculateEndPadding(direction) + 16.dp,
         top = system.calculateTopPadding() + 12.dp, bottom = system.calculateBottomPadding() + 104.dp,
     )
+}
+
+/** The name of a page with the way to the settings. */
+@Composable
+fun PageTitle(title: String, onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+        IconButton(onSettings) { Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings)) }
+    }
 }
 
 @Composable
@@ -221,17 +236,18 @@ private fun LookCard(title: String, design: Design, fields: Fields, onClick: () 
 // ---- my looks ----
 
 @Composable
-private fun Mine(model: AppModel) {
+private fun Mine(model: AppModel, onSettings: () -> Unit) {
     val looks = model.library.looks
     LazyVerticalGrid(
         GridCells.Adaptive(156.dp), Modifier.fillMaxSize(), contentPadding = pagePadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(start = 4.dp), Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.page_mine), style = MaterialTheme.typography.headlineMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PageTitle(stringResource(R.string.page_mine), onSettings)
                 Text(
                     if (looks.isEmpty()) stringResource(R.string.mine_empty) else stringResource(R.string.mine_count, looks.size, FaceSpec.MAX_LOOKS),
+                    Modifier.padding(start = 4.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

@@ -40,7 +40,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, pri
 
     private val smooth = if (design.glide) Turn.SECOND_SMOOTH else Turn.SECOND
 
-    fun build() = Scene(opaque(palette.dial), dial(), hands(), alwaysOn())
+    fun build() = Scene(opaque(palette.dial), dial(), hands(), alwaysOn(), ground = if (design.surface == Surface.PLAIN) 1 else 2)
 
     // ---- dial ----
 

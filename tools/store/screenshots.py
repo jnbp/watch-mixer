@@ -59,11 +59,13 @@ def tap(text):
 
 
 def seed():
+    """Puts the looks into the app and marks the setup guide as seen."""
     with open(os.path.join(HERE, "library.json"), encoding="utf-8") as f:
         library = escape(f.read().strip())
-    xml = f'<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="library">{library}</string></map>\n'
     shell(f"am force-stop {APP}")
-    shell(f"run-as {APP} sh -c 'mkdir -p shared_prefs; cat > shared_prefs/library.xml'", input=xml.encode())
+    for name, value in (("library", f'<string name="library">{library}</string>'), ("device", '<boolean name="guideSeen" value="true" />')):
+        xml = f'<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>{value}</map>\n'
+        shell(f"run-as {APP} sh -c 'mkdir -p shared_prefs; cat > shared_prefs/{name}.xml'", input=xml.encode())
 
 
 def main(apk, out):
@@ -92,9 +94,17 @@ def main(apk, out):
             shell(f"am start -W -n {APP}/.MainActivity")
             time.sleep(4)
 
-        seed()
         shell("cmd uimode night no")
+        shell(f"pm clear {APP}")
         shell(f"cmd locale set-app-locales {APP} --locales {locale}")
+        start()
+        shot("guide_1_start")
+        tap(text["guide_start"])
+        shot("guide_2_connect")
+        tap(text["guide_without"])
+        tap(text["look_dome"])
+        shot("guide_3_look")
+        seed()
         start()
         shot("1_discover")
         tap(text["customize"])
@@ -105,8 +115,18 @@ def main(apk, out):
         tap(text["look_dome"])
         tap(text["tab_hands"])
         shot("3_hands")
+        tap(text["solid"])
+        shot("7_solid")
+        tap(text["solid_open"])
+        shot("8_apart")
+        tap(text["solid_wrist"])
+        shot("solid_wrist")
+        tap(text["back"])
         tap(text["back"])
         shot("4_looks")
+        tap(text["settings"])
+        shot("settings")
+        tap(text["back"])
         tap(text["page_watch"])
         shot("5_watch")
         shell("cmd uimode night yes")

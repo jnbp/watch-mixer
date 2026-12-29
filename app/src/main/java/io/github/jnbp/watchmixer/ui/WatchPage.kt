@@ -55,10 +55,10 @@ import kotlin.math.roundToInt
 
 /** What applies to the watch as a whole: the fields, the time plan and how the last transfer went. */
 @Composable
-fun WatchPage(model: AppModel) {
+fun WatchPage(model: AppModel, onSettings: () -> Unit) {
     val library = model.library
     Column(Modifier.verticalScroll(rememberScrollState()).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
-        Text(stringResource(R.string.page_watch), Modifier.padding(start = 4.dp), style = MaterialTheme.typography.headlineMedium)
+        PageTitle(stringResource(R.string.page_watch), onSettings)
         FaceView(library.looks.firstOrNull()?.design ?: Design(), Modifier.size(200.dp).align(Alignment.CenterHorizontally), library.fields)
         if (library.looks.isNotEmpty()) SendBox(model)
         Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
@@ -70,7 +70,7 @@ fun WatchPage(model: AppModel) {
 /** The button that sends all looks, with what became of it. */
 @Composable
 fun SendBox(model: AppModel) {
-    val busy = model.sendState == SendState.BUSY || model.sendState == SendState.WAITING
+    val busy = model.sending
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = model::send, enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp), shape = MaterialTheme.shapes.medium) {
             if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp) else Text(stringResource(R.string.send_all), style = MaterialTheme.typography.titleMedium)
@@ -117,7 +117,7 @@ private fun OtherApp(model: AppModel, busy: Boolean) {
 }
 
 @Composable
-private fun Card(title: String, text: String?, content: @Composable () -> Unit) {
+fun Card(title: String, text: String?, content: @Composable () -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(6.dp)) {
             Text(title, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
