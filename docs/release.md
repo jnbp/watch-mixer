@@ -13,8 +13,8 @@ Everything is built on GitHub. No computer is needed once the keys are set up.
 1. Raise `versionName` in `app`, `wear` and `watchface`, and `versionCode` too. The watch's code is the phone's plus 1,000,000.
 2. Write `docs/release-notes-<version>.md`, and for Google Play `fastlane/metadata/android/<language>/changelogs/<versionCode>.txt` in German and English (at most 500 characters).
 3. Push to `main` and wait for the build.
-4. Start the workflow **Release** on `main` (Actions > Release > Run workflow). It puts the signed APKs on a draft release.
-5. Read the draft, try the APKs and publish it. That creates the tag `v<version>`, and the tag starts the upload to Google Play if its secrets exist.
+4. Start the workflow **Release** on `main` (Actions > Release > Run workflow). It puts the signed APKs on a draft release and, if the Play secrets exist, drafts on the internal test of Google Play.
+5. Read the draft, try the APKs and publish it. That creates the tag `v<version>`.
 
 ## Set up the keys once
 
@@ -41,7 +41,7 @@ Phone and watch app must be signed with the same key.
 3. Start the workflow **Release** on `main`. The run then holds the download `google-play` with `phone.aab` and `wear.aab`. Upload them by hand to the internal test of the phone and of Wear OS. The first upload fixes the package name.
 4. For automatic uploads, create a service account with a JSON key in the Google Cloud console. Invite its address in the Play Console under **Users and permissions**, with the right to release to testing tracks of this app only. Then run `tools/setup-play.command` again and add the JSON file.
 
-From then on, every published release uploads drafts. Nothing goes live without a click in the Play Console.
+From then on, every run of the workflow uploads drafts. Google Play takes each `versionCode` only once, so raise it before the next run. Nothing goes live without a click in the Play Console.
 
 ### Switch the track
 

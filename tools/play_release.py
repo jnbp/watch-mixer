@@ -169,7 +169,8 @@ WEAR_BASE = 1_000_000
 def upload_plan(used, phone_code, wear_code):
     """(upload the phone?, upload the watch?) A code Play has seen already is this release's own
     bundle from an earlier run of the workflow (the phone went up, the watch failed): it is not
-    uploaded again. Nothing left to upload is an error (a versionCode that was not raised)."""
+    uploaded again. Nothing left to upload is an error in a build by hand (a versionCode that was
+    not raised) and normal for the tag of a published release."""
     return phone_code not in used, wear_code not in used
 
 
@@ -318,7 +319,8 @@ def main(argv=None):
         return 1
     used, reused = check_version_codes(args.package, [code, wear_code], account_json)
     phone_up, wear_up = upload_plan(used, code, wear_code)
-    if not phone_up and not wear_up:
+    # The tag of a published release comes after its bundles went up with the build by hand.
+    if not phone_up and not wear_up and os.environ.get("GITHUB_EVENT_NAME") != "push":
         print(f"::error::Version codes {code} and {wear_code} are both on Google Play already "
               f"(highest used: {max(used)}). Raise versionCode in app/ and wear/build.gradle.kts.")
         return 1

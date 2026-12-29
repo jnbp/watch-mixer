@@ -1,13 +1,13 @@
 # Release of Watch Mixer. Started by hand on main (Actions > Release > Run workflow), it builds and
-# signs the APKs and puts them on a draft release. Publishing the draft creates the version tag
-# (v0.1.0, ...), and the tag starts the upload to Google Play. A tag pushed without a release before
-# it does both. The jobs:
+# signs the APKs, puts them on a draft release and uploads drafts to Google Play. Publishing the
+# draft release creates the version tag (v0.1.0, ...); what is there already is not built again.
+# The jobs:
 #
 # - "github": the phone APK and the watch APK, both signed with the GitHub release key, attached to
 #   the GitHub release of the tag with their SHA-256. Without its secrets it stops with a message.
 # - "smoke": starts the signed phone app on an emulator and goes from a template to sending.
-# - "bundles": by hand only, the signed bundles for Google Play as a download of the run, for the
-#   first upload in the Play Console. Runs only when the upload key exists.
+# - "bundles": by hand only, the signed bundles for Google Play as a download of the run, in
+#   case an upload has to be done in the Play Console. Runs only when the upload key exists.
 # - "play": the bundles of phone and watch, signed with the Play upload key and uploaded to Google
 #   Play as a DRAFT, on the internal test unless the repository variable PLAY_TRACK names another
 #   track: nothing is rolled out and nothing is sent for review. Runs only when its secrets exist.
@@ -291,7 +291,6 @@ jobs:
   play-ready:
     name: Are the Play secrets there?
     needs: version
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions: {}
     outputs:
