@@ -221,9 +221,9 @@ class WorkflowTest(unittest.TestCase):
         flow = yaml.safe_load(self.text)
         self.assertEqual({}, flow["permissions"])
         jobs = flow["jobs"]
-        self.assertEqual({"version", "github", "play-ready", "play"}, set(jobs))
+        self.assertEqual({"version", "github", "smoke", "bundles", "play-ready", "play"}, set(jobs))
         self.assertEqual({"contents": "write"}, jobs["github"]["permissions"])
-        for name in ("version", "play"):
+        for name in ("version", "smoke", "bundles", "play"):
             self.assertEqual({"contents": "read"}, jobs[name]["permissions"])
         self.assertEqual({}, jobs["play-ready"]["permissions"])
         # The Play job only with its secrets; the GitHub job does not wait for it.

@@ -36,14 +36,12 @@ Phone and watch app must be signed with the same key.
 
 ## Google Play
 
-1. Create the app in the Play Console with the package name `io.github.jnbp.watchmixer` and turn on Play App Signing.
-2. Create an upload key (Android Studio: **Build > Generate Signed App Bundle**) and keep it outside of the repository.
-3. Under **Advanced settings > Form factors**, add Wear OS.
-4. Upload the first bundles of phone and watch by hand.
-5. In the Google Cloud console, create a service account and a JSON key for it. Invite its address in the Play Console under **Users and permissions**, with the right to release to testing tracks of this app only.
-6. Run `tools/setup-release-secrets.command` again and add both.
+1. Double-click `tools/setup-play.command`. It creates the upload key outside of the repository, writes a backup and stores the four `PLAY_UPLOAD_*` secrets.
+2. Create the app in the Play Console and turn on Play App Signing. Under **Advanced settings > Form factors**, add Wear OS.
+3. Start the workflow **Release** on `main`. The run then holds the download `google-play` with `phone.aab` and `wear.aab`. Upload them by hand to the internal test of the phone and of Wear OS. The first upload fixes the package name.
+4. For automatic uploads, create a service account with a JSON key in the Google Cloud console. Invite its address in the Play Console under **Users and permissions**, with the right to release to testing tracks of this app only. Then run `tools/setup-play.command` again and add the JSON file.
 
-From then on, every version tag uploads drafts. Nothing goes live without a click in the Play Console.
+From then on, every published release uploads drafts. Nothing goes live without a click in the Play Console.
 
 ### Switch the track
 

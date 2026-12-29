@@ -19,7 +19,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 
 cleanup() {
-    unset GH_STORE_PASS GH_KEY_PASS PLAY_STORE_PASS PLAY_KEY_PASS value
+    unset GH_STORE_PASS GH_KEY_PASS
 }
 trap cleanup EXIT
 
@@ -160,31 +160,8 @@ if [ -n "$GH_KS" ]; then
     printf '%s' "$GH_KEY_PASS" | set_secret KEY_PASSWORD "Passwort des Schlüssels"
 fi
 
-say "== Teil 2: Google Play (Upload-Schlüssel und Dienstkonto) =="
-if ask_yes "Die Play-Secrets jetzt einrichten? (Upload-Keystore aus Android Studio und JSON-Schlüssel des Dienstkontos nötig, siehe docs/release.md)"; then
-    read -r -p "Pfad zum Upload-Keystore (.jks): " PLAY_KS; PLAY_KS="${PLAY_KS/#\~/$HOME}"
-    if [ ! -f "$PLAY_KS" ]; then echo "Nicht gefunden: $PLAY_KS"; read -r -p "Enter zum Schließen. " _; exit 1; fi
-    read -r -p "Alias des Upload-Schlüssels [upload]: " PLAY_ALIAS; PLAY_ALIAS="${PLAY_ALIAS:-upload}"
-    read_secret "Passwort des Upload-Keystores" PLAY_STORE_PASS
-    read_secret "Passwort des Upload-Schlüssels (oft dasselbe)" PLAY_KEY_PASS
-    export PLAY_STORE_PASS
-    if ! "$KEYTOOL" -list -keystore "$PLAY_KS" -alias "$PLAY_ALIAS" -storepass:env PLAY_STORE_PASS > /dev/null 2>&1; then
-        echo "Keystore, Alias oder Passwort passen nicht zusammen. Abgebrochen."; read -r -p "Enter zum Schließen. " _; exit 1
-    fi
-    base64 < "$PLAY_KS" | tr -d '\n' | set_secret PLAY_UPLOAD_KEYSTORE_BASE64 "Upload-Keystore als Base64"
-    printf '%s' "$PLAY_STORE_PASS" | set_secret PLAY_UPLOAD_KEYSTORE_PASSWORD "Passwort des Upload-Keystores"
-    printf '%s' "$PLAY_ALIAS" | set_secret PLAY_UPLOAD_KEY_ALIAS "Alias, hier $PLAY_ALIAS"
-    printf '%s' "$PLAY_KEY_PASS" | set_secret PLAY_UPLOAD_KEY_PASSWORD "Passwort des Upload-Schlüssels"
-    read -r -p "Pfad zur JSON-Datei des Dienstkontos (leer: überspringen): " SA; SA="${SA/#\~/$HOME}"
-    if [ -n "$SA" ] && [ -f "$SA" ]; then
-        if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d.get("type")=="service_account" and d.get("private_key") else 1)' "$SA" 2>/dev/null; then
-            set_secret PLAY_SERVICE_ACCOUNT_JSON "JSON-Schlüssel des Dienstkontos" < "$SA"
-            echo "Tipp: Die JSON-Datei danach außerhalb von Downloads sicher ablegen oder löschen."
-        else
-            echo "Das ist kein JSON-Schlüssel eines Dienstkontos. Übersprungen."
-        fi
-    fi
-fi
+say "== Teil 2: Google Play =="
+echo "Dafür gibt es ein eigenes Skript: tools/setup-play.command (Doppelklick)."
 
 say "== Teil 3: Play-Track (Repository-Variable PLAY_TRACK, kein Secret) =="
 echo "Ohne die Variable lädt der Workflow die Entwürfe in den internen Test (Handy: internal,"
