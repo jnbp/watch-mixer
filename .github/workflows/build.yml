@@ -38,6 +38,7 @@ jobs:
       - name: Tests
         run: |
           python3 -m unittest tools/test_play_release.py
+          python3 tools/play_listing.py --check
           ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
 
       - id: key
