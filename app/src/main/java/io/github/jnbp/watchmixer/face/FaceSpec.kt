@@ -19,6 +19,14 @@ enum class FieldSource(val system: String, val systemType: String, val service: 
     SUNRISE_SUNSET("SUNRISE_SUNSET", "SHORT_TEXT"),
     NOTIFICATIONS("UNREAD_NOTIFICATION_COUNT", "SHORT_TEXT"),
     WORLD_CLOCK("WORLD_CLOCK", "SHORT_TEXT"),
+    OWN_TEXT("DATE", "SHORT_TEXT", "OwnTextService", "SHORT_TEXT"),
+    COUNTDOWN("DATE", "SHORT_TEXT", "CountdownService", "SHORT_TEXT"),
+    OWN_DATE("DATE", "SHORT_TEXT", "OwnDateService", "SHORT_TEXT"),
+    SECOND_ZONE("WORLD_CLOCK", "SHORT_TEXT", "SecondZoneService", "SHORT_TEXT"),
+    COUNTER("STEP_COUNT", "SHORT_TEXT", "CounterService", "RANGED_VALUE"),
+    MOON("DATE", "SHORT_TEXT", "MoonService", "SMALL_IMAGE"),
+    PHOTO("DATE", "SHORT_TEXT", "PhotoService", "SMALL_IMAGE"),
+    TEMPERATURE("WATCH_BATTERY", "SHORT_TEXT", "TemperatureService", "SHORT_TEXT"),
 }
 
 /** The complications. They are the same for all looks, because the format allows no others. */
@@ -28,6 +36,7 @@ data class Fields(
     val size: Int = 84,
     /** Free space to the marks. */
     val gap: Int = 10,
+    val values: FieldValues = FieldValues(),
 ) {
     init {
         require(size in SIZES && gap in GAPS) { "Field size $size, gap $gap" }

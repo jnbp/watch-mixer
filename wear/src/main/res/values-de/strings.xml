@@ -18,4 +18,13 @@
     <string name="unsupported">Diese Uhr kann keine Watchfaces aus Apps installieren (%1$s).</string>
     <string name="battery_description">Telefon %1$s Prozent, Uhr %2$d Prozent</string>
     <string name="percent">%1$s Prozent</string>
+    <string name="own_text">Eigener Text</string>
+    <string name="countdown">Countdown</string>
+    <string name="own_date">Datum in deinem Format</string>
+    <string name="second_zone">Zweite Zeitzone</string>
+    <string name="temperature">Akkutemperatur</string>
+    <string name="moon">Mondphase</string>
+    <string name="photo">Dein Foto</string>
+    <string name="counter">Tagesziel</string>
+    <string name="counter_state">%1$d von %2$d</string>
 </resources>

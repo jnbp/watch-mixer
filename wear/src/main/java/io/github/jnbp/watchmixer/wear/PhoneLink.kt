@@ -3,6 +3,9 @@ package io.github.jnbp.watchmixer.wear
 import android.util.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
+import com.google.android.gms.wearable.DataEvent
+import com.google.android.gms.wearable.DataEventBuffer
+import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import java.io.DataInputStream
@@ -12,7 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 
-/** Receives watch faces. The system starts it only when the phone sends something. */
+/** Receives watch faces and the values of the fields. The system starts it only when the phone sends something. */
 class PhoneLink : WearableListenerService() {
     // Called on a background thread of the service. Staying in here keeps the service alive.
     override fun onChannelOpened(channel: ChannelClient.Channel) {
@@ -33,6 +36,16 @@ class PhoneLink : WearableListenerService() {
             Tasks.await(Wearable.getMessageClient(this).sendMessage(channel.nodeId, "/result", result.toByteArray()))
         } catch (e: Exception) {
             Log.w("WatchMixer", "Phone not reached", e)
+        }
+    }
+
+    /** The phone has laid down new values for the fields. */
+    override fun onDataChanged(events: DataEventBuffer) {
+        val item = events.filter { it.type == DataEvent.TYPE_CHANGED && it.dataItem.uri.path == "/fields" }.lastOrNull()?.dataItem ?: return
+        try {
+            FieldValues(applicationContext).take(DataMapItem.fromDataItem(item).dataMap)
+        } catch (e: Exception) {
+            Log.w("WatchMixer", "Field values not taken over", e)
         }
     }
 

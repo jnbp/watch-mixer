@@ -333,4 +333,18 @@
     <string name="look_moonlight">Mondschein</string>
     <string name="look_week">Woche</string>
     <string name="look_dawn">Morgengrauen</string>
+    <string name="source_own_text">Eigener Text</string>
+    <string name="source_countdown">Countdown</string>
+    <string name="source_own_date">Datum, dein Format</string>
+    <string name="source_second_zone">Zweite Zeitzone</string>
+    <string name="source_counter">Tagesziel</string>
+    <string name="source_temperature">Akkutemperatur</string>
+    <string name="own_text_note">Bis zu %1$d Zeichen. Der Text ändert sich auf der Uhr, ohne dass du das Zifferblatt neu sendest.</string>
+    <string name="countdown_note">Zeigt die Tage bis zu deinem Datum.</string>
+    <string name="countdown_pick">Tag auswählen</string>
+    <string name="date_format">Format</string>
+    <string name="zone_city">Stadt</string>
+    <string name="counter_note">Für Wassergläser, Pausen oder was du willst: Tipp auf der Uhr aufs Feld, dann zählt es eins weiter. Jeden Tag beginnt es bei null.</string>
+    <string name="counter_goal">Ziel pro Tag</string>
+    <string name="photo_note">Dasselbe Foto, das du auch als Fläche des Zifferblatts nehmen kannst.</string>
 </resources>

@@ -205,8 +205,37 @@ class FacePainter(private val context: Context) {
             }
             FieldSource.WATCH_BATTERY -> battery(this, R.drawable.ic_watch, 0.64f, "64")
             FieldSource.PHONE_BATTERY -> battery(this, R.drawable.ic_phone, 0.82f, "82")
-            else -> sample(this, source.sample, 0f, 0f, if (source.sample.length > 4) 21f else if (source.sample.length > 2) 23f else 27f)
+            FieldSource.MOON -> moon(this, sampleTime(context).moon)
+            FieldSource.PHOTO -> cover(Cover.PHOTO)?.let {
+                path.rewind()
+                path.addCircle(0f, 0f, 44f, Path.Direction.CW)
+                clipPath(path)
+                fill("#ffffffff")
+                paint.isFilterBitmap = true
+                drawBitmap(it, null, RectF(-44f, -44f, 44f, 44f), paint)
+            } ?: icon(this, R.drawable.ic_photo, 0f, 0f, 40f)
+            FieldSource.COUNTER -> battery(this, R.drawable.ic_counter, 3f / fields.values.goal.coerceAtLeast(3), "3")
+            else -> {
+                val text = source.sample(fields.values)
+                val size = if (text.length > 4) 21f else if (text.length > 2) 23f else 27f
+                val symbol = source.icon
+                if (symbol != null) icon(this, symbol, 0f, -17f, 20f)
+                sample(this, text, 0f, if (symbol != null) 10f else 0f, if (symbol != null) minOf(size, 25f) else size)
+            }
         }
+    }
+
+    private fun moon(canvas: Canvas, phase: Int) {
+        val r = 28f
+        fill("#ff3a4147")
+        canvas.drawCircle(0f, 0f, r, paint)
+        if (phase == 0) return
+        fill("#fff2f1ea")
+        if (phase == 4) return canvas.drawCircle(0f, 0f, r, paint)
+        canvas.drawArc(-r, -r, r, r, if (phase < 4) -90f else 90f, 180f, true, paint)
+        if (phase == 2 || phase == 6) return
+        if (phase == 1 || phase == 7) fill("#ff3a4147")
+        canvas.drawOval(-r * 0.6f, -r, r * 0.6f, r, paint)
     }
 
     private fun battery(canvas: Canvas, @DrawableRes icon: Int, level: Float, text: String) {

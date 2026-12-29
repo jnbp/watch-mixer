@@ -7,6 +7,7 @@ import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
+import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.Palette
 import org.json.JSONArray
@@ -48,6 +49,11 @@ object LibraryJson {
             "fields",
             JSONObject().put("size", library.fields.size).put("gap", library.fields.gap).put(
                 "sources", JSONObject().apply { library.fields.sources.forEach { (field, source) -> put(field.name, source.name) } },
+            ).put(
+                "values",
+                with(library.fields.values) {
+                    JSONObject().put("text", text).putOpt("countdown", countdown).put("zone", zone).put("date", date.name).put("goal", goal)
+                },
             ),
         )
         .put(
@@ -72,10 +78,22 @@ object LibraryJson {
                 }.toMap(),
                 size = fields.getInt("size").coerceIn(Fields.SIZES),
                 gap = fields.getInt("gap").coerceIn(Fields.GAPS),
+                values = fields.optJSONObject("values")?.let(::values) ?: FieldValues(),
             ),
             plan = TimePlan(
                 plan.getBoolean("on"), plan.getLong("work"), plan.getLong("weekend"), plan.getLong("otherwise"), plan.getInt("from"), plan.getInt("to"),
             ),
+        )
+    }
+
+    private fun values(json: JSONObject): FieldValues {
+        val standard = FieldValues()
+        return FieldValues(
+            text = json.optString("text").take(FieldValues.MAX_TEXT),
+            countdown = if (json.has("countdown")) json.getLong("countdown") else null,
+            zone = json.optString("zone", standard.zone),
+            date = json.choice("date", standard.date),
+            goal = json.optInt("goal", standard.goal).coerceIn(FieldValues.GOALS),
         )
     }
 

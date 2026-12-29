@@ -25,12 +25,14 @@ import io.github.jnbp.watchmixer.face.Colors
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
+import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Look
 import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
+import io.github.jnbp.watchmixer.link.FieldLink
 import io.github.jnbp.watchmixer.link.WatchLink
 import io.github.jnbp.watchmixer.ui.FacePainter
 import io.github.jnbp.watchmixer.ui.colorsWith
@@ -161,6 +163,27 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         store.save(library)
     }
 
+    private var sharing: Job? = null
+
+    /** Changes what the fields show. The watch gets it a moment later, without a new watch face. */
+    fun changeValues(values: FieldValues) {
+        change { it.copy(fields = it.fields.copy(values = values)) }
+        sharing?.cancel()
+        sharing = viewModelScope.launch {
+            delay(1_000)
+            shareValues()
+        }
+    }
+
+    private suspend fun shareValues() = try {
+        FieldLink.share(getApplication(), library.fields.values, OwnPhoto.bytes(getApplication()))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // A phone without a watch has nowhere to put them.
+        Log.i(TAG, "Field values not shared: $e")
+    }
+
     fun open(template: Template) = open(Draft(null, template.id, null, template.design))
     fun open(look: SavedLook) = open(Draft(look.id, look.template, look.name, look.design))
 
@@ -249,7 +272,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     fun loadOwnPhoto(uri: Uri) = fromPhoto({ OwnPhoto.load(getApplication(), uri) }) {
         hasOwnPhoto = true
         ownFilesVersion = ownFiles()
-        draft?.let { edit(it.design.copy(surface = Surface.PHOTO)) }
+        draft?.let { edit(it.design.copy(surface = Surface.PHOTO)) } ?: changeValues(library.fields.values)
     }
 
     /** Takes only the colours of the photo behind [uri]. */
@@ -464,6 +487,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         val spec = spec()
         val face = FacePackager(getApplication()).build(spec, preview(spec))
         note("${spec.looks.size} looks, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms, ${face.file.length() / 1024} KB")
+        shareValues()
         link.send(watch.node, face)
         note("Sent to ${watch.node.displayName}")
         return SendState.WAITING

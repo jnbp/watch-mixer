@@ -79,6 +79,7 @@ import io.github.jnbp.watchmixer.data.SavedLook
 import io.github.jnbp.watchmixer.data.TimePlan
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
+import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Fields
 import kotlin.math.roundToInt
 
@@ -93,9 +94,10 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
             PageTitle(stringResource(R.string.page_watch), onSettings)
             Text(stringResource(R.string.fields_tap), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { Spots(library.fields, field) { field = it } }
-            Sources(library.fields.sources[field]) { source ->
+            Sources(library.fields.sources[field], library.fields.values) { source ->
                 model.change { it.copy(fields = it.fields.copy(sources = if (source == null) it.fields.sources - field else it.fields.sources + (field to source))) }
             }
+            FieldEditor(model, library.fields.sources[field])
             if (library.looks.isNotEmpty()) SendBox(model)
             Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
             Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
@@ -136,7 +138,7 @@ private fun Spots(fields: Fields, chosen: Field, onChoose: (Field) -> Unit) = Bo
 
 /** What the chosen field can show, with sample values. */
 @Composable
-private fun Sources(current: FieldSource?, onPick: (FieldSource?) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Sources(current: FieldSource?, values: FieldValues, onPick: (FieldSource?) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     for (some in (FieldSource.entries + null).chunked(3)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (source in some) {
@@ -151,7 +153,12 @@ private fun Sources(current: FieldSource?, onPick: (FieldSource?) -> Unit) = Col
                     Arrangement.Center,
                     Alignment.CenterHorizontally,
                 ) {
-                    Text(source?.sample ?: "–", color = ink, style = MaterialTheme.typography.titleLarge)
+                    val text = source?.sample(values) ?: "–"
+                    if (text.isEmpty()) {
+                        Icon(painterResource(if (source == FieldSource.PHOTO) R.drawable.ic_photo else R.drawable.ic_moon), null, Modifier.size(26.dp), tint = ink)
+                    } else {
+                        Text(text, color = ink, style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                    }
                     Text(
                         source?.let { stringResource(it.label) } ?: stringResource(R.string.off), color = ink, textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -303,7 +310,7 @@ private fun DayBar(looks: List<SavedLook>, plan: TimePlan) {
 
 /** A line with a title and the current value, which opens the list of values. */
 @Composable
-private fun <T> Pick(title: String, value: String, values: List<T>, name: @Composable (T) -> String, onPick: (T) -> Unit) {
+fun <T> Pick(title: String, value: String, values: List<T>, name: @Composable (T) -> String, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(title)
@@ -320,7 +327,7 @@ private fun <T> Pick(title: String, value: String, values: List<T>, name: @Compo
 }
 
 @Composable
-private fun Amount(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+fun Amount(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
     Column(Modifier.padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Text(title)

@@ -12,6 +12,7 @@ import io.github.jnbp.watchmixer.face.Extra
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Field
+import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Hands
 import io.github.jnbp.watchmixer.face.Markers
 import io.github.jnbp.watchmixer.face.Mode
@@ -22,6 +23,8 @@ import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
 import io.github.jnbp.watchmixer.face.Templates
+import java.time.LocalDate
+import java.time.ZonedDateTime
 
 class Choice(@param:StringRes val label: Int, val isIn: (Design) -> Boolean, val apply: (Design) -> Design)
 
@@ -140,22 +143,47 @@ val FieldSource.label: Int
         FieldSource.SUNRISE_SUNSET -> R.string.source_sunrise_sunset
         FieldSource.NOTIFICATIONS -> R.string.source_notifications
         FieldSource.WORLD_CLOCK -> R.string.source_world_clock
+        FieldSource.OWN_TEXT -> R.string.source_own_text
+        FieldSource.COUNTDOWN -> R.string.source_countdown
+        FieldSource.OWN_DATE -> R.string.source_own_date
+        FieldSource.SECOND_ZONE -> R.string.source_second_zone
+        FieldSource.COUNTER -> R.string.source_counter
+        FieldSource.MOON -> R.string.extra_moon
+        FieldSource.PHOTO -> R.string.surface_photo
+        FieldSource.TEMPERATURE -> R.string.source_temperature
     }
 
-/** What the preview shows for a source. */
-val FieldSource.sample: String
+/** What the preview shows for a source, with what the user has set for it. */
+fun FieldSource.sample(values: FieldValues): String = when (this) {
+    FieldSource.TIME -> "10:08"
+    FieldSource.DATE -> "28"
+    FieldSource.STEPS -> "4512"
+    FieldSource.HEART_RATE -> "72"
+    FieldSource.WATCH_BATTERY -> "64"
+    FieldSource.PHONE_BATTERY -> "82"
+    FieldSource.BOTH_BATTERIES -> "64 82"
+    FieldSource.NEXT_EVENT -> "14:30"
+    FieldSource.SUNRISE_SUNSET -> "16:04"
+    FieldSource.NOTIFICATIONS -> "3"
+    FieldSource.WORLD_CLOCK -> "04:08"
+    FieldSource.OWN_TEXT -> values.text.ifEmpty { "Abc" }
+    FieldSource.COUNTDOWN -> values.daysLeft(LocalDate.now())?.toString() ?: "12"
+    FieldSource.OWN_DATE -> values.dateText(LocalDate.now())
+    FieldSource.SECOND_ZONE -> values.zoneText(ZonedDateTime.now())
+    FieldSource.COUNTER -> "3"
+    FieldSource.MOON, FieldSource.PHOTO -> ""
+    FieldSource.TEMPERATURE -> "31°"
+}
+
+/** The symbol above the text of a field, like the watch shows it. */
+@get:DrawableRes
+val FieldSource.icon: Int?
     get() = when (this) {
-        FieldSource.TIME -> "10:08"
-        FieldSource.DATE -> "28"
-        FieldSource.STEPS -> "4512"
-        FieldSource.HEART_RATE -> "72"
-        FieldSource.WATCH_BATTERY -> "64"
-        FieldSource.PHONE_BATTERY -> "82"
-        FieldSource.BOTH_BATTERIES -> "64 82"
-        FieldSource.NEXT_EVENT -> "14:30"
-        FieldSource.SUNRISE_SUNSET -> "16:04"
-        FieldSource.NOTIFICATIONS -> "3"
-        FieldSource.WORLD_CLOCK -> "04:08"
+        FieldSource.COUNTDOWN -> R.drawable.ic_countdown
+        FieldSource.SECOND_ZONE -> R.drawable.ic_zone
+        FieldSource.COUNTER -> R.drawable.ic_counter
+        FieldSource.TEMPERATURE -> R.drawable.ic_temperature
+        else -> null
     }
 
 @get:StringRes

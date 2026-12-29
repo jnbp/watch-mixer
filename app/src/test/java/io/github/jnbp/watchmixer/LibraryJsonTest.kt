@@ -7,7 +7,9 @@ import io.github.jnbp.watchmixer.data.TimePlan
 import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Extra
 import io.github.jnbp.watchmixer.face.Field
+import io.github.jnbp.watchmixer.face.DatePattern
 import io.github.jnbp.watchmixer.face.FieldSource
+import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.Hands
 import io.github.jnbp.watchmixer.face.Palette
@@ -33,7 +35,7 @@ class LibraryJsonTest {
                     ),
                 )
             },
-            fields = Fields(mapOf(Field.TOP to FieldSource.TIME, Field.LEFT to FieldSource.STEPS), size = 70, gap = 3),
+            fields = Fields(mapOf(Field.TOP to FieldSource.TIME, Field.LEFT to FieldSource.STEPS), size = 70, gap = 3, values = FieldValues("Hey \"you\"".take(7), countdown = 20_800, zone = "Asia/Tokyo", date = DatePattern.NUMBERS, goal = 5)),
             plan = TimePlan(on = true, work = 1, weekend = 2, otherwise = 3, from = 9, to = 17),
         )
         assertEquals(library, LibraryJson.read(LibraryJson.write(library)))

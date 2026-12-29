@@ -18,4 +18,13 @@
     <string name="unsupported">This watch cannot install watch faces from apps (%1$s).</string>
     <string name="battery_description">Phone %1$s percent, watch %2$d percent</string>
     <string name="percent">%1$s percent</string>
+    <string name="own_text">Own text</string>
+    <string name="countdown">Countdown</string>
+    <string name="own_date">Date in your format</string>
+    <string name="second_zone">Second time zone</string>
+    <string name="temperature">Battery temperature</string>
+    <string name="moon">Moon phase</string>
+    <string name="photo">Your photo</string>
+    <string name="counter">Daily goal</string>
+    <string name="counter_state">%1$d of %2$d</string>
 </resources>

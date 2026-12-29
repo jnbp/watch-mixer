@@ -333,4 +333,18 @@
     <string name="look_moonlight">Moonlight</string>
     <string name="look_week">Week</string>
     <string name="look_dawn">Dawn</string>
+    <string name="source_own_text">Own text</string>
+    <string name="source_countdown">Countdown</string>
+    <string name="source_own_date">Date, your format</string>
+    <string name="source_second_zone">Second time zone</string>
+    <string name="source_counter">Daily goal</string>
+    <string name="source_temperature">Battery temperature</string>
+    <string name="own_text_note">Up to %1$d characters. It changes on the watch without sending the face again.</string>
+    <string name="countdown_note">Shows the days up to your date.</string>
+    <string name="countdown_pick">Choose a day</string>
+    <string name="date_format">Format</string>
+    <string name="zone_city">City</string>
+    <string name="counter_note">For glasses of water, breaks or whatever you like: tap the field on the watch, and it counts one more. It starts at zero every day.</string>
+    <string name="counter_goal">Goal per day</string>
+    <string name="photo_note">The same photo that you can also use as the surface of the dial.</string>
 </resources>
