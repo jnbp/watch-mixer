@@ -274,23 +274,6 @@ fun Pose.near(goal: Pose): Boolean =
     abs(x - goal.x) + abs(y - goal.y) + abs(z - goal.z) + abs(pitch - goal.pitch) + abs(yaw - goal.yaw) +
         abs(scale - goal.scale) + abs(explode - goal.explode) + abs(screen - goal.screen) + abs(lift - goal.lift) < 0.002f
 
-/** A watch at rest, for the small ones in lists. The strap runs past the edges. */
-@Composable
-fun StillWatch(design: Design, modifier: Modifier, fields: Fields = Fields(), pose: Pose = Pose(pitch = -0.1f, yaw = -0.16f), fill: Float = 0.36f) {
-    val faces = LocalFacePainter.current
-    val phone = LocalPhonePalette.current
-    val time = sampleTime()
-    val painter = remember(faces) { WatchPainter(faces) }
-    val scene = remember(design, phone, fields) { design.scene(phone, fields, time.hour) }
-    val colors = remember(design, phone) { design.colorsWith(phone).let { if (design.isDark(time.hour)) it.dark else it.light }.watchColors() }
-    val font = LocalOwnFont.current
-    androidx.compose.foundation.Canvas(modifier) {
-        font
-        val view = View3d(pose, size.width / 2, size.height / 2, size.minDimension * fill)
-        drawIntoCanvas { painter.draw(it.nativeCanvas, view, pose, colors, scene, time, fields) }
-    }
-}
-
 /** Reports how far a finger moves, in widths of the element, and when it lets go. A tap stays a tap. */
 fun Modifier.turnable(key: Any?, onEnd: () -> Unit = {}, onTurn: (Offset) -> Unit): Modifier = pointerInput(key) {
     awaitEachGesture {
