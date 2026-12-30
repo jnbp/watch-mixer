@@ -229,6 +229,9 @@ def main(apk, out):
         tap(text["page_watch"])
         shot("5_watch")
         scroll()
+        # The bar with the send button covers the last rows.
+        shell("input swipe 540 1500 540 1200 400")
+        time.sleep(1)
         tap(text["source_countdown"])
         shot("fields")
         shell("cmd uimode night yes")
