@@ -9,10 +9,14 @@ import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.InfoStyle
 import io.github.jnbp.watchmixer.face.Look
+import io.github.jnbp.watchmixer.face.SceneBuilder
 import io.github.jnbp.watchmixer.face.Schedule
+import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Templates
 import io.github.jnbp.watchmixer.face.WatchFaceXml
+import io.github.jnbp.watchmixer.ui.different
+import io.github.jnbp.watchmixer.ui.matters
 import io.github.jnbp.watchmixer.ui.parts
 import io.github.jnbp.watchmixer.ui.shuffle
 import javax.xml.parsers.DocumentBuilderFactory
@@ -66,6 +70,19 @@ class WatchFaceXmlTest {
         val steps = Fields(mapOf(Field.LEFT to FieldSource.STEPS))
         assertEquals(id(steps), id(steps.copy(size = 70, gap = 20)))
         assertTrue(id(steps) != id(Fields(mapOf(Field.LEFT to FieldSource.DATE))))
+    }
+
+    @Test
+    fun theMixerOffersOnlyWhatChangesTheDial() {
+        val draw = { design: Design -> SceneBuilder(design, design.colors.light).build() }
+        fun offered(design: Design) = parts.filter { it.matters(design, draw) }.map { it.id }.toSet()
+        val digital = offered(Design(display = Display.DIGITAL))
+        for (part in listOf("hands", "numerals")) assertTrue(part, part in offered(Design()) && part !in digital)
+        assertTrue("digitLook" in digital && "digitLook" !in offered(Design()))
+        // Every template can be changed back to what it is.
+        for (template in Templates.all) for (part in parts) assertEquals("${template.id}, ${part.id}", 1, part.different(template.design, draw).count { it.isIn(template.design) })
+        val seconds = parts.first { it.id == "seconds" }
+        assertTrue(seconds.different(Design(display = Display.DIGITAL, seconds = Seconds.RING), draw).size < seconds.choices.size)
     }
 
     @Test

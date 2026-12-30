@@ -4,7 +4,7 @@ package io.github.jnbp.watchmixer.face
  * A drawn watch face, as shapes that both the phone and the watch face format can draw. The centre
  * is 0,0, y points down, and the edge of the screen is [RADIUS] away.
  */
-class Scene(
+data class Scene(
     val background: String,
     val dial: List<Layer>,
     val hands: List<Layer>,
@@ -46,7 +46,7 @@ sealed interface Shown {
 }
 
 /** Shapes that turn together. With [y] the whole layer sits lower, for the small seconds. */
-class Layer(val turn: Turn, val shapes: List<Shape>, val y: Float = 0f, val shown: Shown? = null)
+data class Layer(val turn: Turn, val shapes: List<Shape>, val y: Float = 0f, val shown: Shown? = null)
 
 /** Colours are "#aarrggbb". */
 sealed interface Shape {

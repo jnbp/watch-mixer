@@ -372,7 +372,7 @@
     <string name="display_lines">Lines of text</string>
     <string name="display_panel">Digital panel</string>
     <string name="display_hub">Small in the middle</string>
-    <string name="whole_dial_note">This display uses the whole dial. The fields of the watch step back in this look.</string>
+    <string name="whole_dial_note">This display uses the whole dial. The fields of the watch and the parts for hands step back.</string>
     <string name="font_dots">Dots</string>
     <string name="font_segments">Segments</string>
     <string name="part_digit_look">Digits</string>
@@ -431,4 +431,5 @@
     <string name="photo_remove_text">Looks with this photo then show the first one. It stays in your gallery.</string>
     <string name="ring_note">There is no room for the ring beside this display.</string>
     <string name="infos_ring_note">The ring takes the place of the values. In the display “Small in the middle” there is room for two.</string>
+    <string name="no_hands_note">Parts for hands appear again once you pick Analogue or Both.</string>
 </resources>

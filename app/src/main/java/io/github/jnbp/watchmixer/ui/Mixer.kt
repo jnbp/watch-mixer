@@ -68,6 +68,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -112,6 +113,8 @@ import io.github.jnbp.watchmixer.face.Rim
 import io.github.jnbp.watchmixer.face.Scale
 import io.github.jnbp.watchmixer.face.Surface
 import kotlin.math.hypot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Names the mixer as the page of the large watch. */
 const val MIXER = "mixer"
@@ -221,6 +224,9 @@ private fun TopButton(@DrawableRes icon: Int, name: String, enabled: Boolean = t
 private fun LiveWatch(model: AppModel, design: Design, modifier: Modifier, onSolid: () -> Unit) {
     val name = stringResource(R.string.preview)
     val resting = model.part == "alwaysOn"
+    val phone = LocalPhonePalette.current
+    val looks by rememberUpdatedState(design)
+    val fields by rememberUpdatedState(model.library.fields)
     val message = restingFace(design, model.library.fields)
     HeroSpace(
         MIXER,
@@ -228,7 +234,8 @@ private fun LiveWatch(model: AppModel, design: Design, modifier: Modifier, onSol
             detectTapGestures { point ->
                 val radius = minOf(size.width * HERO_WIDTH, size.height * HERO_FILL)
                 val distance = hypot(point.x - size.width / 2f, point.y - size.height / 2f) / radius
-                if (distance < 1.15f) model.part = if (distance < 0.5f) "hands" else if (distance < 0.82f) "numerals" else "markers"
+                val wanted = if (distance < 0.5f) "hands" else if (distance < 0.82f) "numerals" else "markers"
+                if (distance < 1.15f) model.part = if (parts.first { it.id == wanted }.matters(looks) { it.scene(phone, fields, 10) }) wanted else "display"
             }
         },
         { Pose(pitch = -0.05f, screen = if (resting) 1f else 0f) },
@@ -274,14 +281,12 @@ private fun Controls(model: AppModel, design: Design, choices: Modifier, loaders
             }
         }
     }
-    PartBar(model)
+    PartBar(model, design)
     Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
         DiceButton(stringResource(R.string.shuffle), model::shuffleDraft)
         SendButton(stringResource(R.string.to_watch), busy = false, Modifier.weight(1f), onSend)
     }
 }
-
-private fun place(part: String) = parts.indexOfFirst { it.id == part }.let { if (it < 0) parts.size else it }
 
 /** The part at hand, its variant in words, and the lock that keeps it when shuffling. */
 @Composable
@@ -314,7 +319,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
         val note = when (part?.id) {
             "font" -> if (model.ownFontFailed) R.string.font_failed else null
             "surface", "colors" -> if (model.ownPhotoFailed) R.string.photo_failed else null
-            "display" -> R.string.whole_dial_note.takeIf { design.display.ownsDial }
+            "display" -> if (design.display.ownsDial) R.string.whole_dial_note else R.string.no_hands_note.takeIf { design.display != Display.ANALOG && design.display != Display.BOTH }
             "digitLook" -> R.string.digits_note.takeIf { design.display !in setOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET) }
             "around" -> if (design.ring != design.around) R.string.ring_note else when (design.around) {
                 Around.APPS, Around.APPS_COLORFUL -> R.string.apps_note
@@ -338,7 +343,9 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
 private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) {
     // Colours the user has kept stand before the ready-made ones.
     val kept = if (part.id == "colors") model.library.colors.map { set -> Choice(R.string.colors_kept, { it.colors == set }) { it.copy(colors = set, phoneColors = if (it.phoneColors == PhoneColors.ALL) PhoneColors.OFF else it.phoneColors) } } else emptyList()
-    val choices = kept + part.choices
+    val phone = LocalPhonePalette.current
+    val fields = model.library.fields
+    val choices = kept + remember(part, design, phone, fields) { part.different(design) { it.scene(phone, fields, 10) } }
     // Something of one's own comes first, so the others move on by one.
     val before = if (part.id in setOf("font", "surface", "colors")) 1 else 0
     val own = when (part.id) {
@@ -569,12 +576,19 @@ private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @S
     }
 }
 
-/** All parts of the watch, with their names below the icons. */
+/** The parts that change something on this watch, with their names below the icons. */
 @Composable
-private fun PartBar(model: AppModel) {
-    val entries = parts.map { Triple(it.id, it.icon, it.title) } + Triple(MOTION, R.drawable.ic_motion, R.string.part_motion)
-    val state = rememberLazyListState(maxOf(0, place(model.part) - 1))
-    LaunchedEffect(model.part) { state.animateScrollToItem(maxOf(0, place(model.part) - 1)) }
+private fun PartBar(model: AppModel, design: Design) {
+    val phone = LocalPhonePalette.current
+    val fields = model.library.fields
+    fun useful(design: Design) = parts.filter { part -> part.matters(design) { it.scene(phone, fields, 10) } }.map { it.id }.toSet()
+    var useful by remember { mutableStateOf(useful(design)) }
+    // Many dials are drawn for this, so the screen does not wait for them.
+    LaunchedEffect(design, phone, fields) { useful = withContext(Dispatchers.Default) { useful(design) } }
+    val entries = parts.filter { it.id in useful || it.id == model.part }.map { Triple(it.id, it.icon, it.title) } + Triple(MOTION, R.drawable.ic_motion, R.string.part_motion)
+    fun place() = maxOf(0, entries.indexOfFirst { it.first == model.part } - 1)
+    val state = rememberLazyListState(place())
+    LaunchedEffect(model.part, entries.size) { state.animateScrollToItem(place()) }
     LazyRow(
         Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         state, contentPadding = PaddingValues(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -583,7 +597,7 @@ private fun PartBar(model: AppModel) {
             val chosen = id == model.part
             val back by animateColorAsState(if (chosen) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent, label = "back")
             Column(
-                Modifier.clip(RoundedCornerShape(26.dp)).background(back).selectable(chosen, role = Role.Tab) { model.part = id }
+                Modifier.animateItem().clip(RoundedCornerShape(26.dp)).background(back).selectable(chosen, role = Role.Tab) { model.part = id }
                     .widthIn(min = 72.dp).heightIn(min = 58.dp).padding(horizontal = 12.dp, vertical = 7.dp),
                 Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                 Alignment.CenterHorizontally,

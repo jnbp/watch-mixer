@@ -23,6 +23,7 @@ import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Rim
+import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
@@ -102,6 +103,10 @@ val parts: List<Part> = listOf(
         "glass" to R.string.colors_glass,
     ),
     part(
+        "phoneColors", R.drawable.ic_phone, R.string.part_phone_colors, Design::phoneColors, { copy(phoneColors = it) },
+        PhoneColors.OFF to R.string.off, PhoneColors.ACCENTS to R.string.phone_colors_accents, PhoneColors.ALL to R.string.phone_colors_all,
+    ),
+    part(
         "seconds", R.drawable.ic_seconds, R.string.part_seconds, Design::seconds, { copy(seconds = it) },
         Seconds.HAND to R.string.seconds_hand, Seconds.RING to R.string.seconds_ring, Seconds.SEGMENTS to R.string.seconds_segments, Seconds.DOT to R.string.seconds_dot,
         Seconds.SMALL_DIAL to R.string.seconds_small_dial, Seconds.LOOP to R.string.seconds_loop, Seconds.DIGITS to R.string.seconds_digits, Seconds.NONE to R.string.none,
@@ -134,15 +139,29 @@ val parts: List<Part> = listOf(
         Mode.LIGHT to R.string.mode_light, Mode.DARK to R.string.mode_dark, Mode.DAY_NIGHT to R.string.mode_day_night,
     ),
     part(
-        "phoneColors", R.drawable.ic_phone, R.string.part_phone_colors, Design::phoneColors, { copy(phoneColors = it) },
-        PhoneColors.OFF to R.string.off, PhoneColors.ACCENTS to R.string.phone_colors_accents, PhoneColors.ALL to R.string.phone_colors_all,
-    ),
-    part(
         "alwaysOn", R.drawable.ic_rest, R.string.part_always_on, Design::alwaysOn, { copy(alwaysOn = it) },
         AlwaysOn.OUTLINE to R.string.always_on_outline, AlwaysOn.HANDS to R.string.always_on_hands, AlwaysOn.MARKERS to R.string.always_on_markers,
         AlwaysOn.NUMERALS to R.string.always_on_numerals, AlwaysOn.DIGITAL to R.string.display_digital, AlwaysOn.COLOR to R.string.always_on_color,
     ),
 )
+
+/** Whether any choice of this part would change what [draw] makes of [design]. A dial without hands has no use for their shapes. */
+fun Part.matters(design: Design, draw: (Design) -> Scene): Boolean {
+    // These lead to everything else, or hold more than their choices.
+    if (id in setOf("display", "surface", "colors", "infos")) return true
+    val now = draw(design)
+    return choices.any { draw(it.apply(design)) != now }
+}
+
+/** The choices that differ from each other on this dial. Of several that look the same, the chosen one stays, or the plainest. */
+fun Part.different(design: Design, draw: (Design) -> Scene): List<Choice> {
+    // By day these can look the same and still be different.
+    if (id in setOf("display", "mode", "phoneColors", "colors", "font", "surface")) return choices
+    val kept = choices.groupBy { draw(it.apply(design)) }.values.map { same ->
+        same.firstOrNull { it.isIn(design) } ?: same.firstOrNull { it.label == R.string.none } ?: same.first()
+    }
+    return choices.filter { it in kept }
+}
 
 /** A new mix in which the parts named in [locked] stay. */
 fun shuffle(design: Design, locked: Set<String>): Design =

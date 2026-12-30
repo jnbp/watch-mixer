@@ -372,7 +372,7 @@
     <string name="display_lines">Textzeilen</string>
     <string name="display_panel">Digitalanzeige</string>
     <string name="display_hub">Klein in der Mitte</string>
-    <string name="whole_dial_note">Diese Anzeige nutzt das ganze Blatt. Die Felder der Uhr treten in diesem Look zurück.</string>
+    <string name="whole_dial_note">Diese Anzeige nutzt das ganze Blatt. Die Felder der Uhr und alles rund um Zeiger treten zurück.</string>
     <string name="font_dots">Punkte</string>
     <string name="font_segments">Segmente</string>
     <string name="part_digit_look">Zeitziffern</string>
@@ -431,4 +431,5 @@
     <string name="photo_remove_text">Looks mit diesem Foto zeigen dann das erste. In deiner Galerie bleibt es.</string>
     <string name="ring_note">Neben dieser Anzeige ist kein Platz für den Ring.</string>
     <string name="infos_ring_note">Der Ring belegt den Platz der Werte. In der Anzeige „Klein in der Mitte“ ist Platz für zwei.</string>
+    <string name="no_hands_note">Zeiger und alles, was dazugehört, erscheinen wieder, sobald du Analog oder Beides wählst.</string>
 </resources>

@@ -174,13 +174,13 @@ def main(apk, out):
         tap(text["surface_photo"])
         shot("own_photo")
         # The bar only shows the neighbours of the chosen part, so it goes step by step.
-        for part in ("seconds", "rim", "around"):
+        for part in ("colors", "seconds", "rim", "around"):
             tap(text[f"part_{part}"])
         shot("rings")
         tap(text["part_infos"])
         tap(text["infos_circles"])
         shot("values")
-        for part in ("around", "rim", "seconds"):
+        for part in ("around", "rim", "seconds", "phone_colors"):
             tap(text[f"part_{part}"])
         tap(text["part_colors"])
         tap(text["colors_mix"])
@@ -244,6 +244,10 @@ def main(apk, out):
         tap(text["part_colors"])
         tap(text["black_dial"])
         shot("6_colors")
+        tap(text["part_markers"])
+        tap(text["part_font"])
+        tap(text["part_display"])
+        shot("no_hands")
     shell("cmd uimode night no")
 
 
