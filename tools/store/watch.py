@@ -45,14 +45,14 @@ def main(app, metadata):
             surface(f"--es operation remove-tile --ecn component {APP}/.wear.{tile}")
             surface(f"--es operation add-tile --ecn component {APP}/.wear.{tile}")
             time.sleep(4)
-            surface("--es operation show-tile --ei index 0")
+            surface("--es operation show-tile --ei index 0", "DEBUG_SYSUI")
             time.sleep(9)
             shot(f"{number}_{tile}")
             surface(f"--es operation remove-tile --ecn component {APP}/.wear.{tile}")
 
 
-def surface(command):
-    adb("shell", f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE {command}", must=False)
+def surface(command, action="DEBUG_SURFACE"):
+    print(adb("shell", f"am broadcast -a com.google.android.wearable.app.{action} {command}", must=False).decode()[-200:])
 
 
 def seed():
