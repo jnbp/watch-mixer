@@ -123,7 +123,7 @@ private fun BlackSwitch(black: Boolean, onChange: (Boolean) -> Unit) {
     val turn by animateFloatAsState(if (black) 180f else 0f, spring(dampingRatio = 0.7f, stiffness = 300f), label = "side")
     Row(
         Modifier.clip(CircleShape).background(if (black) colors.primary else colors.surfaceVariant).toggleable(black, role = Role.Switch, onValueChange = onChange)
-            .semantics { contentDescription = name }.height(44.dp).padding(start = 10.dp, end = 16.dp),
+            .semantics { contentDescription = name }.height(48.dp).padding(start = 12.dp, end = 16.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         val ink = if (black) colors.onPrimary else colors.onSurface

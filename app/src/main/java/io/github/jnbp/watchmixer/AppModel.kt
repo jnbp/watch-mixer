@@ -309,6 +309,21 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         if (place == 0) changeValues(library.fields.values)
     }
 
+    /** Every look keeps the photo it shows. The ones with the removed photo take the first. */
+    fun removeOwnPhoto(place: Int) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { OwnPhoto.remove(getApplication(), place) }
+            photoCount = OwnPhoto.count(getApplication())
+            ownFilesVersion = ownFiles()
+            fun moved(design: Design) = design.copy(photo = if (design.photo > place) design.photo - 1 else if (design.photo == place) 0 else design.photo).withPhotos(photoCount)
+            change { all -> all.copy(looks = all.looks.map { it.copy(design = moved(it.design)) }) }
+            draft?.let { edit(moved(it.design)) }
+            // Earlier versions would point to the wrong photos.
+            history.clear()
+            changeValues(library.fields.values)
+        }
+    }
+
     /** Takes only the colours of the photo behind [uri]. */
     fun loadColors(uri: Uri) = fromPhoto({ Colors.ofPhoto(OwnPhoto.points(getApplication(), uri)) }) { palette ->
         draft?.let { draft ->

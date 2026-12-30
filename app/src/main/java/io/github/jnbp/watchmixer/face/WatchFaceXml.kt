@@ -144,12 +144,30 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
 
     // ---- shapes ----
 
-    private fun layers(layers: List<Layer>) = layers.forEach { layer ->
-        val shown = layer.shown ?: return@forEach shapes(layer)
-        tag("Condition") {
-            tag("Expressions") { expression("shown", condition(shown)) }
-            tag("Compare", "expression" to "shown") { group("shown") { shapes(layer) } }
+    private fun layers(layers: List<Layer>) {
+        var index = 0
+        while (index < layers.size) {
+            val first = layers[index]
+            if (first.shown == null) {
+                shapes(first)
+                index++
+                continue
+            }
+            // Only one of the skies is there at a time, so all of them are cases of one condition.
+            val cases = if (sky(first.shown) == null) listOf(first) else layers.drop(index).takeWhile { it.shown != null && sky(it.shown) == sky(first.shown) }
+            tag("Condition") {
+                tag("Expressions") { cases.forEachIndexed { case, layer -> expression("shown_$case", condition(layer.shown!!)) } }
+                cases.forEachIndexed { case, layer -> tag("Compare", "expression" to "shown_$case") { group("shown") { shapes(layer) } } }
+            }
+            index += cases.size
         }
+    }
+
+    /** The moment whose weather [shown] asks for, in hours from now. */
+    private fun sky(shown: Shown): Int? = when (shown) {
+        is Shown.Weather -> 0
+        is Shown.Forecast -> shown.hours
+        else -> null
     }
 
     private fun condition(shown: Shown): String = when (shown) {
@@ -259,7 +277,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             LabelValue.WeekdayAndDay, LabelValue.DayAndMonth -> 8
             LabelValue.Temperature, is LabelValue.TemperatureAhead, LabelValue.Battery, LabelValue.Weekday -> 4
             LabelValue.Steps -> 6
-            LabelValue.WeatherName -> 14
+            LabelValue.WeatherName -> 9
             is LabelValue.Digit -> 1
         }
         val width = (label.size * (letters * 0.8f + 0.8f) * PX).roundToInt()
@@ -275,7 +293,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         fun clock(format: String) = tag("DigitalClock", *place) {
             tag("TimeText", "x" to 0, "y" to 0, "width" to width, "height" to height, "format" to format, "hourFormat" to "SYNC_TO_DEVICE", "align" to label.side.name) { tag("Font", *font) }
         }
-        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to label.side.name) { written("Font", content, *font) } }
+        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to label.side.name, *(if (label.value == LabelValue.WeatherName) arrayOf<Pair<String, Any>>("ellipsis" to "TRUE", "maxLines" to 1) else emptyArray())) { written("Font", content, *font) } }
         when (label.value) {
             LabelValue.Hours -> clock("hh")
             LabelValue.Minutes -> clock("mm")
@@ -300,7 +318,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             LabelValue.Temperature -> template("%s°", "[WEATHER.TEMPERATURE]")
             LabelValue.WeatherName -> template("%s", "[WEATHER.CONDITION_NAME]")
             is LabelValue.TemperatureAhead -> template("%s°", "[WEATHER.HOURS.${value.hours}.TEMPERATURE]")
-            is LabelValue.HourAhead -> template("%s", "([HOUR_0_23] + ${value.hours}) % 24")
+            is LabelValue.HourAhead -> template("%s", "[IS_24_HOUR_MODE] ? ([HOUR_0_23] + ${value.hours}) % 24 : ([HOUR_0_23] + ${value.hours + 11}) % 12 + 1")
             LabelValue.Seconds -> template("%s", "[SECOND_Z]")
             is LabelValue.Digit -> {
                 fun cut(source: String) = "subText([$source], ${value.place % 2}, ${value.place % 2 + 1})"

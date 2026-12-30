@@ -122,7 +122,17 @@ data class Design(
         require(infos.size == INFOS.size && photo in 0 until MAX_PHOTOS && photos in 1..MAX_PHOTOS)
     }
 
-    val fieldsShown: Boolean get() = showFields && !display.ownsDial && (around == Around.NONE || around == Around.HOURS_24)
+    /** The ring that there is room for: large times leave none. */
+    val ring: Around get() = if (display == Display.HUB || !display.ownsDial) around else Around.NONE
+
+    val fieldsShown: Boolean get() = showFields && !display.ownsDial && (ring == Around.NONE || ring == Around.HOURS_24)
+
+    /** So many of the [infos] have a place. */
+    val infoPlaces: Int get() = when (display) {
+        Display.HUB -> 2
+        Display.SIDE -> if (infoStyle == InfoStyle.ARC) 4 else 3
+        else -> if (ring == Around.WEATHER || ring == Around.APPS || ring == Around.APPS_COLORFUL) 0 else 4
+    }
 
     /** On a phone that has only [count] own photos. */
     fun withPhotos(count: Int): Design = when (surface) {

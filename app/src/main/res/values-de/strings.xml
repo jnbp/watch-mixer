@@ -379,7 +379,7 @@
     <string name="digits_plain">Schlicht</string>
     <string name="digits_shadow">Mit Schatten</string>
     <string name="digits_colorful">Bunt</string>
-    <string name="digits_note">Wirkt bei digitaler Zeit.</string>
+    <string name="digits_note">Wirkt, wenn die Zeit in großen Ziffern dasteht.</string>
     <string name="surface_terrain">Gelände</string>
     <string name="surface_blossom">Blüte</string>
     <string name="surface_daylight">Sonne im Tageslauf</string>
@@ -426,4 +426,9 @@
     <string name="look_crystal">Flüssigkristall</string>
     <string name="look_forecast">Wetterring</string>
     <string name="look_four">Vier Ziffern</string>
+    <string name="photo_remove">Foto entfernen</string>
+    <string name="photo_remove_title">Dieses Foto entfernen?</string>
+    <string name="photo_remove_text">Looks mit diesem Foto zeigen dann das erste. In deiner Galerie bleibt es.</string>
+    <string name="ring_note">Neben dieser Anzeige ist kein Platz für den Ring.</string>
+    <string name="infos_ring_note">Der Ring belegt den Platz der Werte. In der Anzeige „Klein in der Mitte“ ist Platz für zwei.</string>
 </resources>

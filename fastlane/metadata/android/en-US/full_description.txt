@@ -2,14 +2,15 @@ Pick a face, change every part of it, send it to your wrist.
 
 • 55 templates to start from
 • Change numerals, markers, hands, seconds, date, surface and colours
-• 20 fonts, and your own as a file
+• 22 fonts, and your own as a file
 • Weather, moon phase or weekdays on the dial
 • Lines along the rim for battery, steps or the course of the day
-• Landscapes with sun and moon, wood, metal or your own photo
+• Landscapes with sun and moon, wood, metal or up to four photos of yours that take turns
+• Rings of apps to tap, or of the weather in the next hours
 • Mix your own colours, take them from a photo or from your phone (Material You)
 • Your watch in 3D: turn it and take it apart
 • Shuffle: lock what you like and roll the dice for the rest
-• Analogue, digital or both, light, dark or all black
+• Analogue, digital, as lines of text or with round values, light, dark or all black
 
 FIELDS AND TILES
 • Four round fields for steps, heart rate, the next appointment and more

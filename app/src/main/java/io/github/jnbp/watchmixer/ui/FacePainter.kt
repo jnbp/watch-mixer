@@ -202,7 +202,7 @@ class FacePainter(private val context: Context) {
         LabelValue.Steps -> "4512"
         LabelValue.WeatherName -> context.getString(R.string.weather_sample)
         is LabelValue.Digit -> (time.hourText + time.minuteText).substring(value.place, value.place + 1)
-        is LabelValue.HourAhead -> "${(time.hour + value.hours) % 24}"
+        is LabelValue.HourAhead -> (time.hour + value.hours).let { if (time.hours24) "${it % 24}" else "${(it + 11) % 12 + 1}" }
         is LabelValue.TemperatureAhead -> "${listOf(21, 22, 22, 21, 20, 18, 17, 16)[(value.hours - 1) % 8]}°"
     }
 
@@ -342,6 +342,15 @@ class FacePainter(private val context: Context) {
             "wm_sign_battery" -> R.drawable.wm_sign_battery
             "wm_sign_settings" -> R.drawable.wm_sign_settings
             "wm_sign_steps" -> R.drawable.wm_sign_steps
+            "wm_sky_sun" -> R.drawable.wm_sky_sun
+            "wm_sky_moon" -> R.drawable.wm_sky_moon
+            "wm_sky_partly" -> R.drawable.wm_sky_partly
+            "wm_sky_clouds" -> R.drawable.wm_sky_clouds
+            "wm_sky_fog" -> R.drawable.wm_sky_fog
+            "wm_sky_rain" -> R.drawable.wm_sky_rain
+            "wm_sky_snow" -> R.drawable.wm_sky_snow
+            "wm_sky_thunder" -> R.drawable.wm_sky_thunder
+            "wm_sky_wind" -> R.drawable.wm_sky_wind
             else -> return@getOrPut (0 until Design.MAX_PHOTOS).firstOrNull { Cover.photo(it) == resource }?.let { OwnPhoto.picture(context, it) }
         }
         BitmapFactory.decodeResource(context.resources, id, BitmapFactory.Options().apply { inScaled = false })

@@ -40,6 +40,13 @@ object OwnPhoto {
         new.delete()
     }
 
+    /** Takes the photo out of [place]. The ones behind it move up. */
+    fun remove(context: Context, place: Int) {
+        val count = count(context)
+        for (next in place + 1 until count) file(context, next).copyTo(file(context, next - 1), overwrite = true)
+        file(context, count - 1).delete()
+    }
+
     /** The colours of points spread over the photo behind [uri]. */
     fun points(context: Context, uri: Uri): IntArray {
         val picture = square(context, uri, POINTS)

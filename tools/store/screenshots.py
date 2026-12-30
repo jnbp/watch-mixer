@@ -197,6 +197,9 @@ def main(apk, out):
         shell("input swipe 540 900 540 1900 400")
         time.sleep(1)
         scroll()
+        x, y = find(text["mood_calm"])
+        shell(f"input swipe 900 {y} 200 {y} 400")
+        time.sleep(1)
         tap(text["mood_digital"])
         shot("moods")
         for part in range(3):

@@ -19,19 +19,19 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private val display = design.display
     private val analog = display == Display.ANALOG || display == Display.BOTH
 
+    /** Forecast and apps lie where otherwise marks and numerals are. */
+    private val ringed = design.ring != Around.NONE && design.ring != Around.HOURS_24
+
     /** The values of the look in the four places. Along the rim they leave these free. */
     private val infos: Map<Field, Info> =
-        if (display.ownsDial || design.infoStyle == InfoStyle.NONE) emptyMap()
+        if (display.ownsDial || ringed || design.infoStyle == InfoStyle.NONE) emptyMap()
         else PLACES.zip(design.infos).filter { (place, info) -> info != Info.NONE && (design.infoStyle == InfoStyle.ARC || place !in fields) }.toMap()
 
     /** The four places that hold a field or a value of the look. */
     private val taken: Set<Field> = fields.sources.keys + if (design.infoStyle == InfoStyle.ARC) emptySet() else infos.keys
 
-    /** Forecast and apps lie where otherwise marks and numerals are. */
-    private val ringed = design.around != Around.NONE && design.around != Around.HOURS_24
-
     /** The ring of the 24 hours lies inside of the numerals, or outside in the place of the marks. */
-    private val dayRing = design.around == Around.HOURS_24 && !display.ownsDial
+    private val dayRing = design.ring == Around.HOURS_24 && !display.ownsDial && !(analog && design.numerals == Numerals.HOURS_24)
     private val dayRingInside = dayRing && analog && design.numerals != Numerals.NONE
 
     /** Numerals leave less room in the middle. */
@@ -135,9 +135,11 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Surface.SEA -> landscape("wm_sea")
             Surface.CITY -> landscape("wm_city")
             Surface.MATRIX -> listOf(still(Cover("wm_matrix", blend(palette.dial, ink, 0.11f))))
-            Surface.TERRAIN -> listOf(still(Box(0f, 50f, 200f, 100f, 0f, accent), Cover("wm_terrain", blend(palette.accent, palette.dial, 0.32f))))
+            Surface.TERRAIN -> blend(palette.dial, palette.accent, if (bold) 1f else 0.36f).let { land ->
+                listOf(still(Box(0f, 50f, 200f, 100f, 0f, land), Cover("wm_terrain", blend(land.removeRange(1, 3), if (bold) palette.dial else palette.accent, 0.32f))))
+            }
             Surface.BLOSSOM -> listOf(
-                Layer(Turn.HOUR, listOf(Cover("wm_blossom_1", blend(palette.dial, palette.accent, 0.62f)), Cover("wm_blossom_2", blend(palette.dial, palette.accent, 0.86f)))),
+                Layer(Turn.HOUR, listOf(Cover("wm_blossom_1", blend(palette.dial, palette.accent, if (crossed) 0.3f else 0.62f)), Cover("wm_blossom_2", blend(palette.dial, palette.accent, if (crossed) 0.46f else 0.86f)))),
                 still(Disc(0f, 0f, 22f, blend(palette.accent, ink, 0.6f))),
             )
             Surface.DAYLIGHT -> listOf(
@@ -145,7 +147,11 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 // Midnight is at the bottom, so by day the sun stands in the upper half.
                 Layer(Turn.DAY, listOf(Disc(0f, 48f, 7f, SUN))),
             )
-            Surface.FULL_MOON -> moon(moonY, moonR, light = "#fff1ede0", dark = blend(palette.dial, "#8a877e", 0.4f)) + still(*CRATERS.map { (x, y, r) -> Disc(x * moonR, moonY + y * moonR, r * moonR, tint(palette.dial, 0x24)) }.toTypedArray())
+            Surface.FULL_MOON -> (
+                // Behind hands and digits it steps back, so that they stay readable.
+                if (moonLow && display == Display.DIGITAL) moon(moonY, moonR, light = "#fff1ede0", dark = blend(palette.dial, "#8a877e", 0.4f))
+                else moon(moonY, moonR, light = blend(palette.dial, if (darkDial) "#d8d4c8" else "#8f8a7c", 0.4f), dark = blend(palette.dial, if (darkDial) "#d8d4c8" else "#8f8a7c", 0.16f))
+                ) + still(*CRATERS.map { (x, y, r) -> Disc(x * moonR, moonY + y * moonR, r * moonR, tint(palette.dial, 0x24)) }.toTypedArray())
             // A veil in the colour of the dial keeps the marks readable.
             Surface.PHOTO -> listOf(still(Cover(Cover.photo(design.photo), "#ffffffff")), veil())
             Surface.PHOTOS -> List(design.photos) { index ->
@@ -155,6 +161,14 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     }
 
     private fun veil() = still(Disc(0f, 0f, 100f, tint(palette.dial, 0x59)))
+
+    private val darkDial get() = Colors.contrast(palette.dial, "#ffffff") > Colors.contrast(palette.dial, "#000000")
+
+    /** The accent fills half of the dial only where nothing else in that colour crosses it. */
+    private val bold get() = (display == Display.STACKED || display == Display.SIDE) && design.rim == Rim.NONE && (seconds == Seconds.DIGITS || seconds == Seconds.NONE)
+
+    /** The second hand or digits lie over the petals. */
+    private val crossed get() = !analog || seconds == Seconds.HAND || seconds == Seconds.LOOP
 
     private val moonY get() = if (moonLow) 18f else 0f
     private val moonR get() = if (moonLow) 40f else 48f
@@ -196,7 +210,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Extra.MOON -> moon(y, 10f)
             Extra.WEEKDAYS -> weekdays(y)
             Extra.WEATHER -> Sky.entries.map { Layer(Turn.NONE, sky(it, -12f, y), shown = Shown.Weather(it)) } +
-                Layer(Turn.NONE, listOf(Label(LabelValue.Temperature, 12f, y, 12f, opaque(ink), design.font)), shown = Shown.WeatherKnown)
+                Layer(Turn.NONE, listOf(Label(LabelValue.Temperature, 12f, y, 12f, opaque(ink), letters)), shown = Shown.WeatherKnown)
         }
     }
 
@@ -205,7 +219,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val first = WeekFields.of(Locale.getDefault()).firstDayOfWeek
         val days = List(7) { first.plus(it.toLong()) }
         fun letter(day: DayOfWeek, index: Int, color: String) =
-            Label(LabelValue.Fixed(day.getDisplayName(TextStyle.NARROW_STANDALONE, Locale.getDefault()).take(1)), (index - 3) * 8.2f, y, 7.6f, color, design.font)
+            Label(LabelValue.Fixed(day.getDisplayName(TextStyle.NARROW_STANDALONE, Locale.getDefault()).take(1)), (index - 3) * 8.2f, y, 7.6f, color, letters)
         return listOf(Layer(Turn.NONE, days.mapIndexed { index, day -> letter(day, index, blend(palette.dial, ink, 0.62f)) })) + days.mapIndexed { index, day ->
             Layer(Turn.NONE, listOf(Disc((index - 3) * 8.2f, y, 5f, accent), letter(day, index, opaque(palette.dial))), shown = Shown.Weekday(day.value % 7 + 1))
         }
@@ -226,7 +240,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
     // ---- around the middle ----
 
-    private fun around(): List<Layer> = when (design.around) {
+    private fun around(): List<Layer> = when (design.ring) {
         Around.NONE -> emptyList()
         Around.HOURS_24 -> if (dayRing) dayRing() else emptyList()
         Around.WEATHER -> List(8) { index ->
@@ -234,7 +248,8 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             val angle = index * 45f
             val (x, y) = point(63f, angle)
             val (tx, ty) = point(82f, angle)
-            Sky.entries.map { Layer(Turn.NONE, sky(it, x, y), shown = Shown.Forecast(hours, it)) } + Layer(
+            // Pictures instead of shapes keep the document small, as there are many of them.
+            Sky.entries.map { Layer(Turn.NONE, listOf(Sign("wm_sky_${it.name.lowercase(Locale.ROOT)}", x, y, 18f, if (it == Sky.SUN) accent else opaque(ink))), shown = Shown.Forecast(hours, it)) } + Layer(
                 Turn.NONE,
                 listOf(
                     Label(LabelValue.TemperatureAhead(hours), tx, ty - 3f, 8.5f, opaque(ink), text),
@@ -244,12 +259,12 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             )
         }.flatten()
         Around.APPS, Around.APPS_COLORFUL -> {
-            val colorful = design.around == Around.APPS_COLORFUL
+            val colorful = design.ring == Around.APPS_COLORFUL
             listOf(
                 Layer(
                     Turn.NONE,
                     App.entries.flatMapIndexed { index, app ->
-                        val (x, y) = point(68f, index * 45f)
+                        val (x, y) = point(68f, index * 45f + 22.5f)
                         listOf(Disc(x, y, 18f, if (colorful) MANY[index] else blend(palette.dial, ink, 0.13f)), Sign(app.sign, x, y, 17f, if (colorful) "#ff14171b" else opaque(ink), app, reach = 34f))
                     },
                 ),
@@ -263,10 +278,10 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         if (dayRingInside) {
             val r = 47f * room
             return listOf(
-                still(Disc(0f, 0f, r + 7f, blend(palette.dial, ink, 0.07f)), *Array(12) { index ->
+                still(Disc(0f, 0f, r + 7f, blend(palette.dial, ink, 0.07f)), *(0 until 12).filter { index -> ((index + 6) % 12).let { !innerTaken(it) && !isField(it) } && !(index == 0 && seconds in setOf(Seconds.SMALL_DIAL, Seconds.DIGITS)) }.map { index ->
                     val (x, y) = point(r, index * 30f + 180)
                     Label(LabelValue.Fixed(if (index == 0) "24" else "${index * 2}"), x, y, 6.8f, soft, text)
-                }),
+                }.toTypedArray()),
                 Layer(Turn.DAY, listOf(Disc(0f, r - 7f, 1.9f, accent))),
             )
         }
@@ -284,6 +299,9 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
     /** The font for words and values. Some fonts are made for digits only. */
     private val text = if (design.font == FaceFont.SEGMENTS) FaceFont.MONO else if (design.font == FaceFont.LINES) FaceFont.OUTFIT else design.font
+
+    /** The font of the look for more than digits. */
+    private val letters = if (design.font == FaceFont.SEGMENTS) FaceFont.MONO else design.font
 
     private fun infos(): List<Layer> = when (design.infoStyle) {
         InfoStyle.NONE -> emptyList()
@@ -442,7 +460,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
     /** On a coloured half of the dial the minutes take the one of both colours that stands out. */
     private fun minutes(): String =
-        if (design.surface == Surface.TERRAIN) opaque(if (Colors.contrast(palette.accent, palette.ink) > Colors.contrast(palette.accent, palette.dial)) palette.ink else palette.dial) else accent
+        if (design.surface == Surface.TERRAIN && bold) opaque(if (Colors.contrast(palette.accent, palette.ink) > Colors.contrast(palette.accent, palette.dial)) palette.ink else palette.dial) else accent
 
     /** A sign for the weather around [x], [y], about 16 wide. */
     private fun sky(sky: Sky, x: Float, y: Float): List<Shape> {
@@ -514,7 +532,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         fun at(text: String, r: Float, size: Float): Shape {
             // Large ones move in a little, so that they keep away from the marks.
             val (x, y) = point((r - (numeralScale - 1) * 8) * room, hour * 30f)
-            return Label(LabelValue.Fixed(text), x, y, size * numeralScale * room, color, design.font)
+            return Label(LabelValue.Fixed(text), x, y, size * numeralScale * room, color, if (numerals == Numerals.ROMAN || numerals == Numerals.ROMAN_QUARTERS) letters else design.font)
         }
         when (numerals) {
             Numerals.ARABIC -> listOf(at("$twelve", 66f, 16f))
@@ -573,7 +591,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         if (!dateMiddle) return emptyList()
         val y = dateY ?: return emptyList()
         return when (design.date) {
-            DateStyle.TEXT -> listOf(Label(LabelValue.WeekdayAndDay, 0f, y, 11.5f, opaque(ink), font))
+            DateStyle.TEXT -> listOf(Label(LabelValue.WeekdayAndDay, 0f, y, 11.5f, opaque(ink), letters))
             DateStyle.LARGE -> listOf(Label(LabelValue.Day, 0f, y, 28f, opaque(ink), font))
             else -> window(0f, y)
         }
@@ -597,8 +615,8 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 )
             }
             Display.STACKED -> {
-                val size = minOf(if (ends) 34f else if (sides) 50f else 70f, if (sides) sideRoom * 1.45f else 70f)
-                two(0, 0f, -size * STACK, size, if (design.surface == Surface.TERRAIN) accent else color) + two(2, 0f, size * STACK, size, minutes()) + if (seconds == Seconds.DIGITS && !sides) listOf(Label(LabelValue.Seconds, size * 0.62f + 14f, size * (STACK + 0.12f), size * 0.27f, color, design.font)) else emptyList()
+                val size = if (ringed) 31f else minOf(if (ends) 34f else if (sides) 50f else 70f, if (sides) sideRoom * 1.45f else 70f)
+                two(0, 0f, -size * STACK, size, if (design.surface == Surface.TERRAIN && bold) accent else color) + two(2, 0f, size * STACK, size, minutes()) + if (seconds == Seconds.DIGITS && !sides) listOf(Label(LabelValue.Seconds, size * 0.62f + 14f, size * (STACK + 0.12f), size * 0.27f, color, design.font)) else emptyList()
             }
             Display.BOTH -> listOfNotNull(smallTimeY?.let { Label(LabelValue.Time, 0f, it, 17f, accent, design.font) })
             else -> emptyList()

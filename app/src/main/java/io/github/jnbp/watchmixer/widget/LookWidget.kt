@@ -21,7 +21,9 @@ import io.github.jnbp.watchmixer.data.LibraryStore
 import io.github.jnbp.watchmixer.face.Around
 import io.github.jnbp.watchmixer.face.Curved
 import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.DigitLook
 import io.github.jnbp.watchmixer.face.Display
+import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.InfoStyle
 import io.github.jnbp.watchmixer.face.Label
@@ -31,6 +33,7 @@ import io.github.jnbp.watchmixer.face.RimArc
 import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.Shape
 import io.github.jnbp.watchmixer.face.Slice
+import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Turn
 import io.github.jnbp.watchmixer.ui.FacePainter
 import io.github.jnbp.watchmixer.ui.FaceTime
@@ -70,7 +73,15 @@ class LookWidget : AppWidgetProvider() {
         private fun views(context: Context): RemoteViews {
             val design = (LibraryStore(context).load().looks.firstOrNull()?.design ?: Design()).let { look ->
                 // The clock of Android can only stand in the middle, and values would never change here.
-                val plain = look.copy(infoStyle = InfoStyle.NONE, around = if (look.around == Around.HOURS_24) look.around else Around.NONE)
+                val plain = look.copy(
+                    infoStyle = InfoStyle.NONE, around = if (look.around == Around.HOURS_24) look.around else Around.NONE, digitLook = DigitLook.PLAIN,
+                    font = if (look.font == FaceFont.SEGMENTS && look.display.ownsDial) FaceFont.OUTFIT else look.font,
+                    surface = when (look.surface) {
+                        Surface.PHOTOS -> Surface.PHOTO
+                        Surface.FULL_MOON -> Surface.PLAIN
+                        else -> look.surface
+                    },
+                )
                 if (look.display in setOf(Display.SIDE, Display.QUARTET, Display.LINES)) plain.copy(display = Display.DIGITAL) else plain
             }
             // The fields know their values only on the watch.

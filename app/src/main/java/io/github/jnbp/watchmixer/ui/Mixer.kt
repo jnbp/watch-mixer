@@ -19,6 +19,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -314,13 +315,13 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
             "font" -> if (model.ownFontFailed) R.string.font_failed else null
             "surface", "colors" -> if (model.ownPhotoFailed) R.string.photo_failed else null
             "display" -> R.string.whole_dial_note.takeIf { design.display.ownsDial }
-            "digitLook" -> R.string.digits_note.takeIf { design.display == Display.ANALOG || design.display == Display.BOTH }
-            "around" -> when (design.around) {
+            "digitLook" -> R.string.digits_note.takeIf { design.display !in setOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET) }
+            "around" -> if (design.ring != design.around) R.string.ring_note else when (design.around) {
                 Around.APPS, Around.APPS_COLORFUL -> R.string.apps_note
                 Around.WEATHER -> R.string.weather_note
                 else -> null
             }
-            "infos" -> R.string.infos_note
+            "infos" -> if (design.infoPlaces == 0) R.string.infos_ring_note else R.string.infos_note
             "rim" -> R.string.rim_note.takeIf { design.rim == Rim.STEPS || design.rim == Rim.BOTH }
             "extra" -> if (design.extra == Extra.WEATHER) R.string.weather_note else null
             "date" -> R.string.date_note
@@ -361,8 +362,9 @@ private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) 
                     onClick = { if (model.hasOwnFont && !own) model.edit(design.copy(font = FaceFont.OWN)) else loaders.font() },
                 ) { Digits(FaceFont.OWN) }
                 "surface" -> OwnOption(
-                    stringResource(if (model.hasOwnPhoto && !own) R.string.surface_photo else R.string.photo_load), own, model.hasOwnPhoto,
-                    onClick = { if (model.hasOwnPhoto && !own) model.edit(design.copy(surface = Surface.PHOTO).withPhotos(model.photoCount)) else loaders.photo(design.photo.coerceAtMost(model.photoCount)) },
+                    stringResource(if (model.hasOwnPhoto) R.string.surface_photo else R.string.photo_load), own, model.hasOwnPhoto,
+                    // Another photo comes from the row below, so that no tap replaces one by accident.
+                    onClick = { if (!model.hasOwnPhoto) loaders.photo(0) else if (!own) model.edit(design.copy(surface = Surface.PHOTO).withPhotos(model.photoCount)) },
                 ) { FaceView(if (own) design else design.copy(surface = Surface.PHOTO).withPhotos(model.photoCount), Modifier.fillMaxSize()) }
                 else -> {
                     val phone = LocalPhonePalette.current
@@ -489,11 +491,12 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
 private fun Photos(model: AppModel, design: Design, load: (Int) -> Unit) {
     val count = model.photoCount
     val shown = design.surface == Surface.PHOTO || design.surface == Surface.PHOTOS
+    var removing by remember { mutableStateOf(false) }
     if (count == 0 || !shown) return MoreButton(R.drawable.ic_photo, if (count == 0) R.string.photo_load else R.string.surface_photo) {
         if (count == 0) load(0) else model.edit(design.copy(surface = Surface.PHOTO).withPhotos(count))
     }
     Column {
-        Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), Arrangement.spacedBy(4.dp)) {
             for (place in 0 until count) {
                 Variant(stringResource(R.string.photo_number, place + 1), design.surface == Surface.PHOTO && design.photo == place, onClick = { model.edit(design.copy(surface = Surface.PHOTO, photo = place)) }) {
                     FaceView(design.copy(surface = Surface.PHOTO, photo = place), Modifier.fillMaxSize())
@@ -504,26 +507,38 @@ private fun Photos(model: AppModel, design: Design, load: (Int) -> Unit) {
         if (count > 1) Option(stringResource(R.string.photos_turns), stringResource(R.string.photos_turns_text), design.surface == Surface.PHOTOS) { turns ->
             model.edit(design.copy(surface = if (turns) Surface.PHOTOS else Surface.PHOTO).withPhotos(count))
         }
-        if (design.surface == Surface.PHOTO) MoreButton(R.drawable.ic_photo, R.string.photo_other) { load(design.photo) }
+        if (design.surface == Surface.PHOTO) Row {
+            MoreButton(R.drawable.ic_photo, R.string.photo_other) { load(design.photo) }
+            TextButton(onClick = { removing = true }) { Text(stringResource(R.string.photo_remove)) }
+        }
     }
+    if (removing) AlertDialog(
+        onDismissRequest = { removing = false },
+        confirmButton = { TextButton(onClick = { removing = false; model.removeOwnPhoto(design.photo) }) { Text(stringResource(R.string.photo_remove)) } },
+        dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(android.R.string.cancel)) } },
+        title = { Text(stringResource(R.string.photo_remove_title)) },
+        text = { Text(stringResource(R.string.photo_remove_text)) },
+    )
 }
 
 /** What the four places of a look show. */
 @Composable
 private fun Infos(model: AppModel, design: Design) = Column {
     var place by rememberSaveable { mutableIntStateOf(0) }
-    if (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES) {
-        val names = if (design.display.ownsDial) List(4) { "${it + 1}" } else listOf(R.string.field_top, R.string.field_right, R.string.field_bottom, R.string.field_left).map { stringResource(it) }
+    val places = design.infoPlaces
+    if (places > 0 && (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES)) {
+        val chosen = place.coerceAtMost(places - 1)
+        val names = if (design.display.ownsDial) List(places) { "${it + 1}" } else listOf(R.string.field_top, R.string.field_right, R.string.field_bottom, R.string.field_left).map { stringResource(it) }
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(names.size) { index ->
                 val name = names[index]
                 val value = stringResource(design.infos[index].label)
-                Pill("$name: $value", index == place) { place = index }
+                Pill("$name: $value", index == chosen) { place = index }
             }
         }
         LazyRow(Modifier.padding(vertical = 8.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(Info.entries) { info ->
-                FilterChip(design.infos[place] == info, onClick = { model.edit(design.copy(infos = design.infos.mapIndexed { index, old -> if (index == place) info else old })) }, label = { Text(stringResource(info.label)) })
+                FilterChip(design.infos[chosen] == info, onClick = { model.edit(design.copy(infos = design.infos.mapIndexed { index, old -> if (index == chosen) info else old })) }, label = { Text(stringResource(info.label)) })
             }
         }
     }

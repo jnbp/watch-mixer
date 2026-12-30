@@ -40,17 +40,17 @@
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Mix every part</b><br>Numerals, 20 fonts or one of your own, markers, hands, seconds, date, surface and colours: every part can be changed on its own, and the preview follows at once.</td>
+<td width="33%" valign="top"><b>Mix every part</b><br>Numerals, 22 fonts or one of your own, markers, hands, seconds, date, surface and colours: every part can be changed on its own, and the preview follows at once.</td>
 <td width="33%" valign="top"><b>Shuffle</b><br>Lock what you like and roll the dice for the rest. Undo brings the last mix back.</td>
-<td width="33%" valign="top"><b>Analogue, digital or both</b><br>Classic dials, large stacked digits, or a small digital time on an analogue face.</td>
+<td width="33%" valign="top"><b>Analogue, digital or both</b><br>Classic dials, large digits, lines of text, a digital panel, or a small time beside round values.</td>
 </tr>
 <tr>
-<td valign="top"><b>Weather, moon, weekdays</b><br>Right on the dial, with lines along the rim for battery, steps or the course of the day.</td>
-<td valign="top"><b>Landscapes and materials</b><br>Hills, mountains, sea or city with a sun and a moon that follow the time. Wood, brushed metal, gradients, or a photo of yours.</td>
+<td valign="top"><b>Weather, moon, weekdays</b><br>Right on the dial, with the forecast of the next hours around it, and lines along the rim for battery, steps or the course of the day.</td>
+<td valign="top"><b>Landscapes and materials</b><br>Hills, mountains, sea or city with a sun and a moon that follow the time. Wood, brushed metal, terrain, a large moon, or up to four photos of yours that take turns.</td>
 <td valign="top"><b>Fields of your own</b><br>Own text, countdown, date in your format, second time zone, a daily goal to tap, moon, photo and battery temperature. They work on any watch face.</td>
 </tr>
 <tr>
-<td valign="top"><b>Four round fields</b><br>Steps, heart rate, the next appointment, sunrise and other short complications of your watch. Size and distance are adjustable.</td>
+<td valign="top"><b>Four round fields</b><br>Steps, heart rate, the next appointment, sunrise and other short complications of your watch. Size and distance are adjustable. Each look can add values of its own, or a ring of apps to open with a tap.</td>
 <td valign="top"><b>Battery of phone and watch</b><br>As two fields, or both in a single one.</td>
 <td valign="top"><b>Automatic looks</b><br>One look for work, one for the weekend, others for rain or a low battery. The watch changes by itself.</td>
 </tr>
@@ -147,6 +147,6 @@ Ideas and bug reports are welcome in the [issues](https://github.com/jnbp/watch-
 
 ## License
 
-[GPL-3.0](LICENSE) with an [additional permission for app stores and Google Play services](LICENSE-EXCEPTION.md). The 20 fonts are under the SIL Open Font License, see [NOTICE](NOTICE).
+[GPL-3.0](LICENSE) with an [additional permission for app stores and Google Play services](LICENSE-EXCEPTION.md). The fonts are under the SIL Open Font License or drawn for this app, see [NOTICE](NOTICE).
 
 Wear OS, Pixel Watch and Google Play are trademarks of Google LLC. Watch Mixer is an independent project.
