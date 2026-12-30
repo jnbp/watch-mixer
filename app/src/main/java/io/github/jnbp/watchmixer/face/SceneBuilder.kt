@@ -9,6 +9,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Turns a [Design] into shapes. All measures are for a dial of radius 94. */
 class SceneBuilder(private val design: Design, private val palette: Palette, allFields: Fields = Fields(), private val nightAccent: String = palette.accent) {
@@ -743,14 +744,34 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         }
     }.filter { it.shapes.isNotEmpty() }
 
+    /** Makes the digits smaller around their middle until they light up few enough pixels. Dark pixels count like bright ones. */
+    private fun few(layers: List<Layer>): List<Layer> {
+        fun digits(value: LabelValue) = when (value) {
+            LabelValue.Time -> 4
+            LabelValue.Hours, LabelValue.Minutes -> 2
+            is LabelValue.Digit -> 1
+            else -> 0
+        }
+        val time = layers.flatMap { it.shapes }.filterIsInstance<Label>().filter { digits(it.value) > 0 }
+        val lit = time.sumOf { (it.size * it.size * it.font.ink * digits(it.value) / 4).toDouble() }
+        val most = LIT * PI * Scene.RADIUS * Scene.RADIUS
+        if (lit <= most) return layers
+        val part = sqrt(most / lit).toFloat()
+        val x = time.map { it.x }.average().toFloat()
+        val y = time.map { it.y }.average().toFloat()
+        return layers.map { layer ->
+            layer.copy(shapes = layer.shapes.map { if (it is Label && (digits(it.value) > 0 || it.value == COLON)) it.copy(x = x + (it.x - x) * part, y = y + (it.y - y) * part, size = it.size * part) else it })
+        }
+    }
+
     /** The digits in their place and font, only darker and without anything that fills the dial. */
     private fun restingDigits(): List<Layer> {
         val digits = if (display.ownsDial) ownDial() else listOf(Layer(Turn.NONE, digits()))
         val whole = design.alwaysOn == AlwaysOn.OUTLINE
-        val layers = if (whole) listOf(Layer(Turn.NONE, rim().filter { it !is RimArc || it.end != Turn.FULL })) + around() + digits + infos() else digits
+        val layers = if (whole) listOf(Layer(Turn.NONE, rim().filter { it !is RimArc || it.end != Turn.FULL })) + around() + Layer(Turn.NONE, date()) + extra() + digits + infos() else digits
         val time = setOf(LabelValue.Hours, LabelValue.Minutes, LabelValue.Time)
         val shadow = if (design.digitLook == DigitLook.SHADOW) shadowColor else null
-        return layers.map { layer ->
+        return few(layers.map { layer ->
             layer.copy(shapes = layer.shapes.filter { shape ->
                 when (shape) {
                     is Label -> shape.color != shadow && shape.value != LabelValue.Seconds && shape.value != UNLIT && (whole || shape.value in time || shape.value is LabelValue.Digit || shape.value == COLON)
@@ -769,7 +790,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                     else -> shape
                 }
             })
-        }
+        })
     }
 
     /** A colour of the look on black. What is dark on a light dial becomes light. */
@@ -783,8 +804,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Colors.contrast(plain, "#000000") >= 4f -> plain
             else -> "#e4e7e6"
         }
-        // The largest digits light up the most pixels.
-        return blend("#000000", light, if (display == Display.QUARTET) 0.62f else 0.78f)
+        return blend("#000000", light, 0.78f)
     }
 
     private fun still(vararg shapes: Shape) = Layer(Turn.NONE, shapes.toList())
@@ -824,6 +844,9 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
         /** As x, y and radius in parts of the moon. */
         private val CRATERS = listOf(Triple(-0.34f, -0.38f, 0.19f), Triple(0.27f, -0.48f, 0.11f), Triple(0.42f, 0.04f, 0.23f), Triple(-0.1f, 0.32f, 0.15f), Triple(-0.52f, 0.12f, 0.09f), Triple(0.14f, 0.62f, 0.16f), Triple(0.62f, 0.5f, 0.08f))
+
+        /** The part of the screen that the resting time may light up. Google Play allows 15 percent for everything together. */
+        private const val LIT = 0.115
 
         /** Half the distance between stacked hours and minutes, for a size of 1. */
         private const val STACK = 0.44f

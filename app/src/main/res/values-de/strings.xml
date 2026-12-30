@@ -434,4 +434,5 @@
     <string name="no_hands_note">Zeiger und alles, was dazugehört, erscheinen wieder, sobald du Analog oder Beides wählst.</string>
     <string name="always_on_whole">Wie der Look</string>
     <string name="always_on_time">Nur die Zeit</string>
+    <string name="always_on_time_colors">Zeit in den Farben des Looks</string>
 </resources>

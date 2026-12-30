@@ -434,4 +434,5 @@
     <string name="no_hands_note">Parts for hands appear again once you pick Analogue or Both.</string>
     <string name="always_on_whole">Like the look</string>
     <string name="always_on_time">Time only</string>
+    <string name="always_on_time_colors">Time in the colours of the look</string>
 </resources>

@@ -263,6 +263,7 @@ private fun restingFace(design: Design, fields: Fields): (Canvas) -> Unit {
 
 @Composable
 private fun Controls(model: AppModel, design: Design, choices: Modifier, loaders: Loaders, onSend: () -> Unit) {
+    val phone = LocalPhonePalette.current
     Column(choices.verticalScroll(rememberScrollState())) {
         val part = parts.firstOrNull { it.id == model.part }
         Heading(model, part, design)
@@ -282,7 +283,13 @@ private fun Controls(model: AppModel, design: Design, choices: Modifier, loaders
     }
     PartBar(model, design)
     Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
-        DiceButton(stringResource(R.string.shuffle), model::shuffleDraft)
+        DiceButton(stringResource(R.string.shuffle)) {
+            model.shuffleDraft()
+            // The new mix may have no use for the open part.
+            val open = parts.firstOrNull { it.id == model.part }
+            val mixed = model.draft?.design
+            if (open != null && mixed != null && !open.matters(mixed) { it.scene(phone, model.library.fields, 10) }) model.part = "display"
+        }
         SendButton(stringResource(R.string.to_watch), busy = false, Modifier.weight(1f), onSend)
     }
 }
@@ -610,7 +617,11 @@ private fun PartBar(model: AppModel, design: Design) {
 
 @Composable
 private fun Motion(model: AppModel, design: Design) = Column(Modifier.padding(vertical = 6.dp)) {
-    Option(stringResource(R.string.glide), stringResource(R.string.glide_text), design.glide) { model.edit(design.copy(glide = it)) }
+    val phone = LocalPhonePalette.current
+    val fields = model.library.fields
+    fun scene(glide: Boolean) = design.copy(glide = glide).scene(phone, fields, 10)
+    val glides = remember(design, phone, fields) { scene(true) != scene(false) }
+    if (glides) Option(stringResource(R.string.glide), stringResource(R.string.glide_text), design.glide) { model.edit(design.copy(glide = it)) }
     Option(stringResource(R.string.depth), stringResource(R.string.depth_text), design.depth) { model.edit(design.copy(depth = it)) }
 }
 

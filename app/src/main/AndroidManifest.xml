@@ -8,6 +8,7 @@
         android:allowBackup="true"
         android:backupAgent=".data.BackupAgent"
         android:dataExtractionRules="@xml/backup_rules"
+        android:enableOnBackInvokedCallback="true"
         android:fullBackupOnly="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

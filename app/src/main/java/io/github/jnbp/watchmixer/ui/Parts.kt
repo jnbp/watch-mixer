@@ -37,6 +37,7 @@ class Choice(@param:StringRes val label: Int, val isIn: (Design) -> Boolean, val
     fun labelFor(design: Design): Int = if (design.display == Display.ANALOG || design.display == Display.BOTH) label else when (label) {
         R.string.always_on_outline -> R.string.always_on_whole
         R.string.always_on_hands -> R.string.always_on_time
+        R.string.always_on_markers, R.string.always_on_numerals -> R.string.always_on_time_colors
         else -> label
     }
 }
@@ -165,8 +166,10 @@ fun Part.matters(design: Design, draw: (Design) -> Scene): Boolean {
 fun Part.different(design: Design, draw: (Design) -> Scene): List<Choice> {
     // By day these can look the same and still be different.
     if (id in setOf("display", "mode", "phoneColors", "colors", "font", "surface")) return choices
-    val kept = choices.groupBy { draw(it.apply(design)) }.values.map { same ->
-        same.firstOrNull { it.isIn(design) } ?: same.firstOrNull { it.label == R.string.none } ?: same.first()
+    // Without values every style would look the same, and there would be no way back to them.
+    val filled = if (id == "infos") design.copy(infos = List(design.infos.size) { Info.BATTERY }) else design
+    val kept = choices.groupBy { draw(it.apply(filled)) }.values.map { same ->
+        same.firstOrNull { it.isIn(design) } ?: same.firstOrNull { it.label == R.string.none } ?: same.firstOrNull { it.label == R.string.infos_arc && design.display == Display.QUARTET } ?: same.first()
     }
     return choices.filter { it in kept }
 }

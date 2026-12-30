@@ -15,16 +15,19 @@ enum class DigitLook { PLAIN, SHADOW, COLORFUL }
 
 enum class Numerals { ARABIC, ARABIC_QUARTERS, ROMAN, ROMAN_QUARTERS, MINUTES, HOURS_24, NONE }
 
-/** [resource] is the name of the font file, both in the app and in the watch face package, and [wide] how much wider the time runs than usual. */
-enum class FaceFont(val resource: String, val wide: Float = 1f) {
-    JOST("wm_jost"), OUTFIT("wm_outfit"), BODONI("wm_bodoni"), OSWALD("wm_oswald"), MONO("wm_mono", 1.12f), FREDOKA("wm_fredoka"),
-    SALON("wm_salon", 1.2f), GROTESK("wm_grotesk"), HEADLINE("wm_headline"), FUTURE("wm_future", 1.11f), DISCO("wm_disco"),
-    HANDWRITING("wm_handwriting"), FINE("wm_fine"), BOLD("wm_bold"), ANGULAR("wm_angular"), COCKPIT("wm_cockpit", 1.25f),
-    PIXEL("wm_pixel", 1.09f), ROUND("wm_round", 1.16f), BOOK("wm_book"), LINES("wm_lines"),
-    DOTS("wm_dots", 1.17f), SEGMENTS("wm_segments", 1.02f),
+/**
+ * [resource] is the name of the font file, both in the app and in the watch face package, [wide] how much wider the time runs than usual,
+ * and [ink] how much the four digits of a time cover at most at the size 1. For a font of the user it is a careful guess.
+ */
+enum class FaceFont(val resource: String, val wide: Float, val ink: Float) {
+    JOST("wm_jost", 1f, 0.77f), OUTFIT("wm_outfit", 1f, 0.77f), BODONI("wm_bodoni", 1f, 0.66f), OSWALD("wm_oswald", 1f, 0.96f), MONO("wm_mono", 1.12f, 0.91f), FREDOKA("wm_fredoka", 1f, 0.83f),
+    SALON("wm_salon", 1.2f, 1.04f), GROTESK("wm_grotesk", 1f, 0.92f), HEADLINE("wm_headline", 1f, 0.72f), FUTURE("wm_future", 1.11f, 1.27f), DISCO("wm_disco", 1f, 1.00f),
+    HANDWRITING("wm_handwriting", 1f, 0.77f), FINE("wm_fine", 1f, 0.58f), BOLD("wm_bold", 1f, 1.04f), ANGULAR("wm_angular", 1f, 0.96f), COCKPIT("wm_cockpit", 1.25f, 1.49f),
+    PIXEL("wm_pixel", 1.09f, 0.63f), ROUND("wm_round", 1.16f, 1.10f), BOOK("wm_book", 1f, 0.38f), LINES("wm_lines", 1f, 0.86f),
+    DOTS("wm_dots", 1.17f, 0.53f), SEGMENTS("wm_segments", 1.02f, 0.68f),
 
     /** The font file the user has loaded. The package holds a stand-in, which the phone exchanges. */
-    OWN("wm_own"),
+    OWN("wm_own", 1f, 1.30f),
 }
 
 enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, HOURS, DOUBLE, PEARLS, DASHES, NONE }

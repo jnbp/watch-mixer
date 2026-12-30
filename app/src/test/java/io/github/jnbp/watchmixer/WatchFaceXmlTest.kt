@@ -1,18 +1,21 @@
 package io.github.jnbp.watchmixer
 
+import io.github.jnbp.watchmixer.face.AlwaysOn
 import io.github.jnbp.watchmixer.face.Around
 import io.github.jnbp.watchmixer.face.Box
 import io.github.jnbp.watchmixer.face.Cover
-import io.github.jnbp.watchmixer.face.Label
-import io.github.jnbp.watchmixer.face.LabelValue
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Display
+import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.InfoStyle
+import io.github.jnbp.watchmixer.face.Label
+import io.github.jnbp.watchmixer.face.LabelValue
 import io.github.jnbp.watchmixer.face.Look
+import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.SceneBuilder
 import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Seconds
@@ -23,7 +26,11 @@ import io.github.jnbp.watchmixer.ui.different
 import io.github.jnbp.watchmixer.ui.matters
 import io.github.jnbp.watchmixer.ui.parts
 import io.github.jnbp.watchmixer.ui.shuffle
+import java.awt.Font
+import java.awt.image.BufferedImage
+import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.math.PI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -96,6 +103,38 @@ class WatchFaceXmlTest {
             val shapes = SceneBuilder(template.design, template.design.colors.dark).build().alwaysOn.flatMap { it.shapes }
             assertTrue(template.id, shapes.isNotEmpty() && shapes.none { it is Cover || it is Box || (it is Label && it.value == LabelValue.Seconds) })
             shapes.filterIsInstance<Label>().firstOrNull { it.value == LabelValue.Time || it.value == LabelValue.Hours }?.let { assertEquals(template.id, template.design.font, it.font) }
+        }
+    }
+
+    /** Google Play allows 15 percent of lit pixels. Rounded, the numbers of the fonts have to be true as well. */
+    @Test
+    fun theRestingTimeLightsUpFewPixels() {
+        val screen = PI * Scene.RADIUS * Scene.RADIUS
+        for (font in FaceFont.entries) {
+            if (font != FaceFont.OWN) {
+                val glyphs = Font.createFont(Font.TRUETYPE_FONT, File("../shared/res/font/${font.resource}.ttf")).deriveFont(400f)
+                val ink = "0123456789".associateWith { digit ->
+                    val image = BufferedImage(800, 900, BufferedImage.TYPE_BYTE_GRAY)
+                    image.createGraphics().apply { this.font = glyphs }.drawString(digit.toString(), 150, 600)
+                    image.raster.getSamples(0, 0, 800, 900, 0, null as IntArray?).count { it > 7 } / 160_000.0
+                }
+                val most = (0..23).maxOf { hour -> "%02d".format(hour).sumOf { ink.getValue(it) } } + (0..59).maxOf { minute -> "%02d".format(minute).sumOf { ink.getValue(it) } }
+                assertEquals(font.name, most, font.ink.toDouble(), 0.05)
+            }
+            for (display in Display.entries) for (rest in AlwaysOn.entries) {
+                val design = Design(display = display, font = font, alwaysOn = rest)
+                val labels = SceneBuilder(design, design.colors.dark).build().alwaysOn.flatMap { it.shapes }.filterIsInstance<Label>()
+                val lit = labels.sumOf { label ->
+                    val digits = when (label.value) {
+                        LabelValue.Time -> 4
+                        LabelValue.Hours, LabelValue.Minutes -> 2
+                        is LabelValue.Digit -> 1
+                        else -> 0
+                    }
+                    label.size * label.size * label.font.ink * digits / 4.0
+                }
+                assertTrue("$font $display $rest ${lit / screen}", lit / screen < 0.12)
+            }
         }
     }
 
