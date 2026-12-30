@@ -46,7 +46,8 @@ android {
     }
     packaging {
         resources {
-            excludes += setOf("docs.zip", "NOTICE", "META-INF/versions/9/module-info.class", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+            // docs.zip looks like leftovers, but holds the rules the validator reads.
+            excludes += setOf("NOTICE", "META-INF/versions/9/module-info.class", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
         }
     }
 }
