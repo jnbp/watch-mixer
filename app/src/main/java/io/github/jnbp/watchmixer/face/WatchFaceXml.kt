@@ -101,7 +101,14 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         }
     }
 
-    private fun dial(design: Design, scene: Scene) = group("dial") {
+    /** The fields are the same in every look. A look without them covers them with its dial. */
+    private fun covers(scene: Scene) = spec.fields.sources.isNotEmpty() && scene.fields.sources.isEmpty()
+
+    private fun dial(design: Design, scene: Scene) {
+        if (!covers(scene)) drawnDial(design, scene)
+    }
+
+    private fun drawnDial(design: Design, scene: Scene) = group("dial") {
         ambientAlpha(0)
         if (design.depth) {
             // Stays put, so the shifted dial never bares an edge.
@@ -118,8 +125,14 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     }
 
     private fun hands(design: Design, scene: Scene) {
+        if (covers(scene)) drawnDial(design, scene)
         group("always_on", "alpha" to 0) {
             ambientAlpha(255)
+            if (covers(scene)) {
+                tag("PartDraw", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
+                    tag("Rectangle", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to "#ff000000") }
+                }
+            }
             layers(scene.alwaysOn)
         }
         group("hands") {
@@ -142,14 +155,19 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private fun condition(shown: Shown): String = when (shown) {
         is Shown.Weekday -> "[DAY_OF_WEEK] == ${shown.day}"
         is Shown.Moon -> "[MOON_PHASE_TYPE] == ${shown.phase}"
-        is Shown.Weather -> "[WEATHER.IS_AVAILABLE] && (" + shown.sky.codes.joinToString(" || ") { "[WEATHER.CONDITION] == $it" } + ")" +
-            when (shown.sky.day) {
-                null -> ""
-                true -> " && [WEATHER.IS_DAY]"
-                false -> " && ![WEATHER.IS_DAY]"
-            }
+        is Shown.Weather -> weather("WEATHER", shown.sky)
         Shown.WeatherKnown -> "[WEATHER.IS_AVAILABLE]"
+        is Shown.Forecast -> weather("WEATHER.HOURS.${shown.hours}", shown.sky)
+        is Shown.ForecastKnown -> "[WEATHER.HOURS.${shown.hours}.IS_AVAILABLE]"
+        is Shown.Photo -> "[HOUR_0_23] % ${shown.count} == ${shown.index}"
     }
+
+    private fun weather(source: String, sky: Sky) = "[$source.IS_AVAILABLE] && (" + sky.codes.joinToString(" || ") { "[$source.CONDITION] == $it" } + ")" +
+        when (sky.day) {
+            null -> ""
+            true -> " && [$source.IS_DAY]"
+            false -> " && ![$source.IS_DAY]"
+        }
 
     private fun shapes(layer: Layer) {
         val plain = mutableListOf<Shape>()
@@ -165,7 +183,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             when (shape) {
                 is Label -> { flush(); label(shape, layer.y) }
                 is Picture -> { flush(); picture(shape, layer.turn) }
-                is Cover -> { flush(); cover(shape) }
+                is Cover -> { flush(); cover(shape, layer.turn) }
+                is Curved -> { flush(); curved(shape) }
+                is Sign -> { flush(); sign(shape) }
                 else -> plain += shape
             }
         }
@@ -213,11 +233,11 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 val full = shape.end == Turn.FULL
                 val grown = "(${angle(shape.end)}) * ${number(shape.sweep / 360)}"
                 arc(
-                    0f, 0f, shape.r, if (shape.backwards) far else shape.start, if (shape.backwards || full) far else shape.start,
+                    shape.x, shape.y, shape.r, if (shape.backwards) far else shape.start, if (shape.backwards || full) far else shape.start,
                     if (shape.backwards) "startAngle" else "endAngle", if (full) null else if (shape.backwards) "${number(far)} - $grown" else "${number(shape.start)} + $grown",
                 ) { tag("Stroke", "color" to shape.color, "thickness" to shape.width * PX, "cap" to "ROUND") }
             }
-            is Label, is Picture, is Cover -> error("Not part of a drawing")
+            is Label, is Picture, is Cover, is Curved, is Sign -> error("Not part of a drawing")
         }
     }
 
@@ -234,31 +254,77 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private fun label(label: Label, offset: Float) {
         val letters = when (val value = label.value) {
             is LabelValue.Fixed -> value.text.length
-            LabelValue.Hours, LabelValue.Minutes, LabelValue.Seconds, LabelValue.Day -> 2
+            LabelValue.Hours, LabelValue.Minutes, LabelValue.Seconds, LabelValue.Day, is LabelValue.HourAhead -> 2
             LabelValue.Time -> 5
-            LabelValue.WeekdayAndDay -> 8
-            LabelValue.Temperature -> 4
+            LabelValue.WeekdayAndDay, LabelValue.DayAndMonth -> 8
+            LabelValue.Temperature, is LabelValue.TemperatureAhead, LabelValue.Battery, LabelValue.Weekday -> 4
+            LabelValue.Steps -> 6
+            LabelValue.WeatherName -> 14
+            is LabelValue.Digit -> 1
         }
         val width = (label.size * (letters * 0.8f + 0.8f) * PX).roundToInt()
         val height = (label.size * 1.6f * PX).roundToInt()
         val place = arrayOf<Pair<String, Any>>(
-            "x" to (at(label.x) - width / 2f).roundToInt(), "y" to (at(label.y + offset) - height / 2f).roundToInt(), "width" to width, "height" to height,
+            "x" to when (label.side) {
+                Side.START -> at(label.x)
+                Side.CENTER -> at(label.x) - width / 2f
+                Side.END -> at(label.x) - width
+            }.roundToInt(), "y" to (at(label.y + offset) - height / 2f).roundToInt(), "width" to width, "height" to height,
         )
         val font = arrayOf<Pair<String, Any>>("family" to label.font.resource, "size" to label.size * PX, "color" to label.color)
         fun clock(format: String) = tag("DigitalClock", *place) {
-            tag("TimeText", "x" to 0, "y" to 0, "width" to width, "height" to height, "format" to format, "hourFormat" to "SYNC_TO_DEVICE", "align" to "CENTER") { tag("Font", *font) }
+            tag("TimeText", "x" to 0, "y" to 0, "width" to width, "height" to height, "format" to format, "hourFormat" to "SYNC_TO_DEVICE", "align" to label.side.name) { tag("Font", *font) }
         }
-        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to "CENTER") { written("Font", content, *font) } }
-        when (val value = label.value) {
-            is LabelValue.Fixed -> text(value.text)
+        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to label.side.name) { written("Font", content, *font) } }
+        when (label.value) {
             LabelValue.Hours -> clock("hh")
             LabelValue.Minutes -> clock("mm")
             LabelValue.Seconds -> clock("ss")
             LabelValue.Time -> clock("hh:mm")
-            LabelValue.Day -> text("<Template><![CDATA[%s]]><Parameter expression=\"[DAY]\"/></Template>")
-            LabelValue.Temperature -> text("<Template><![CDATA[%s°]]><Parameter expression=\"[WEATHER.TEMPERATURE]\"/></Template>")
-            LabelValue.WeekdayAndDay ->
-                text("<Template><![CDATA[%s %s]]><Parameter expression=\"[DAY_OF_WEEK_S]\"/><Parameter expression=\"[DAY]\"/></Template>")
+            else -> text(words(label.value))
+        }
+    }
+
+    /** What stands in a text element for [value]. */
+    private fun words(value: LabelValue): String {
+        fun template(format: String, vararg expressions: String) =
+            "<Template><![CDATA[$format]]>" + expressions.joinToString("") { "<Parameter expression=\"${escape(it)}\"/>" } + "</Template>"
+        return when (value) {
+            is LabelValue.Fixed -> escape(value.text)
+            LabelValue.Day -> template("%s", "[DAY]")
+            LabelValue.Weekday -> template("%s", "[DAY_OF_WEEK_S]")
+            LabelValue.WeekdayAndDay -> template("%s %s", "[DAY_OF_WEEK_S]", "[DAY]")
+            LabelValue.DayAndMonth -> if (Locale.getDefault().country == "US") template("%s %s", "[MONTH_S]", "[DAY]") else template("%s %s", "[DAY]", "[MONTH_S]")
+            LabelValue.Battery -> template("%s%%", "[BATTERY_PERCENT]")
+            LabelValue.Steps -> template("%s", "[STEP_COUNT]")
+            LabelValue.Temperature -> template("%s°", "[WEATHER.TEMPERATURE]")
+            LabelValue.WeatherName -> template("%s", "[WEATHER.CONDITION_NAME]")
+            is LabelValue.TemperatureAhead -> template("%s°", "[WEATHER.HOURS.${value.hours}.TEMPERATURE]")
+            is LabelValue.HourAhead -> template("%s", "([HOUR_0_23] + ${value.hours}) % 24")
+            LabelValue.Seconds -> template("%s", "[SECOND_Z]")
+            is LabelValue.Digit -> {
+                fun cut(source: String) = "subText([$source], ${value.place % 2}, ${value.place % 2 + 1})"
+                template("%s", if (value.place < 2) "[IS_24_HOUR_MODE] ? ${cut("HOUR_0_23_Z")} : ${cut("HOUR_1_12_Z")}" else cut("MINUTE_Z"))
+            }
+            LabelValue.Hours, LabelValue.Minutes, LabelValue.Time -> error("Written by a digital clock")
+        }
+    }
+
+    private fun curved(text: Curved) = tag("PartText", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
+        val across = 2 * text.r * PX
+        tag(
+            "TextCircular", "centerX" to CENTER, "centerY" to CENTER, "width" to across, "height" to across,
+            "startAngle" to (text.at + 360 - CURVED / 2) % 360, "endAngle" to (text.at + CURVED / 2) % 360, "direction" to "CLOCKWISE", "align" to "CENTER",
+        ) { written("Font", words(text.value), "family" to text.font.resource, "size" to text.size * PX, "color" to text.color) }
+    }
+
+    /** The sign itself is small, so the group around it takes the tap. */
+    private fun sign(sign: Sign) {
+        val reach = (sign.reach * PX).roundToInt()
+        val size = (sign.size * PX).roundToInt()
+        tag("Group", "name" to "sign", "x" to (at(sign.x) - reach / 2f).roundToInt(), "y" to (at(sign.y) - reach / 2f).roundToInt(), "width" to reach, "height" to reach) {
+            sign.app?.let { tag("Launch", "target" to it.name) }
+            tag("PartImage", "x" to (reach - size) / 2, "y" to (reach - size) / 2, "width" to size, "height" to size, "tintColor" to sign.color) { tag("Image", "resource" to sign.resource) }
         }
     }
 
@@ -277,9 +343,12 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         }
     }
 
-    private fun cover(cover: Cover) {
-        val tint = if (cover.resource == Cover.PHOTO) emptyArray() else arrayOf<Pair<String, Any>>("tintColor" to cover.color)
-        tag("PartImage", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE, *tint) { tag("Image", "resource" to cover.resource) }
+    private fun cover(cover: Cover, turn: Turn) {
+        val tint = if (Cover.isPhoto(cover.resource)) emptyArray() else arrayOf<Pair<String, Any>>("tintColor" to cover.color)
+        tag("PartImage", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE, "pivotX" to 0.5f, "pivotY" to 0.5f, *tint) {
+            turn(turn)
+            tag("Image", "resource" to cover.resource)
+        }
     }
 
     private fun number(value: Float) = String.format(Locale.ROOT, "%.4f", value)
@@ -428,6 +497,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         const val NIGHT_FROM = 20
         const val NIGHT_TO = 7
         const val LOW_BATTERY = 20
+
+        /** Degrees a text along the rim can take up. */
+        const val CURVED = 100f
         val WET = (Sky.RAIN.codes + Sky.SNOW.codes + Sky.THUNDER.codes).toList()
     }
 }

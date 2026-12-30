@@ -18,9 +18,12 @@ import androidx.core.graphics.toColorInt
 import io.github.jnbp.watchmixer.MainActivity
 import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.data.LibraryStore
+import io.github.jnbp.watchmixer.face.Around
+import io.github.jnbp.watchmixer.face.Curved
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.face.InfoStyle
 import io.github.jnbp.watchmixer.face.Label
 import io.github.jnbp.watchmixer.face.LabelValue
 import io.github.jnbp.watchmixer.face.Layer
@@ -65,7 +68,11 @@ class LookWidget : AppWidgetProvider() {
         }
 
         private fun views(context: Context): RemoteViews {
-            val design = LibraryStore(context).load().looks.firstOrNull()?.design ?: Design()
+            val design = (LibraryStore(context).load().looks.firstOrNull()?.design ?: Design()).let { look ->
+                // The clock of Android can only stand in the middle, and values would never change here.
+                val plain = look.copy(infoStyle = InfoStyle.NONE, around = if (look.around == Around.HOURS_24) look.around else Around.NONE)
+                if (look.display in setOf(Display.SIDE, Display.QUARTET, Display.LINES)) plain.copy(display = Display.DIGITAL) else plain
+            }
             // The fields know their values only on the watch.
             val scene = design.scene(phonePalette(context), Fields(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
             val painter = FacePainter(context)
@@ -86,6 +93,7 @@ class LookWidget : AppWidgetProvider() {
         /** Whether a shape looks the same at any time. */
         private fun lasting(shape: Shape) = when (shape) {
             is Label -> shape.value is LabelValue.Fixed
+            is Curved -> false
             is RimArc -> false
             is Slice -> shape.endTurn == Turn.NONE
             else -> true

@@ -1,6 +1,17 @@
 package io.github.jnbp.watchmixer.face
 
-enum class Display { ANALOG, DIGITAL, STACKED, BOTH }
+/**
+ * How the time stands on the dial. The last ones share out the whole dial themselves: the time on the left,
+ * four large digits, lines of text, a panel like on a digital watch, and a small time in the middle.
+ */
+enum class Display {
+    ANALOG, DIGITAL, STACKED, BOTH, SIDE, QUARTET, LINES, PANEL, HUB;
+
+    val ownsDial: Boolean get() = this >= SIDE
+}
+
+/** What becomes of the digits of the time: as they are, with a shadow, or each in a colour of its own. */
+enum class DigitLook { PLAIN, SHADOW, COLORFUL }
 
 enum class Numerals { ARABIC, ARABIC_QUARTERS, ROMAN, ROMAN_QUARTERS, MINUTES, HOURS_24, NONE }
 
@@ -10,6 +21,7 @@ enum class FaceFont(val resource: String, val wide: Float = 1f) {
     SALON("wm_salon", 1.2f), GROTESK("wm_grotesk"), HEADLINE("wm_headline"), FUTURE("wm_future", 1.11f), DISCO("wm_disco"),
     HANDWRITING("wm_handwriting"), FINE("wm_fine"), BOLD("wm_bold"), ANGULAR("wm_angular"), COCKPIT("wm_cockpit", 1.25f),
     PIXEL("wm_pixel", 1.09f), ROUND("wm_round", 1.16f), BOOK("wm_book"), LINES("wm_lines"),
+    DOTS("wm_dots", 1.17f), SEGMENTS("wm_segments", 1.02f),
 
     /** The font file the user has loaded. The package holds a stand-in, which the phone exchanges. */
     OWN("wm_own"),
@@ -19,12 +31,21 @@ enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, HOURS, DOUBLE, PE
 
 enum class Hands { STRAIGHT, BATON, FLOATING, NEEDLE, OUTLINE, KITE, CIRCLE, SWORD, ARROW }
 
-enum class Seconds { HAND, RING, DOT, SMALL_DIAL, LOOP, DIGITS, NONE }
+enum class Seconds { HAND, RING, DOT, SMALL_DIAL, LOOP, DIGITS, SEGMENTS, NONE }
 
-enum class Surface { PLAIN, SPLIT, RAYS, INNER, HOLES, GROOVES, SWEEP, GRADIENT, EDGE, BRUSHED, WOOD, HILLS, MOUNTAINS, SEA, CITY, PHOTO }
+enum class Surface { PLAIN, SPLIT, RAYS, INNER, HOLES, GROOVES, SWEEP, GRADIENT, EDGE, BRUSHED, WOOD, HILLS, MOUNTAINS, SEA, CITY, MATRIX, TERRAIN, BLOSSOM, DAYLIGHT, FULL_MOON, PHOTO, PHOTOS }
 
 /** What the line along the rim shows. */
 enum class Rim { NONE, BATTERY, STEPS, BOTH, DAY }
+
+/** What runs around the middle of the dial. */
+enum class Around { NONE, HOURS_24, WEATHER, APPS, APPS_COLORFUL }
+
+/** How the values of the look are written: along the rim, in circles or as plain text. */
+enum class InfoStyle { NONE, ARC, CIRCLES, TEXT }
+
+/** A value that belongs to the look itself, other than the fields, which are the same in every look. */
+enum class Info { NONE, DATE, MONTH, BATTERY, STEPS, TEMPERATURE, WEATHER, SECONDS }
 
 /** One more thing on the dial, above or below the centre. */
 enum class Extra { NONE, WEATHER, MOON, WEEKDAYS }
@@ -71,6 +92,17 @@ data class Design(
     val date: DateStyle = DateStyle.NONE,
     val rim: Rim = Rim.NONE,
     val extra: Extra = Extra.NONE,
+    val digitLook: DigitLook = DigitLook.PLAIN,
+    val around: Around = Around.NONE,
+    val infoStyle: InfoStyle = InfoStyle.NONE,
+    /** At the top, on the right, at the bottom and on the left. Displays of their own use them in this order. */
+    val infos: List<Info> = INFOS,
+    /** Whether the fields of the watch are there in this look. */
+    val showFields: Boolean = true,
+    /** Which of the own photos lies on the dial. */
+    val photo: Int = 0,
+    /** So many own photos take turns with [Surface.PHOTOS]. */
+    val photos: Int = 1,
     val numeralSize: Scale = Scale.NORMAL,
     val handLength: Scale = Scale.NORMAL,
     val handWidth: Scale = Scale.NORMAL,
@@ -85,7 +117,26 @@ data class Design(
     val glide: Boolean = false,
     /** Hands and dial shift slightly against each other when the wrist tilts. */
     val depth: Boolean = false,
-)
+) {
+    init {
+        require(infos.size == INFOS.size && photo in 0 until MAX_PHOTOS && photos in 1..MAX_PHOTOS)
+    }
+
+    val fieldsShown: Boolean get() = showFields && !display.ownsDial && (around == Around.NONE || around == Around.HOURS_24)
+
+    /** On a phone that has only [count] own photos. */
+    fun withPhotos(count: Int): Design = when (surface) {
+        Surface.PHOTO -> if (count == 0) copy(surface = Surface.PLAIN) else if (photo >= count) copy(photo = 0) else this
+        Surface.PHOTOS -> if (count == 0) copy(surface = Surface.PLAIN) else copy(photos = minOf(count, MAX_PHOTOS))
+        else -> this
+    }
+
+    companion object {
+        /** The package holds stand-ins for this many photos. */
+        const val MAX_PHOTOS = 4
+        val INFOS = listOf(Info.DATE, Info.BATTERY, Info.STEPS, Info.TEMPERATURE)
+    }
+}
 
 object ColorSets {
     val mist = set("mist", "#f1f2f1", "#1b1e1d", "#56775f", "#1d2122", "#eceeed", "#8fb99a")
@@ -101,8 +152,12 @@ object ColorSets {
     val walnut = set("walnut", "#ece5da", "#2b2420", "#a4622c", "#2b2420", "#ece5da", "#d98b4a")
     val black = set("black", "#f1f3f2", "#0b0c0d", "#b2493f", "#0b0c0d", "#f1f3f2", "#c25a4e")
     val harbour = set("harbour", "#eef3f5", "#122029", "#b05f34", "#122029", "#eef3f5", "#e08a5a")
+    val amber = set("amber", "#f4ead2", "#4a3512", "#a8671b", "#0d0b07", "#ecd9ae", "#e9b765")
+    val glass = set("glass", "#d8ded2", "#262c25", "#4f6d58", "#2b2e31", "#b9c4ae", "#dfe6d5")
+    val clay = set("clay", "#f6eee6", "#33221a", "#c0623a", "#0b0a0a", "#fdf6ee", "#c8683a")
+    val glacier = set("glacier", "#e6eef5", "#16263a", "#33689e", "#0b1018", "#d5e3f4", "#8fb3ea")
 
-    val all = listOf(ink, mist, midnight, forest, copper, lagoon, plum, stone, paper, signal, walnut, black, harbour)
+    val all = listOf(ink, mist, midnight, forest, copper, lagoon, plum, stone, paper, signal, walnut, black, harbour, amber, glass, clay, glacier)
 
     const val OWN = "own"
 

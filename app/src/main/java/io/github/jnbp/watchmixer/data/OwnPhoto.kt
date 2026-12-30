@@ -7,10 +7,11 @@ import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.net.Uri
 import androidx.core.graphics.get
+import io.github.jnbp.watchmixer.face.Design
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** The photo the user has picked for the dial. There is one, and all looks that use it share it. */
+/** The photos the user has picked for the dial. They fill the places from 0 one after the other. */
 object OwnPhoto {
     /** As wide and high as a watch face. */
     private const val SIZE = 450
@@ -18,24 +19,24 @@ object OwnPhoto {
     /** So many points in each direction are enough to find the colours of a photo. */
     private const val POINTS = 48
 
-    private fun file(context: Context) = File(context.filesDir, "own_photo.png")
+    private fun file(context: Context, place: Int) = File(context.filesDir, if (place == 0) "own_photo.png" else "own_photo_${place + 1}.png")
+
+    fun count(context: Context): Int = (0 until Design.MAX_PHOTOS).takeWhile { file(context, it).exists() }.size
 
     /** Changes with every picked photo. */
-    fun version(context: Context): Int = file(context).lastModified().hashCode()
+    fun version(context: Context): Int = (0 until Design.MAX_PHOTOS).map { file(context, it).lastModified() }.hashCode()
 
-    fun exists(context: Context): Boolean = file(context).exists()
+    fun bytes(context: Context, place: Int = 0): ByteArray? = file(context, place).takeIf { it.exists() }?.readBytes()
 
-    fun bytes(context: Context): ByteArray? = file(context).takeIf { it.exists() }?.readBytes()
-
-    fun picture(context: Context): Bitmap? = file(context).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+    fun picture(context: Context, place: Int): Bitmap? = file(context, place).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
 
     /** Keeps the middle of the photo behind [uri] in the size of a watch face. */
-    fun load(context: Context, uri: Uri) {
+    fun load(context: Context, uri: Uri, place: Int) {
         val bytes = ByteArrayOutputStream().also { square(context, uri, SIZE).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         // Written aside first, so that no half photo stays behind.
         val new = File(context.cacheDir, "own_photo.png")
         new.writeBytes(bytes)
-        new.copyTo(file(context), overwrite = true)
+        new.copyTo(file(context, place), overwrite = true)
         new.delete()
     }
 

@@ -36,11 +36,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -51,6 +51,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -63,6 +64,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,12 +95,16 @@ import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Draft
 import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
+import io.github.jnbp.watchmixer.face.Around
 import io.github.jnbp.watchmixer.face.ColorSet
 import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.Extra
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.face.Info
+import io.github.jnbp.watchmixer.face.InfoStyle
 import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Rim
@@ -116,7 +122,7 @@ private const val MOTION = "motion"
 private val OPTION = 74.dp
 
 /** What the user can bring along. */
-private class Loaders(val font: () -> Unit, val photo: () -> Unit, val colors: () -> Unit)
+private class Loaders(val font: () -> Unit, val photo: (Int) -> Unit, val colors: () -> Unit)
 
 /** The live watch above, and below it one part after the other with all its variants. */
 @Composable
@@ -130,11 +136,12 @@ fun Mixer(model: AppModel, draft: Draft) {
         model.ownFontFailed = false
         picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
     }
-    val dial = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::loadOwnPhoto) }
+    var place by rememberSaveable { mutableIntStateOf(0) }
+    val dial = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { model.loadOwnPhoto(it, place) } }
     val colors = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::loadColors) }
     val loaders = Loaders(
         font = load,
-        photo = { model.ownPhotoFailed = false; dial.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        photo = { model.ownPhotoFailed = false; place = it; dial.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         colors = { model.ownPhotoFailed = false; colors.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
     )
     if (solid) return Preview3d(model, draft) { solid = false }
@@ -240,7 +247,7 @@ private fun restingFace(design: Design, fields: Fields): (Canvas) -> Unit {
     return remember(design, fields, phone, painter) {
         val scene = design.scene(phone, fields, time.hour)
         val draw: (Canvas) -> Unit = { canvas ->
-            painter.fields(canvas, fields)
+            painter.fields(canvas, scene.fields)
             scene.alwaysOn.forEach { painter.layer(canvas, it, time) }
         }
         draw
@@ -286,6 +293,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
                 part == null -> ""
                 part.id == "font" && design.font == FaceFont.OWN -> stringResource(R.string.font_own)
                 part.id == "surface" && design.surface == Surface.PHOTO -> stringResource(R.string.surface_photo)
+                part.id == "surface" && design.surface == Surface.PHOTOS -> stringResource(R.string.photos_turns)
                 part.id == "colors" && design.phoneColors != PhoneColors.ALL && design.colors.isOwn -> stringResource(R.string.colors_own)
                 part.id == "colors" && design.phoneColors == PhoneColors.ALL -> ""
                 else -> part.choices.firstOrNull { it.isIn(design) }?.let { stringResource(it.label) }.orEmpty()
@@ -305,6 +313,14 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
         val note = when (part?.id) {
             "font" -> if (model.ownFontFailed) R.string.font_failed else null
             "surface", "colors" -> if (model.ownPhotoFailed) R.string.photo_failed else null
+            "display" -> R.string.whole_dial_note.takeIf { design.display.ownsDial }
+            "digitLook" -> R.string.digits_note.takeIf { design.display == Display.ANALOG || design.display == Display.BOTH }
+            "around" -> when (design.around) {
+                Around.APPS, Around.APPS_COLORFUL -> R.string.apps_note
+                Around.WEATHER -> R.string.weather_note
+                else -> null
+            }
+            "infos" -> R.string.infos_note
             "rim" -> R.string.rim_note.takeIf { design.rim == Rim.STEPS || design.rim == Rim.BOTH }
             "extra" -> if (design.extra == Extra.WEATHER) R.string.weather_note else null
             "date" -> R.string.date_note
@@ -326,7 +342,7 @@ private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) 
     val before = if (part.id in setOf("font", "surface", "colors")) 1 else 0
     val own = when (part.id) {
         "font" -> design.font == FaceFont.OWN
-        "surface" -> design.surface == Surface.PHOTO
+        "surface" -> design.surface == Surface.PHOTO || design.surface == Surface.PHOTOS
         "colors" -> design.colors.isOwn && design.colors !in model.library.colors && design.phoneColors != PhoneColors.ALL
         else -> false
     }
@@ -346,8 +362,8 @@ private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) 
                 ) { Digits(FaceFont.OWN) }
                 "surface" -> OwnOption(
                     stringResource(if (model.hasOwnPhoto && !own) R.string.surface_photo else R.string.photo_load), own, model.hasOwnPhoto,
-                    onClick = { if (model.hasOwnPhoto && !own) model.edit(design.copy(surface = Surface.PHOTO)) else loaders.photo() },
-                ) { FaceView(design.copy(surface = Surface.PHOTO), Modifier.fillMaxSize()) }
+                    onClick = { if (model.hasOwnPhoto && !own) model.edit(design.copy(surface = Surface.PHOTO).withPhotos(model.photoCount)) else loaders.photo(design.photo.coerceAtMost(model.photoCount)) },
+                ) { FaceView(if (own) design else design.copy(surface = Surface.PHOTO).withPhotos(model.photoCount), Modifier.fillMaxSize()) }
                 else -> {
                     val phone = LocalPhonePalette.current
                     val hour = sampleTime().hour
@@ -463,8 +479,55 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
         }
         Option(stringResource(R.string.black_dial), stringResource(R.string.black_text), design.black) { model.edit(design.copy(black = it)) }
     }
-    "surface" -> MoreButton(R.drawable.ic_photo, if (model.hasOwnPhoto) R.string.photo_other else R.string.photo_load, loaders.photo)
+    "surface" -> Photos(model, design, loaders.photo)
+    "infos" -> Infos(model, design)
     else -> Unit
+}
+
+/** The photos of the user. A tap puts one on the dial, and all together they can take turns. */
+@Composable
+private fun Photos(model: AppModel, design: Design, load: (Int) -> Unit) {
+    val count = model.photoCount
+    val shown = design.surface == Surface.PHOTO || design.surface == Surface.PHOTOS
+    if (count == 0 || !shown) return MoreButton(R.drawable.ic_photo, if (count == 0) R.string.photo_load else R.string.surface_photo) {
+        if (count == 0) load(0) else model.edit(design.copy(surface = Surface.PHOTO).withPhotos(count))
+    }
+    Column {
+        Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(4.dp)) {
+            for (place in 0 until count) {
+                Variant(stringResource(R.string.photo_number, place + 1), design.surface == Surface.PHOTO && design.photo == place, onClick = { model.edit(design.copy(surface = Surface.PHOTO, photo = place)) }) {
+                    FaceView(design.copy(surface = Surface.PHOTO, photo = place), Modifier.fillMaxSize())
+                }
+            }
+            if (count < Design.MAX_PHOTOS) OwnOption(stringResource(R.string.photo_more), chosen = false, there = false, onClick = { load(count) }) {}
+        }
+        if (count > 1) Option(stringResource(R.string.photos_turns), stringResource(R.string.photos_turns_text), design.surface == Surface.PHOTOS) { turns ->
+            model.edit(design.copy(surface = if (turns) Surface.PHOTOS else Surface.PHOTO).withPhotos(count))
+        }
+        if (design.surface == Surface.PHOTO) MoreButton(R.drawable.ic_photo, R.string.photo_other) { load(design.photo) }
+    }
+}
+
+/** What the four places of a look show. */
+@Composable
+private fun Infos(model: AppModel, design: Design) = Column {
+    var place by rememberSaveable { mutableIntStateOf(0) }
+    if (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES) {
+        val names = if (design.display.ownsDial) List(4) { "${it + 1}" } else listOf(R.string.field_top, R.string.field_right, R.string.field_bottom, R.string.field_left).map { stringResource(it) }
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(names.size) { index ->
+                val name = names[index]
+                val value = stringResource(design.infos[index].label)
+                Pill("$name: $value", index == place) { place = index }
+            }
+        }
+        LazyRow(Modifier.padding(vertical = 8.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(Info.entries) { info ->
+                FilterChip(design.infos[place] == info, onClick = { model.edit(design.copy(infos = design.infos.mapIndexed { index, old -> if (index == place) info else old })) }, label = { Text(stringResource(info.label)) })
+            }
+        }
+    }
+    if (design.copy(showFields = true).fieldsShown) Option(stringResource(R.string.show_fields), stringResource(R.string.show_fields_text), design.showFields) { model.edit(design.copy(showFields = it)) }
 }
 
 /** Leads to something that is easily missed at the start of a long row. */

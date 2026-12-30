@@ -63,7 +63,7 @@ object FaceSender {
      */
     fun contents(context: Context, library: Library): String {
         val relevant = library.copy(colors = emptyList(), fields = library.fields.copy(sources = library.fields.sources.toSortedMap(), values = FieldValues()))
-        val photo = if (library.looks.any { it.design.surface == Surface.PHOTO }) OwnPhoto.version(context) else 0
+        val photo = if (library.looks.any { it.design.surface == Surface.PHOTO || it.design.surface == Surface.PHOTOS }) OwnPhoto.version(context) else 0
         val font = if (library.looks.any { it.design.font == FaceFont.OWN }) OwnFont.version(context) else 0
         return "${LibraryJson.write(relevant).hashCode()} $photo $font"
     }

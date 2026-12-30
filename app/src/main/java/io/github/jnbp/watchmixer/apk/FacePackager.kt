@@ -27,7 +27,13 @@ class FacePackager(private val context: Context) {
         TemplateApk.fill(
             template, WatchFaceXml(spec, context.packageName).write(), preview, unsigned,
             ownFont = if (spec.looks.any { it.design.font == FaceFont.OWN }) OwnFont.bytes(context) else null,
-            ownPhoto = if (spec.looks.any { it.design.surface == Surface.PHOTO }) OwnPhoto.bytes(context) else null,
+            ownPhotos = spec.looks.flatMap { look ->
+                when (look.design.surface) {
+                    Surface.PHOTO -> listOf(look.design.photo)
+                    Surface.PHOTOS -> List(look.design.photos) { it }
+                    else -> emptyList()
+                }
+            }.distinct().mapNotNull { place -> OwnPhoto.bytes(context, place)?.let { place to it } }.toMap(),
         )
         ApkSigning.sign(unsigned, signed, DeviceKey.signer())
         val built = System.currentTimeMillis()

@@ -86,7 +86,7 @@ class WatchPainter(private val faces: FacePainter) {
                 scene.dial.take(scene.ground).forEach { faces.layer(this, it, time) }
             }
             on(canvas, view, pose.height(Part3d.DIAL)) { scene.dial.drop(scene.ground).forEach { faces.layer(this, it, time) } }
-            if (fields.sources.isNotEmpty()) on(canvas, view, pose.height(Part3d.FIELDS)) { faces.fields(this, fields) }
+            if (scene.fields.sources.isNotEmpty()) on(canvas, view, pose.height(Part3d.FIELDS)) { faces.fields(this, scene.fields) }
             // The shadow fades while the hands lift off.
             val shadow = ((1 - pose.explode) * 0x38).toInt().coerceIn(0, 255) shl 24
             if (shadow != 0) {

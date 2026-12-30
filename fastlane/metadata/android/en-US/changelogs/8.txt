@@ -1,0 +1,7 @@
+• 15 new templates: dots, console, app ring, terrain, modules, forecast and more
+• New building blocks: time on the left, four large digits, lines of text, digital panel
+• Rings with apps, 24 hours or the weather of the next hours
+• Values such as battery and steps for each look
+• Up to four photos of yours, also taking turns
+• Hint “Not on your watch yet” with a send button
+• A calmer first page

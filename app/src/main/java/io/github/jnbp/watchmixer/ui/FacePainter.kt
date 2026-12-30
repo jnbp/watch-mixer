@@ -22,6 +22,8 @@ import io.github.jnbp.watchmixer.data.OwnPhoto
 import io.github.jnbp.watchmixer.face.Bar
 import io.github.jnbp.watchmixer.face.Box
 import io.github.jnbp.watchmixer.face.Cover
+import io.github.jnbp.watchmixer.face.Curved
+import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Disc
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.Field
@@ -39,9 +41,12 @@ import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.SceneBuilder
 import io.github.jnbp.watchmixer.face.Shape
 import io.github.jnbp.watchmixer.face.Shown
+import io.github.jnbp.watchmixer.face.Side
+import io.github.jnbp.watchmixer.face.Sign
 import io.github.jnbp.watchmixer.face.Sky
 import io.github.jnbp.watchmixer.face.Slice
 import io.github.jnbp.watchmixer.face.Turn
+import java.util.Locale
 
 /** The moment a preview shows. */
 data class FaceTime(
@@ -54,6 +59,7 @@ data class FaceTime(
     /** 1 is Sunday. */
     val dayOfWeek: Int = 2,
     val moon: Int = 1,
+    val month: String = "",
 ) {
     fun angle(turn: Turn): Float = when (turn) {
         Turn.NONE -> 0f
@@ -75,6 +81,9 @@ data class FaceTime(
         is Shown.Weekday -> shown.day == dayOfWeek
         is Shown.Moon -> shown.phase == moon
         is Shown.Weather -> shown.sky == Sky.PARTLY
+        is Shown.ForecastKnown -> true
+        is Shown.Forecast -> shown.sky == listOf(Sky.SUN, Sky.SUN, Sky.PARTLY, Sky.CLOUDS, Sky.CLOUDS, Sky.RAIN, Sky.RAIN, Sky.CLOUDS)[(shown.hours - 1) % 8]
+        is Shown.Photo -> shown.index == hour % shown.count
     }
 
     val hourText: String get() = (if (hours24) hour else (hour + 11) % 12 + 1).toString().padStart(2, '0')
@@ -101,7 +110,7 @@ class FacePainter(private val context: Context) {
             scale(size / 2 / Scene.RADIUS, size / 2 / Scene.RADIUS)
             drawColor((if (ambient) "#ff000000" else scene.background).toColorInt())
             if (!ambient) scene.dial.forEach { layer(this, it, time) }
-            fields(this, fields)
+            fields(this, scene.fields)
             (if (ambient) scene.alwaysOn else scene.hands).forEach { layer(this, it, time) }
         }
     }
@@ -142,9 +151,24 @@ class FacePainter(private val context: Context) {
             is RimArc -> {
                 val length = time.angle(shape.end) * shape.sweep / 360
                 val start = if (shape.backwards) shape.start + shape.sweep - length else shape.start
-                canvas.drawArc(-shape.r, -shape.r, shape.r, shape.r, start - 90, length, false, stroke(shape.width, round = true))
+                canvas.drawArc(shape.x - shape.r, shape.y - shape.r, shape.x + shape.r, shape.y + shape.r, start - 90, length, false, stroke(shape.width, round = true))
             }
-            is Label -> text(canvas, words(shape.value, time), shape.x, shape.y, shape.size, font(shape.font))
+            is Label -> text(canvas, words(shape.value, time), shape.x, shape.y, shape.size, font(shape.font), shape.side)
+            is Curved -> {
+                path.rewind()
+                path.addArc(-shape.r, -shape.r, shape.r, shape.r, shape.at - 90 - 60, 120f)
+                paint.typeface = font(shape.font)
+                paint.textSize = shape.size
+                paint.textAlign = Paint.Align.CENTER
+                canvas.drawTextOnPath(words(shape.value, time), path, 0f, 0f, paint)
+            }
+            is Sign -> cover(shape.resource)?.let {
+                val half = shape.size / 2
+                paint.isFilterBitmap = true
+                paint.colorFilter = tints.getOrPut(shape.color) { PorterDuffColorFilter(shape.color.toColorInt(), PorterDuff.Mode.SRC_IN) }
+                canvas.drawBitmap(it, null, RectF(shape.x - half, shape.y - half, shape.x + half, shape.y + half), paint)
+                paint.colorFilter = null
+            }
             is Picture -> {
                 path.rewind()
                 shape.hand.points.toList().chunked(2).forEachIndexed { index, (x, y) ->
@@ -156,7 +180,7 @@ class FacePainter(private val context: Context) {
             is Cover -> cover(shape.resource)?.let {
                 paint.color = 0xffffffff.toInt()
                 paint.isFilterBitmap = true
-                if (shape.resource != Cover.PHOTO) paint.colorFilter = tints.getOrPut(shape.color) { PorterDuffColorFilter(shape.color.toColorInt(), PorterDuff.Mode.SRC_IN) }
+                if (!Cover.isPhoto(shape.resource)) paint.colorFilter = tints.getOrPut(shape.color) { PorterDuffColorFilter(shape.color.toColorInt(), PorterDuff.Mode.SRC_IN) }
                 canvas.drawBitmap(it, null, whole, paint)
                 paint.colorFilter = null
             }
@@ -172,13 +196,25 @@ class FacePainter(private val context: Context) {
         LabelValue.Day -> "${time.day}"
         LabelValue.WeekdayAndDay -> "${time.weekday} ${time.day}"
         LabelValue.Temperature -> "21°"
+        LabelValue.Weekday -> time.weekday
+        LabelValue.DayAndMonth -> if (Locale.getDefault().country == "US") "${time.month} ${time.day}" else "${time.day} ${time.month}"
+        LabelValue.Battery -> "64%"
+        LabelValue.Steps -> "4512"
+        LabelValue.WeatherName -> context.getString(R.string.weather_sample)
+        is LabelValue.Digit -> (time.hourText + time.minuteText).substring(value.place, value.place + 1)
+        is LabelValue.HourAhead -> "${(time.hour + value.hours) % 24}"
+        is LabelValue.TemperatureAhead -> "${listOf(21, 22, 22, 21, 20, 18, 17, 16)[(value.hours - 1) % 8]}°"
     }
 
     /** Centred like on the watch, which centres the whole line and not the letters. */
-    private fun text(canvas: Canvas, text: String, x: Float, y: Float, size: Float, font: Typeface?) {
+    private fun text(canvas: Canvas, text: String, x: Float, y: Float, size: Float, font: Typeface?, side: Side = Side.CENTER) {
         paint.typeface = font
         paint.textSize = size
-        paint.textAlign = Paint.Align.CENTER
+        paint.textAlign = when (side) {
+            Side.START -> Paint.Align.LEFT
+            Side.CENTER -> Paint.Align.CENTER
+            Side.END -> Paint.Align.RIGHT
+        }
         canvas.drawText(text, x, y - (paint.ascent() + paint.descent()) / 2, paint)
     }
 
@@ -209,7 +245,7 @@ class FacePainter(private val context: Context) {
             FieldSource.WATCH_BATTERY -> battery(this, R.drawable.ic_watch, 0.64f, "64")
             FieldSource.PHONE_BATTERY -> battery(this, R.drawable.ic_phone, 0.82f, "82")
             FieldSource.MOON -> moon(this, sampleTime(context).moon)
-            FieldSource.PHOTO -> cover(Cover.PHOTO)?.let {
+            FieldSource.PHOTO -> cover(Cover.photo(0))?.let {
                 path.rewind()
                 path.addCircle(0f, 0f, 44f, Path.Direction.CW)
                 clipPath(path)
@@ -272,7 +308,7 @@ class FacePainter(private val context: Context) {
     /** Forgets the own font and the own photo, after another file was loaded. */
     fun ownFilesChanged() {
         fonts -= FaceFont.OWN
-        covers -= Cover.PHOTO
+        covers.keys.removeAll { Cover.isPhoto(it) }
     }
 
     private fun cover(resource: String): Bitmap? = covers.getOrPut(resource) {
@@ -293,7 +329,20 @@ class FacePainter(private val context: Context) {
             "wm_city_1" -> R.drawable.wm_city_1
             "wm_city_2" -> R.drawable.wm_city_2
             "wm_city_3" -> R.drawable.wm_city_3
-            else -> return@getOrPut OwnPhoto.picture(context)
+            "wm_matrix" -> R.drawable.wm_matrix
+            "wm_terrain" -> R.drawable.wm_terrain
+            "wm_blossom_1" -> R.drawable.wm_blossom_1
+            "wm_blossom_2" -> R.drawable.wm_blossom_2
+            "wm_sign_message" -> R.drawable.wm_sign_message
+            "wm_sign_call" -> R.drawable.wm_sign_call
+            "wm_sign_heart" -> R.drawable.wm_sign_heart
+            "wm_sign_calendar" -> R.drawable.wm_sign_calendar
+            "wm_sign_music" -> R.drawable.wm_sign_music
+            "wm_sign_alarm" -> R.drawable.wm_sign_alarm
+            "wm_sign_battery" -> R.drawable.wm_sign_battery
+            "wm_sign_settings" -> R.drawable.wm_sign_settings
+            "wm_sign_steps" -> R.drawable.wm_sign_steps
+            else -> return@getOrPut (0 until Design.MAX_PHOTOS).firstOrNull { Cover.photo(it) == resource }?.let { OwnPhoto.picture(context, it) }
         }
         BitmapFactory.decodeResource(context.resources, id, BitmapFactory.Options().apply { inScaled = false })
     }
@@ -322,6 +371,8 @@ class FacePainter(private val context: Context) {
                 FaceFont.ROUND -> R.font.wm_round
                 FaceFont.BOOK -> R.font.wm_book
                 FaceFont.LINES -> R.font.wm_lines
+                FaceFont.DOTS -> R.font.wm_dots
+                FaceFont.SEGMENTS -> R.font.wm_segments
                 FaceFont.OWN -> R.font.wm_own
             },
         )

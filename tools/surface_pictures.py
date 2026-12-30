@@ -87,8 +87,27 @@ def main():
     landscape("city", 2, houses(12, 0.62, 0.74, 5))
     landscape("city", 3, houses(8, 0.76, 0.86, 9))
 
-    # Stands in for the photo of the user. The phone knows it by its size.
-    Image.new("RGB", (WIDTH, HEIGHT + 1), "#808080").save(PHOTO, optimize=True)
+    # Lines of equal height on the lower half.
+    height = 0.5 * np.sin(x * 9 + 1.2) * np.cos(y * 7) + 0.35 * np.sin(x * 4 - y * 11) + 1.6 * y
+    line = np.abs((height * 7) % 1 - 0.5)
+    steep = np.hypot(*np.gradient(height * 7))
+    save("terrain", np.where(y > 0, np.clip(1.5 - (0.5 - line) / np.maximum(steep, 1e-6), 0, 1), 0))
+
+    # Points all over, like on a display that shows nothing.
+    pitch = 1 / 26
+    near = np.hypot((x / pitch + 0.5) % 1 - 0.5, (y / pitch + 0.5) % 1 - 0.5) * pitch * WIDTH
+    save("matrix", np.clip(5.2 - near, 0, 1) * (distance < 0.49))
+
+    # Two rounds of four petals each.
+    for row, start in ((1, 0), (2, np.pi / 4)):
+        petal = (angle - start + np.pi / 4) % (np.pi / 2) - np.pi / 4
+        along, beside = distance * np.cos(petal), distance * np.sin(petal)
+        save(f"blossom_{row}", np.clip((1 - np.hypot((along - 0.235) / 0.2, beside / 0.115)) * 40, 0, 1))
+
+    # Stand in for the photos of the user. The phone knows them by their size.
+    for number, height in enumerate((449, 447, 446, 445)):
+        suffix = f"_{number + 1}" if number else ""
+        Image.new("RGB", (WIDTH, height), "#808080").save(PHOTO.with_name(f"wm_photo{suffix}.png"), optimize=True)
 
 
 main()

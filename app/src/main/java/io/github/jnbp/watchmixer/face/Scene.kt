@@ -11,6 +11,8 @@ class Scene(
     val alwaysOn: List<Layer>,
     /** So many of the [dial] layers are its surface, below marks and numerals. */
     val ground: Int,
+    /** The fields of the watch as this look shows them. */
+    val fields: Fields = Fields(),
 ) {
     companion object {
         const val RADIUS = 94f
@@ -34,6 +36,13 @@ sealed interface Shown {
     data class Moon(val phase: Int) : Shown
     data class Weather(val sky: Sky) : Shown
     data object WeatherKnown : Shown
+
+    /** The forecast for so many hours from now. */
+    data class Forecast(val hours: Int, val sky: Sky) : Shown
+    data class ForecastKnown(val hours: Int) : Shown
+
+    /** The photo number [index] of [count], one after the other from hour to hour. */
+    data class Photo(val index: Int, val count: Int) : Shown
 }
 
 /** Shapes that turn together. With [y] the whole layer sits lower, for the small seconds. */
@@ -63,15 +72,32 @@ data class Box(val x: Float, val y: Float, val width: Float, val height: Float, 
 data class Slice(val r: Float, val start: Float, val end: Float, override val color: String, val endTurn: Turn = Turn.NONE, val x: Float = 0f, val y: Float = 0f) : Shape
 
 /**
- * A line along the rim that starts at [start] and grows with [end] until it fills [sweep] degrees.
+ * A line along the rim, or around [x], [y], that starts at [start] and grows with [end] until it fills [sweep] degrees.
  * [backwards] it grows from its far end, against the clock.
  */
 data class RimArc(
     val r: Float, val width: Float, override val color: String, val end: Turn, val start: Float = 0f, val sweep: Float = 360f, val backwards: Boolean = false,
+    val x: Float = 0f, val y: Float = 0f,
 ) : Shape
 
-/** Centred on [x], [y]. */
-data class Label(val value: LabelValue, val x: Float, val y: Float, val size: Float, override val color: String, val font: FaceFont) : Shape
+enum class Side { START, CENTER, END }
+
+/** Its middle, or the [side] it starts from, is at [x], [y]. */
+data class Label(
+    val value: LabelValue, val x: Float, val y: Float, val size: Float, override val color: String, val font: FaceFont, val side: Side = Side.CENTER,
+) : Shape
+
+/** A text along a circle with its middle at the angle [at]. Its letters stand on the circle and point away from the centre. */
+data class Curved(val value: LabelValue, val r: Float, val at: Float, val size: Float, override val color: String, val font: FaceFont) : Shape
+
+/** A small sign around [x], [y]. With an [app], a tap within [reach] opens it. */
+data class Sign(val resource: String, val x: Float, val y: Float, val size: Float, override val color: String, val app: App? = null, val reach: Float = size) : Shape
+
+/** The apps that a watch face can open on any watch, by the name the format has for them. */
+enum class App(val sign: String) {
+    MESSAGE("wm_sign_message"), PHONE("wm_sign_call"), HEALTH_HEART_RATE("wm_sign_heart"), CALENDAR("wm_sign_calendar"),
+    MUSIC_PLAYER("wm_sign_music"), ALARM("wm_sign_alarm"), BATTERY_STATUS("wm_sign_battery"), SETTINGS("wm_sign_settings"),
+}
 
 /** A hand that is no plain bar. The package holds it as a white picture, see tools/hand_pictures.py. */
 data class Picture(val hand: PictureHand, override val color: String, val length: Float = 1f, val width: Float = 1f) : Shape
@@ -79,7 +105,11 @@ data class Picture(val hand: PictureHand, override val color: String, val length
 /** A picture over the whole dial: a surface in one [color], or the photo as it is. */
 data class Cover(val resource: String, override val color: String) : Shape {
     companion object {
-        const val PHOTO = "wm_photo"
+        private const val PHOTO = "wm_photo"
+
+        /** The name of the own photo number [index], from 0. */
+        fun photo(index: Int) = if (index == 0) PHOTO else "${PHOTO}_${index + 1}"
+        fun isPhoto(resource: String) = resource.startsWith(PHOTO)
     }
 }
 
@@ -112,4 +142,16 @@ sealed interface LabelValue {
     data object Day : LabelValue
     data object WeekdayAndDay : LabelValue
     data object Temperature : LabelValue
+    data object Weekday : LabelValue
+    data object DayAndMonth : LabelValue
+    data object Battery : LabelValue
+    data object Steps : LabelValue
+    data object WeatherName : LabelValue
+
+    /** One of the four digits of the time, from 0. */
+    data class Digit(val place: Int) : LabelValue
+
+    /** The clock and the temperature so many hours from now. */
+    data class HourAhead(val hours: Int) : LabelValue
+    data class TemperatureAhead(val hours: Int) : LabelValue
 }

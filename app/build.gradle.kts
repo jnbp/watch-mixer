@@ -16,7 +16,7 @@ android {
         applicationId = "io.github.jnbp.watchmixer"
         minSdk = 31
         targetSdk = 37
-        versionCode = 7
+        versionCode = 8
         versionName = "0.2.1"
     }
 

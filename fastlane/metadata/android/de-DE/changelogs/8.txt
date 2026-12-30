@@ -1,0 +1,7 @@
+• 15 neue Vorlagen: Punkte, Konsole, App-Kreis, Gelände, Module, Wetterring und mehr
+• Neue Bausteine: Zeit links, vier große Ziffern, Textzeilen, Digitalanzeige
+• Ringe mit Apps, 24 Stunden oder dem Wetter der nächsten Stunden
+• Werte wie Akku und Schritte für jeden Look einzeln
+• Bis zu vier eigene Fotos, auch im Wechsel
+• Hinweis „Noch nicht auf der Uhr“ mit Senden-Knopf
+• Ruhigere Startseite

@@ -59,4 +59,19 @@
     <string name="look_moonlight">Mondschein</string>
     <string name="look_week">Woche</string>
     <string name="look_dawn">Morgengrauen</string>
+    <string name="look_dots">Punkte</string>
+    <string name="look_dots_hands">Punkte und Zeiger</string>
+    <string name="look_console">Konsole</string>
+    <string name="look_app_ring">App-Kreis</string>
+    <string name="look_terrain">Gelände</string>
+    <string name="look_sprint">Sprint</string>
+    <string name="look_modules">Module</string>
+    <string name="look_window">Fenster</string>
+    <string name="look_tool">Werkzeug</string>
+    <string name="look_blossom">Blüte</string>
+    <string name="look_daylight">Tageslauf</string>
+    <string name="look_full_moon">Großer Mond</string>
+    <string name="look_crystal">Flüssigkristall</string>
+    <string name="look_forecast">Wetterring</string>
+    <string name="look_four">Vier Ziffern</string>
 </resources>

@@ -8,7 +8,6 @@ import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.Look
 import io.github.jnbp.watchmixer.face.Occasions
 import io.github.jnbp.watchmixer.face.Schedule
-import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Templates
 import io.github.jnbp.watchmixer.ui.FacePainter
 import io.github.jnbp.watchmixer.ui.colorsWith
@@ -29,9 +28,9 @@ class FaceMaker(private val context: Context) {
 
     private fun spec(library: Library, now: Long?): FaceSpec {
         val phone = phonePalette(context)
-        // A photo can be missing on a new phone.
-        val photo = OwnPhoto.exists(context)
-        val looks = library.looks.take(FaceSpec.MAX_LOOKS).map { if (it.design.surface == Surface.PHOTO && !photo) it.copy(design = it.design.copy(surface = Surface.PLAIN)) else it }
+        // Photos can be missing on a new phone.
+        val photos = OwnPhoto.count(context)
+        val looks = library.looks.take(FaceSpec.MAX_LOOKS).map { it.copy(design = it.design.withPhotos(photos)) }
         fun known(id: Long) = looks.indexOfFirst { it.id == id }.takeIf { it >= 0 }
         fun index(id: Long) = known(id) ?: 0
         return FaceSpec(

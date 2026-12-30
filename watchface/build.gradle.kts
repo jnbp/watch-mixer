@@ -16,7 +16,7 @@ android {
         applicationId = "io.github.jnbp.watchmixer.watchfacepush.mixer"
         minSdk = 36
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         versionName = "0.2.1"
     }
 

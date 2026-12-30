@@ -283,8 +283,10 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     var hasOwnFont by mutableStateOf(OwnFont.exists(application))
         private set
 
-    var hasOwnPhoto by mutableStateOf(OwnPhoto.exists(application))
+    /** So many photos of the user are there. */
+    var photoCount by mutableIntStateOf(OwnPhoto.count(application))
         private set
+    val hasOwnPhoto: Boolean get() = photoCount > 0
     var ownPhotoFailed by mutableStateOf(false)
 
     /** Another number with every loaded font or photo, so that all drawings of them start over. */
@@ -294,11 +296,17 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     private fun ownFiles() = 31 * OwnFont.version(getApplication()) + OwnPhoto.version(getApplication())
 
-    /** Puts the photo behind [uri] on the dial. */
-    fun loadOwnPhoto(uri: Uri) = fromPhoto({ OwnPhoto.load(getApplication(), uri) }) {
-        hasOwnPhoto = true
+    /** Puts the photo behind [uri] on the dial and keeps it in [place]. */
+    fun loadOwnPhoto(uri: Uri, place: Int = 0) = fromPhoto({ OwnPhoto.load(getApplication(), uri, place) }) {
+        photoCount = OwnPhoto.count(getApplication())
         ownFilesVersion = ownFiles()
-        draft?.let { edit(it.design.copy(surface = Surface.PHOTO)) } ?: changeValues(library.fields.values)
+        // Looks whose photos take turns get the new one, too.
+        if (library.looks.any { it.design.withPhotos(photoCount) != it.design }) change { all -> all.copy(looks = all.looks.map { it.copy(design = it.design.withPhotos(photoCount)) }) }
+        draft?.let { draft ->
+            edit(if (draft.design.surface == Surface.PHOTOS) draft.design.withPhotos(photoCount) else draft.design.copy(surface = Surface.PHOTO, photo = place))
+        }
+        // The first one is also the one for the field.
+        if (place == 0) changeValues(library.fields.values)
     }
 
     /** Takes only the colours of the photo behind [uri]. */

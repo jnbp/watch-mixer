@@ -5,10 +5,16 @@
         <include domain="sharedpref" path="library.xml" />
         <include domain="file" path="own_font.ttf" />
         <include domain="file" path="own_photo.png" />
+        <include domain="file" path="own_photo_2.png" />
+        <include domain="file" path="own_photo_3.png" />
+        <include domain="file" path="own_photo_4.png" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="library.xml" />
         <include domain="file" path="own_font.ttf" />
         <include domain="file" path="own_photo.png" />
+        <include domain="file" path="own_photo_2.png" />
+        <include domain="file" path="own_photo_3.png" />
+        <include domain="file" path="own_photo_4.png" />
     </device-transfer>
 </data-extraction-rules>

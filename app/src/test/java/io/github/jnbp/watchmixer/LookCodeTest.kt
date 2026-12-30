@@ -16,7 +16,7 @@ class LookCodeTest {
         for (template in Templates.all) {
             val look = SavedLook(0, template.id, "Für dich", template.design)
             val link = LookCode.write(look)
-            assertTrue("${link.length}", link.length < 900)
+            assertTrue("${link.length}", link.length < 1_100)
             assertEquals(look, LookCode.read(link))
         }
     }

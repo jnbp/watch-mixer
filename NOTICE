@@ -24,6 +24,7 @@ Fonts (shared/res/font, SIL Open Font License 1.1, texts in docs/licenses)
   Garamond), Bold (Abril Fatface), Angular (Chakra Petch), Cockpit (Audiowide),
   Pixel (Press Start 2P), Round (Unbounded), Book (Instrument Serif), Lines
   (Monoton)
+  Dots and Segments are drawn for this app, see tools/drawn_fonts.py.
 
 "Pixel Watch", "Wear OS" and "Google Play" are trademarks of Google LLC. Watch
 Mixer is not affiliated with Google or any watch brand.

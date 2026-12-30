@@ -59,4 +59,19 @@
     <string name="look_moonlight">Moonlight</string>
     <string name="look_week">Week</string>
     <string name="look_dawn">Dawn</string>
+    <string name="look_dots">Dots</string>
+    <string name="look_dots_hands">Dots and hands</string>
+    <string name="look_console">Console</string>
+    <string name="look_app_ring">App ring</string>
+    <string name="look_terrain">Terrain</string>
+    <string name="look_sprint">Sprint</string>
+    <string name="look_modules">Modules</string>
+    <string name="look_window">Window</string>
+    <string name="look_tool">Tool</string>
+    <string name="look_blossom">Blossom</string>
+    <string name="look_daylight">Course of the sun</string>
+    <string name="look_full_moon">Full moon</string>
+    <string name="look_crystal">Liquid crystal</string>
+    <string name="look_forecast">Forecast</string>
+    <string name="look_four">Four digits</string>
 </resources>

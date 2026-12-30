@@ -1,2 +1,3 @@
+• Zeigt die neuen Zifferblätter vom Handy
 • Das Handy zeigt, welche Änderungen noch nicht auf der Uhr sind
 • Das Handy erkennt, ob diese App aktuell ist

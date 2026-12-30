@@ -17,9 +17,9 @@ object LookCode {
     private const val LARGEST = 20_000
 
     fun write(look: SavedLook): String {
-        // The own font and the own photo stay on this phone.
+        // The own font and the own photos stay on this phone.
         val design = with(look.design) {
-            copy(font = if (font == FaceFont.OWN) FaceFont.OUTFIT else font, surface = if (surface == Surface.PHOTO) Surface.PLAIN else surface)
+            copy(font = if (font == FaceFont.OWN) FaceFont.OUTFIT else font, surface = if (surface == Surface.PHOTO || surface == Surface.PHOTOS) Surface.PLAIN else surface, photo = 0, photos = 1)
         }
         val packed = ByteArrayOutputStream()
         DeflaterOutputStream(packed).use { it.write(LibraryJson.writeLook(look.copy(id = 0, design = design)).toByteArray()) }

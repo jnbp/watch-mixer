@@ -1,3 +1,0 @@
-• New hint “Not on your watch yet”: send changed fields with one tap
-• The phone tells you when the watch app needs an update and opens the Play Store on the watch
-• A calmer first page, with another watch every day

@@ -4,15 +4,17 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -28,11 +29,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,11 +50,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Page
@@ -85,15 +91,15 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(stringResource(R.string.templates_title), Modifier.padding(start = 10.dp, top = 22.dp), style = MaterialTheme.typography.headlineMedium)
+                Row(Modifier.padding(start = 10.dp, end = 4.dp, top = 22.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Text(stringResource(R.string.templates_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                    BlackSwitch(model.black) { model.black = it }
+                }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(Mood.entries) { Pill(stringResource(it.title), it == mood) { mood = it } } }
-                    FilterChip(
-                        model.black, onClick = { model.black = !model.black }, label = { Text(stringResource(R.string.black)) },
-                        leadingIcon = { Box(Modifier.size(16.dp).background(Color.Black, CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)) },
-                    )
+                // The row runs to both edges of the screen.
+                LazyRow(Modifier.beyond(14.dp), contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(Mood.entries) { Pill(stringResource(it.title), it == mood) { mood = it } }
                 }
             }
             val templates = mood.templates
@@ -107,6 +113,34 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
             }
         }
     }
+}
+
+/** A small dial that is coloured on one half and black on the other. It turns to the side that counts. */
+@Composable
+private fun BlackSwitch(black: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val name = stringResource(R.string.black_dial)
+    val turn by animateFloatAsState(if (black) 180f else 0f, spring(dampingRatio = 0.7f, stiffness = 300f), label = "side")
+    Row(
+        Modifier.clip(CircleShape).background(if (black) colors.primary else colors.surfaceVariant).toggleable(black, role = Role.Switch, onValueChange = onChange)
+            .semantics { contentDescription = name }.height(44.dp).padding(start = 10.dp, end = 16.dp),
+        Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+    ) {
+        val ink = if (black) colors.onPrimary else colors.onSurface
+        Canvas(Modifier.size(24.dp).graphicsLayer { rotationZ = turn }) {
+            drawArc(colors.tertiary, 90f, 180f, true)
+            drawArc(Color.Black, -90f, 180f, true)
+            drawCircle(ink, size.minDimension / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
+        }
+        Text(stringResource(R.string.black), color = ink, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+/** Lets something reach over the padding of the page by [extra] on both sides. */
+private fun Modifier.beyond(extra: Dp) = layout { measurable, constraints ->
+    val more = extra.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * more, maxWidth = constraints.maxWidth + 2 * more))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-more, 0) }
 }
 
 /** Mixes at random. The die rolls with every tap. */

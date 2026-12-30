@@ -47,11 +47,12 @@ class TemplateApkTest {
             }
         }
         val photo = "a photo".toByteArray()
+        val other = "another photo".toByteArray()
         val preview = "a preview".toByteArray()
-        TemplateApk.fill(template, "<WatchFace/>", preview, target, ownPhoto = photo)
+        TemplateApk.fill(template, "<WatchFace/>", preview, target, ownPhotos = mapOf(0 to photo, 2 to other))
         ZipFile(target).use { zip ->
             for (picture in pictures) {
-                val expected = if (picture.name == "wm_photo.png") photo else if (picture.name == "preview.png") preview else picture.readBytes()
+                val expected = if (picture.name == "wm_photo.png") photo else if (picture.name == "wm_photo_3.png") other else if (picture.name == "preview.png") preview else picture.readBytes()
                 assertArrayEquals(picture.name, expected, zip.getInputStream(zip.getEntry("res/${picture.name}")).use { it.readBytes() })
             }
         }

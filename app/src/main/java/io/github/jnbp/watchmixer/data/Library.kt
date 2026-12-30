@@ -9,6 +9,7 @@ import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.face.Info
 import io.github.jnbp.watchmixer.face.Palette
 import org.json.JSONArray
 import org.json.JSONObject
@@ -127,6 +128,8 @@ object LibraryJson {
             .put("alwaysOn", alwaysOn.name).put("mode", mode.name)
             .put("colors", colors(colors))
             .put("phoneColors", phoneColors.name).put("black", black).put("glide", glide).put("depth", depth)
+            .put("digitLook", digitLook.name).put("around", around.name).put("infoStyle", infoStyle.name).put("infos", JSONArray(infos.map { it.name })).put("showFields", showFields)
+            .put("photo", photo).put("photos", photos)
     }
 
     /** Values this version does not know fall back to the standard, so a newer backup still opens. */
@@ -153,6 +156,13 @@ object LibraryJson {
             black = json.optBoolean("black"),
             glide = json.optBoolean("glide"),
             depth = json.optBoolean("depth"),
+            digitLook = json.choice("digitLook", standard.digitLook),
+            around = json.choice("around", standard.around),
+            infoStyle = json.choice("infoStyle", standard.infoStyle),
+            infos = json.optJSONArray("infos")?.takeIf { it.length() == Design.INFOS.size }?.let { list -> List(list.length()) { index -> Info.entries.firstOrNull { it.name == list.optString(index) } ?: Info.NONE } } ?: standard.infos,
+            showFields = json.optBoolean("showFields", true),
+            photo = json.optInt("photo").coerceIn(0, Design.MAX_PHOTOS - 1),
+            photos = json.optInt("photos", 1).coerceIn(1, Design.MAX_PHOTOS),
         )
     }
 

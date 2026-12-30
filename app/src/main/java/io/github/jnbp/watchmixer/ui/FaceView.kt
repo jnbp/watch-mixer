@@ -135,5 +135,6 @@ private fun now(context: Context): FaceTime {
         hours24 = DateFormat.is24HourFormat(context),
         dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK),
         moon = moonPhase(calendar.timeInMillis),
+        month = calendar.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault()).orEmpty(),
     )
 }

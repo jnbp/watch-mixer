@@ -1,12 +1,16 @@
 package io.github.jnbp.watchmixer
 
+import io.github.jnbp.watchmixer.face.Around
 import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.face.InfoStyle
 import io.github.jnbp.watchmixer.face.Look
 import io.github.jnbp.watchmixer.face.Schedule
+import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Templates
 import io.github.jnbp.watchmixer.face.WatchFaceXml
 import io.github.jnbp.watchmixer.ui.parts
@@ -27,6 +31,13 @@ class WatchFaceXmlTest {
     fun everyChoiceOfTheMixerGivesAWellFormedDocument() {
         val designs = parts.flatMap { part -> part.choices.map { it.apply(Design()) } }
         for (some in designs.chunked(FaceSpec.MAX_LOOKS)) document(FaceSpec(looks(some)))
+    }
+
+    /** The document grows with every look, so none of them may go wrong with the fields of the watch either. */
+    @Test
+    fun everyDisplayGoesWithEveryRingAndFields() {
+        val designs = Display.entries.flatMap { display -> Around.entries.flatMap { around -> InfoStyle.entries.map { Design(display = display, around = around, infoStyle = it, surface = Surface.PHOTOS, photos = 3) } } }
+        for (some in designs.chunked(FaceSpec.MAX_LOOKS)) document(FaceSpec(looks(some), Fields(mapOf(Field.LEFT to FieldSource.STEPS))))
     }
 
     /** A real watch draws the blanks of an indented text and pushes it out of its box. */
