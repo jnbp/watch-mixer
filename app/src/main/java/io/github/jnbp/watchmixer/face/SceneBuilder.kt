@@ -429,7 +429,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val digits = seconds == Seconds.DIGITS
         val size = (if (digits) 40f else 47f) / design.font.wide
         val x = if (digits) -11f else 0f
-        val unlit = if (design.font == FaceFont.SEGMENTS) listOf(Label(LabelValue.Fixed("88:88"), x, 0f, size, blend(ink, palette.dial, 0.09f), design.font)) else emptyList()
+        val unlit = if (design.font == FaceFont.SEGMENTS) listOf(Label(UNLIT, x, 0f, size, blend(ink, palette.dial, 0.09f), design.font)) else emptyList()
         val corners = listOf(Triple(-63f, -26f, Side.START), Triple(63f, -26f, Side.END), Triple(-63f, 26f, Side.START), Triple(63f, 26f, Side.END))
         val frame = still(
             Box(0f, 0f, 146f, 74f, 8f, glass), *unlit.toTypedArray(), Label(LabelValue.Time, x, 0f, size, dark, design.font),
@@ -454,9 +454,11 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         return listOf(-half, half).mapIndexed { index, dx -> Label(LabelValue.Digit(first + index), x + dx, y, size, MANY[first + index], design.font) }
     }
 
+    private val shadowColor get() = blend(palette.dial, palette.accent, 0.42f)
+
     private fun shadowed(label: Label): List<Shape> =
         if (design.digitLook != DigitLook.SHADOW) listOf(label)
-        else listOf(label.copy(x = label.x + label.size * 0.055f, y = label.y + label.size * 0.045f, color = blend(palette.dial, palette.accent, 0.42f)), label)
+        else listOf(label.copy(x = label.x + label.size * 0.055f, y = label.y + label.size * 0.045f, color = shadowColor), label)
 
     /** On a coloured half of the dial the minutes take the one of both colours that stands out. */
     private fun minutes(): String =
@@ -627,7 +629,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private fun single(time: Label): List<Shape> {
         val width = time.size * 0.58f * time.font.wide
         return listOf(-1.75f, -0.75f, 0.75f, 1.75f).mapIndexed { index, step -> time.copy(value = LabelValue.Digit(index), x = time.x + step * width, color = MANY[index]) } +
-            time.copy(value = LabelValue.Fixed(":"))
+            time.copy(value = COLON)
     }
 
     // ---- hands ----
@@ -718,29 +720,72 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
     // ---- always-on ----
 
-    /** Black with few thin lines: well below the 15 percent of lit pixels that Google Play allows. */
+    /** Black with little on it: well below the 15 percent of lit pixels that Google Play allows. */
     private fun alwaysOn(): List<Layer> = buildList {
         val grey = "#ff8b918f"
         val white = "#ffe4e7e6"
-        if (display == Display.QUARTET || display == Display.SIDE) {
-            add(still(Label(LabelValue.Hours, 0f, -64f * STACK, 64f, white, FaceFont.OUTFIT), Label(LabelValue.Minutes, 0f, 64f * STACK, 64f, grey, FaceFont.OUTFIT)))
-        } else if (display == Display.STACKED) {
-            val size = if (taken.isEmpty()) 64f else minOf(34f, sideRoom * 1.45f)
-            add(still(Label(LabelValue.Hours, 0f, -size * STACK, size, white, FaceFont.OUTFIT), Label(LabelValue.Minutes, 0f, size * STACK, size, grey, FaceFont.OUTFIT)))
-        } else if (!analog || design.alwaysOn == AlwaysOn.DIGITAL) {
+        if (!analog) {
+            addAll(restingDigits())
+        } else if (design.alwaysOn == AlwaysOn.DIGITAL) {
             val sides = Field.LEFT in taken || Field.RIGHT in taken
-            add(still(Label(LabelValue.Time, 0f, 0f, if (sides) minOf(20f, sideRoom * 0.75f) else 46f, white, FaceFont.OUTFIT)))
+            add(still(Label(LabelValue.Time, 0f, 0f, (if (sides) minOf(20f, sideRoom * 0.75f) else 46f) / design.font.wide, white, design.font)))
         } else {
             val color = if (design.alwaysOn == AlwaysOn.COLOR) opaque(nightAccent) else white
             when (design.alwaysOn) {
                 AlwaysOn.NUMERALS -> add(Layer(Turn.NONE, numerals(design.numerals, "#ffa9afad")))
                 AlwaysOn.COLOR -> add(Layer(Turn.NONE, dots(12, 86f, 5f, color)))
                 AlwaysOn.HANDS, AlwaysOn.DIGITAL -> Unit
-                AlwaysOn.MARKERS, AlwaysOn.OUTLINE -> add(Layer(Turn.NONE, ticks(12, 86f, 8f, 0.03f, grey)))
+                // The marks of the look itself, in grey.
+                AlwaysOn.MARKERS, AlwaysOn.OUTLINE -> if (!ringed && !(dayRing && !dayRingInside)) add(Layer(Turn.NONE, marks(design.markers, "#8b918f")))
             }
+            if (display == Display.BOTH) smallTimeY?.let { add(still(Label(LabelValue.Time, 0f, it, 17f, grey, design.font))) }
             addAll(if (design.alwaysOn == AlwaysOn.OUTLINE || design.alwaysOn == AlwaysOn.COLOR) pair(design.hands, color, outline = 1.6f) else thin(color))
         }
     }.filter { it.shapes.isNotEmpty() }
+
+    /** The digits in their place and font, only darker and without anything that fills the dial. */
+    private fun restingDigits(): List<Layer> {
+        val digits = if (display.ownsDial) ownDial() else listOf(Layer(Turn.NONE, digits()))
+        val whole = design.alwaysOn == AlwaysOn.OUTLINE
+        val layers = if (whole) listOf(Layer(Turn.NONE, rim().filter { it !is RimArc || it.end != Turn.FULL })) + around() + digits + infos() else digits
+        val time = setOf(LabelValue.Hours, LabelValue.Minutes, LabelValue.Time)
+        val shadow = if (design.digitLook == DigitLook.SHADOW) shadowColor else null
+        return layers.map { layer ->
+            layer.copy(shapes = layer.shapes.filter { shape ->
+                when (shape) {
+                    is Label -> shape.color != shadow && shape.value != LabelValue.Seconds && shape.value != UNLIT && (whole || shape.value in time || shape.value is LabelValue.Digit || shape.value == COLON)
+                    // The hidden seconds would stand still, as the watch only wakes once a minute.
+                    is Curved -> whole && shape.value != LabelValue.Seconds
+                    is RimArc -> whole && shape.end != Turn.FULL
+                    is Sign -> whole
+                    else -> false
+                }
+            }.map { shape ->
+                when (shape) {
+                    is Label -> shape.copy(color = resting(shape.color))
+                    is Curved -> shape.copy(color = resting(shape.color))
+                    is RimArc -> shape.copy(color = resting(shape.color), width = shape.width * 0.6f)
+                    is Sign -> shape.copy(color = "#ff8b918f")
+                    else -> shape
+                }
+            })
+        }
+    }
+
+    /** A colour of the look on black. What is dark on a light dial becomes light. */
+    private fun resting(color: String): String {
+        val plain = "#" + color.takeLast(6)
+        val light = when {
+            design.alwaysOn == AlwaysOn.COLOR -> nightAccent
+            design.alwaysOn == AlwaysOn.HANDS || design.alwaysOn == AlwaysOn.DIGITAL -> "#e4e7e6"
+            // The softened accent of the large digits goes with the accent.
+            design.mode == Mode.LIGHT && (plain == palette.accent || color == blend(palette.accent, palette.dial, 0.18f)) -> nightAccent
+            Colors.contrast(plain, "#000000") >= 4f -> plain
+            else -> "#e4e7e6"
+        }
+        // The largest digits light up the most pixels.
+        return blend("#000000", light, if (display == Display.QUARTET) 0.62f else 0.78f)
+    }
 
     private fun still(vararg shapes: Shape) = Layer(Turn.NONE, shapes.toList())
 
@@ -762,6 +807,10 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         /** Pixels per unit on a dial 450 wide. */
         const val PIXELS = 225f / Scene.RADIUS
         private const val SMALL_Y = 46f
+
+        /** All segments of a display, behind the lit ones. */
+        private val UNLIT = LabelValue.Fixed("88:88")
+        private val COLON = LabelValue.Fixed(":")
 
         /** The order of [Design.infos]. */
         private val PLACES = listOf(Field.TOP, Field.RIGHT, Field.BOTTOM, Field.LEFT)

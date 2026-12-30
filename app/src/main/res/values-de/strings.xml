@@ -432,4 +432,6 @@
     <string name="ring_note">Neben dieser Anzeige ist kein Platz für den Ring.</string>
     <string name="infos_ring_note">Der Ring belegt den Platz der Werte. In der Anzeige „Klein in der Mitte“ ist Platz für zwei.</string>
     <string name="no_hands_note">Zeiger und alles, was dazugehört, erscheinen wieder, sobald du Analog oder Beides wählst.</string>
+    <string name="always_on_whole">Wie der Look</string>
+    <string name="always_on_time">Nur die Zeit</string>
 </resources>

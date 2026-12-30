@@ -432,4 +432,6 @@
     <string name="ring_note">There is no room for the ring beside this display.</string>
     <string name="infos_ring_note">The ring takes the place of the values. In the display “Small in the middle” there is room for two.</string>
     <string name="no_hands_note">Parts for hands appear again once you pick Analogue or Both.</string>
+    <string name="always_on_whole">Like the look</string>
+    <string name="always_on_time">Time only</string>
 </resources>

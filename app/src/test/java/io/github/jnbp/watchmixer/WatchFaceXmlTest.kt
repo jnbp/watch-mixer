@@ -1,6 +1,10 @@
 package io.github.jnbp.watchmixer
 
 import io.github.jnbp.watchmixer.face.Around
+import io.github.jnbp.watchmixer.face.Box
+import io.github.jnbp.watchmixer.face.Cover
+import io.github.jnbp.watchmixer.face.Label
+import io.github.jnbp.watchmixer.face.LabelValue
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.FaceSpec
@@ -83,6 +87,16 @@ class WatchFaceXmlTest {
         for (template in Templates.all) for (part in parts) assertEquals("${template.id}, ${part.id}", 1, part.different(template.design, draw).count { it.isIn(template.design) })
         val seconds = parts.first { it.id == "seconds" }
         assertTrue(seconds.different(Design(display = Display.DIGITAL, seconds = Seconds.RING), draw).size < seconds.choices.size)
+    }
+
+    /** The hidden seconds would stand still, and large surfaces cost battery. */
+    @Test
+    fun theRestingWatchKeepsItsFontAndShowsNothingLarge() {
+        for (template in Templates.all) {
+            val shapes = SceneBuilder(template.design, template.design.colors.dark).build().alwaysOn.flatMap { it.shapes }
+            assertTrue(template.id, shapes.isNotEmpty() && shapes.none { it is Cover || it is Box || (it is Label && it.value == LabelValue.Seconds) })
+            shapes.filterIsInstance<Label>().firstOrNull { it.value == LabelValue.Time || it.value == LabelValue.Hours }?.let { assertEquals(template.id, template.design.font, it.font) }
+        }
     }
 
     @Test

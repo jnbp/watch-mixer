@@ -1,6 +1,5 @@
 package io.github.jnbp.watchmixer.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -53,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -126,7 +126,11 @@ fun Pages(model: AppModel) {
     CompositionLocalProvider(LocalOwnFiles provides model.ownFilesVersion) {
         val painter = LocalFacePainter.current
         remember(model.ownFilesVersion) { painter.ownFilesChanged() }
-        if (guide != null) Guide(model, guide) else Rooms(model)
+        val scope = rememberCoroutineScope()
+        val motion = remember { BackMotion(scope) }
+        CompositionLocalProvider(LocalBackMotion provides motion) {
+            if (guide != null) Box(Modifier.background(Color.Black).pulledBack(motion)) { Guide(model, guide) } else Rooms(model)
+        }
     }
 }
 
@@ -174,29 +178,31 @@ private fun Rooms(model: AppModel) {
         val scheme = MaterialTheme.colorScheme
         val glow by animateColorAsState(colors.glow, if (flowing) tween(800) else snap(), label = "glow")
         CompositionLocalProvider(LocalHero provides hero) {
-            Box(
-                Modifier.fillMaxSize().background(scheme.background).drawBehind {
-                    drawRect(Brush.radialGradient(listOf(glow, glow.copy(alpha = 0f)), Offset(size.width / 2, size.height * 0.33f), size.maxDimension * 0.55f))
-                },
-            ) {
-                val fields = if (screen == Screen.DISCOVER) Fields() else model.library.fields
-                HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize())
-                BackHandler(enabled = screen == Screen.MINE || screen == Screen.WATCH) { model.page = Page.DISCOVER }
-                AnimatedContent(
-                    screen,
-                    Modifier.fillMaxSize().then(if (screen.isPage) Modifier.swipe(model, hero) else Modifier),
-                    transitionSpec = { fadeIn(tween(420, delayMillis = 120)) togetherWith fadeOut(tween(200)) },
-                    label = "page",
-                ) { shown ->
-                    CompositionLocalProvider(LocalPageShown provides (transition.targetState == EnterExitState.Visible)) {
-                        // Keeps the scroll position of each page.
-                        pages.SaveableStateProvider(shown.name) {
-                            when (shown) {
-                                Screen.DISCOVER -> HomePage(model) { model.openNew(hero.design) }
-                                Screen.MINE -> LooksPage(model, onSettings = { settings = true }, onNew = { model.openNew(model.beginning(mixing[mix])) })
-                                Screen.WATCH -> WatchPage(model, onSettings = { settings = true })
-                                Screen.MIXER -> lastDraft?.let { Mixer(model, draft ?: it) }
-                                Screen.SETTINGS -> SettingsPage(model, onBack = { settings = false })
+            Box(Modifier.fillMaxSize().background(scheme.surfaceContainerHighest)) {
+                Box(
+                    Modifier.fillMaxSize().pulledBack(LocalBackMotion.current).background(scheme.background).drawBehind {
+                        drawRect(Brush.radialGradient(listOf(glow, glow.copy(alpha = 0f)), Offset(size.width / 2, size.height * 0.33f), size.maxDimension * 0.55f))
+                    },
+                ) {
+                    val fields = if (screen == Screen.DISCOVER) Fields() else model.library.fields
+                    HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize())
+                    GestureBack(enabled = screen == Screen.MINE || screen == Screen.WATCH) { model.page = Page.DISCOVER }
+                    AnimatedContent(
+                        screen,
+                        Modifier.fillMaxSize().then(if (screen.isPage) Modifier.swipe(model, hero) else Modifier),
+                        transitionSpec = { fadeIn(tween(420, delayMillis = 120)) togetherWith fadeOut(tween(200)) },
+                        label = "page",
+                    ) { shown ->
+                        CompositionLocalProvider(LocalPageShown provides (transition.targetState == EnterExitState.Visible)) {
+                            // Keeps the scroll position of each page.
+                            pages.SaveableStateProvider(shown.name) {
+                                when (shown) {
+                                    Screen.DISCOVER -> HomePage(model) { model.openNew(hero.design) }
+                                    Screen.MINE -> LooksPage(model, onSettings = { settings = true }, onNew = { model.openNew(model.beginning(mixing[mix])) })
+                                    Screen.WATCH -> WatchPage(model, onSettings = { settings = true })
+                                    Screen.MIXER -> lastDraft?.let { Mixer(model, draft ?: it) }
+                                    Screen.SETTINGS -> SettingsPage(model, onBack = { settings = false })
+                                }
                             }
                         }
                     }
@@ -317,7 +323,7 @@ private fun PageButton(model: AppModel, page: Page, @DrawableRes icon: Int, @Str
     val back by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, label = "back")
     Row(
         modifier.clip(CircleShape).background(back)
-            .selectable(selected, role = Role.Tab) { model.page = page }
+            .selectable(selected, role = Role.Tab) { if (selected) model.toTop++ else model.page = page }
             .semantics { contentDescription = name }
             .height(54.dp).padding(horizontal = 16.dp).animateContentSize(spring(dampingRatio = 0.75f, stiffness = 400f)),
         Arrangement.spacedBy(8.dp),

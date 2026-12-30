@@ -1,7 +1,6 @@
 package io.github.jnbp.watchmixer.ui
 
 import android.graphics.Canvas
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -154,7 +153,7 @@ fun Mixer(model: AppModel, draft: Draft) {
     val keep = { save { model.close(); model.page = Page.MINE } }
     val send = { save { model.close(); model.page = Page.MINE; model.send() } }
     // While the page fades out there is no draft to leave.
-    BackHandler(enabled = model.draft != null, onBack = leave)
+    GestureBack(enabled = model.draft != null, onBack = leave)
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         if (maxWidth > maxHeight) {
             Row {
@@ -302,7 +301,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
                 part.id == "surface" && design.surface == Surface.PHOTOS -> stringResource(R.string.photos_turns)
                 part.id == "colors" && design.phoneColors != PhoneColors.ALL && design.colors.isOwn -> stringResource(R.string.colors_own)
                 part.id == "colors" && design.phoneColors == PhoneColors.ALL -> ""
-                else -> part.choices.firstOrNull { it.isIn(design) }?.let { stringResource(it.label) }.orEmpty()
+                else -> part.choices.firstOrNull { it.isIn(design) }?.let { stringResource(it.labelFor(design)) }.orEmpty()
             }
             AnimatedContent(
                 listOf(value, if (locked) stringResource(R.string.locked) else "").filter { it.isNotEmpty() }.joinToString(" · "),
@@ -381,7 +380,7 @@ private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) 
             }
         } else {
             val choice = choices[index]
-            Variant(stringResource(choice.label), index + before == selected, onClick = { touch.performHapticFeedback(HapticFeedbackType.SegmentTick); model.edit(choice.apply(design)) }) {
+            Variant(stringResource(choice.labelFor(design)), index + before == selected, onClick = { touch.performHapticFeedback(HapticFeedbackType.SegmentTick); model.edit(choice.apply(design)) }) {
                 val changed = choice.apply(design)
                 when (part.id) {
                     "font" -> Digits(changed.font)

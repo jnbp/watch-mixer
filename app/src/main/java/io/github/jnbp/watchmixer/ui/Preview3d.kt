@@ -1,6 +1,5 @@
 package io.github.jnbp.watchmixer.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -50,7 +49,7 @@ private enum class Solid(@param:StringRes val title: Int, @param:StringRes val t
 /** The draft as a watch in space, to turn, to take apart and as it looks on the wrist. */
 @Composable
 fun Preview3d(model: AppModel, draft: Draft, onClose: () -> Unit) {
-    BackHandler(onBack = onClose)
+    GestureBack(onBack = onClose)
     var mode by rememberSaveable { mutableStateOf(Solid.TURN) }
     var turn by remember { mutableStateOf(Offset.Zero) }
     val time by runningTime(draft.design.glide)

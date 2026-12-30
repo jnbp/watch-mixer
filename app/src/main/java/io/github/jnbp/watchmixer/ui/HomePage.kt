@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -39,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,8 +76,10 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
     BoxWithConstraints {
         val columns = ((maxWidth - 28.dp + 10.dp) / 160.dp).toInt().coerceAtLeast(1)
         val hero = (maxHeight * 0.74f).coerceIn(420.dp, 700.dp)
+        val grid = rememberLazyGridState()
+        ToTop(model) { grid.animateScrollToItem(0) }
         LazyVerticalGrid(
-            GridCells.Fixed(columns), Modifier.fillMaxSize(), contentPadding = pagePadding(14),
+            GridCells.Fixed(columns), Modifier.fillMaxSize(), grid, contentPadding = pagePadding(14),
             verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -141,6 +145,14 @@ private fun Modifier.beyond(extra: Dp) = layout { measurable, constraints ->
     val more = extra.roundToPx()
     val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * more, maxWidth = constraints.maxWidth + 2 * more))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-more, 0) }
+}
+
+/** Runs [scroll] when the user taps on the page that is already open. */
+@Composable
+fun ToTop(model: AppModel, scroll: suspend () -> Unit) {
+    val shown = LocalPageShown.current
+    val before = remember { model.toTop }
+    LaunchedEffect(model.toTop) { if (shown && model.toTop != before) scroll() }
 }
 
 /** Mixes at random. The die rolls with every tap. */

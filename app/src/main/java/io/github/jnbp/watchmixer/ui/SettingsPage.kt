@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.DateUtils
-import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,7 @@ import io.github.jnbp.watchmixer.data.DeviceNotes
 
 @Composable
 fun SettingsPage(model: AppModel, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
+    GestureBack(onBack = onBack)
     val context = LocalContext.current
     val backup = remember { DeviceNotes(context).backupTime }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {

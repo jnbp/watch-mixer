@@ -7,6 +7,9 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - New surfaces: terrain, blossom, the sun over the day, a large moon, a field of dots
 - Up to four photos of yours, which can take turns every hour
 - A look can go without the fields of the watch
+- The resting watch looks like the look itself, only darker
+- The mixer offers only the parts that change something on the dial
+- Going back follows the finger, and a tap on the open page scrolls to its top
 - Fifteen more templates, now 55, and four more sets of colours
 - The page of the watch says when it does not show your latest changes yet, and sends them with one tap
 - The phone tells you when the watch app is older than it should be, and opens the Play Store on the watch

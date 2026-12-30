@@ -31,7 +31,15 @@ import io.github.jnbp.watchmixer.face.Templates
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
-class Choice(@param:StringRes val label: Int, val isIn: (Design) -> Boolean, val apply: (Design) -> Design)
+class Choice(@param:StringRes val label: Int, val isIn: (Design) -> Boolean, val apply: (Design) -> Design) {
+    /** Without hands the resting watch has other things to show. */
+    @StringRes
+    fun labelFor(design: Design): Int = if (design.display == Display.ANALOG || design.display == Display.BOTH) label else when (label) {
+        R.string.always_on_outline -> R.string.always_on_whole
+        R.string.always_on_hands -> R.string.always_on_time
+        else -> label
+    }
+}
 
 /** One reel of the mixer: a part of the watch face with all its variants. */
 class Part(val id: String, @param:DrawableRes val icon: Int, @param:StringRes val title: Int, val choices: List<Choice>)

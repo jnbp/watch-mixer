@@ -102,7 +102,9 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
     var field by rememberSaveable { mutableStateOf(Field.LEFT) }
     BoxWithConstraints {
         val room = (maxHeight * 0.42f).coerceIn(250.dp, 420.dp)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
+        val scroll = rememberScrollState()
+        ToTop(model) { scroll.animateScrollTo(0) }
+        Column(Modifier.verticalScroll(scroll).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
             PageTitle(stringResource(R.string.page_watch), onSettings)
             Text(stringResource(if (library.looks.isEmpty()) R.string.fields_first_look else R.string.fields_tap), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { Spots(library.fields, field) { field = it } }

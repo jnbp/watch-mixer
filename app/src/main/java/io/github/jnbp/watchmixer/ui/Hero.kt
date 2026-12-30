@@ -23,7 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.dp
 import io.github.jnbp.watchmixer.face.Design
@@ -53,6 +55,8 @@ class Hero(first: Design) {
     internal var page by mutableStateOf<Any?>(null)
     internal var place by mutableStateOf<Place?>(null)
     internal var rest by mutableStateOf<(Float) -> Pose>({ Pose() })
+    /** Where the large watch is drawn. Places are measured in it, also while the whole page moves aside. */
+    internal var stage: LayoutCoordinates? = null
     internal var alive by mutableStateOf(false)
     internal var message by mutableStateOf<((Canvas) -> Unit)?>(null)
 
@@ -99,7 +103,7 @@ fun HeroSpace(
     Box(
         modifier.onGloballyPositioned { space ->
             if (!shown) return@onGloballyPositioned
-            val corner = space.positionInRoot()
+            val corner = hero.stage?.takeIf { it.isAttached }?.localPositionOf(space) ?: space.positionInRoot()
             val size = space.size
             hero.page = page
             hero.place = Place(
@@ -161,7 +165,7 @@ fun HeroStage(hero: Hero, wanted: Design, fields: Fields, time: FaceTime, modifi
         }
     }
     val font = LocalOwnFiles.current
-    androidx.compose.foundation.Canvas(modifier) {
+    androidx.compose.foundation.Canvas(modifier.onPlaced { hero.stage = it }) {
         frame
         font
         // Read here, so the watch keeps up with a page that scrolls.

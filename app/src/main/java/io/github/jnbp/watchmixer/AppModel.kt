@@ -75,6 +75,9 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             handle["page"] = value.ordinal
         }
 
+    /** Rises with every tap on the page that is already open, which then scrolls to its top. */
+    var toTop by mutableIntStateOf(0)
+
     private val device = DeviceNotes(application)
     private val guideState = mutableStateOf(
         handle.get<Int>("guide")?.let { GuideStep.entries.getOrNull(it) } ?: if (device.guideSeen) null else GuideStep.START,

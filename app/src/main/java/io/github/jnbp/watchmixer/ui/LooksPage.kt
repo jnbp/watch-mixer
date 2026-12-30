@@ -86,6 +86,7 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
         wasSending = sending
     }
     val grid = rememberLazyGridState()
+    ToTop(model) { grid.animateScrollToItem(0) }
     val moving = remember(grid) { Reorder(grid) }
     if (moving.held != null) LaunchedEffect(moving) { moving.scrollAtTheEdge() }
     // While one is on its way, the page has its own order.

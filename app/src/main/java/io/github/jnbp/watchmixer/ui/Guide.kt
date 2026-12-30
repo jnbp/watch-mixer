@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -126,7 +125,7 @@ fun Guide(model: AppModel, step: GuideStep) {
             GuideStep.DONE -> model.closeGuide(Page.DISCOVER)
         }
     }
-    BackHandler(onBack = back)
+    GestureBack(onBack = back)
 
     if (step == GuideStep.CONNECT) {
         LaunchedEffect(Unit) {
