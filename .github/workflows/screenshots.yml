@@ -10,66 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  phone:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Build the phone app
-        run: ./gradlew --no-daemon :app:assembleDebug
-
-      - name: Let the emulator use KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_7
-          disable-animations: true
-          script: python3 tools/store/screenshots.py app/build/outputs/apk/debug/app-debug.apk screenshots/raw
-
-      - name: Add captions
-        run: python3 tools/store/frame.py screenshots/raw screenshots/play
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: always()
-        with:
-          name: screenshots
-          path: screenshots
-          retention-days: 30
-
-      - name: Push them to the branch store-pictures
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          python3 tools/store/frame.py screenshots/raw
-          mkdir -p docs/images/app
-          cp screenshots/raw/en-US/*.png docs/images/app/
-          git config user.name jnbp
-          git config user.email 50960701+jnbp@users.noreply.github.com
-          git checkout -B store-pictures
-          git add fastlane docs/images/app
-          git diff --cached --quiet || git commit -m "Update the store pictures"
-          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-pictures
-
   watch:
-    needs: phone
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
