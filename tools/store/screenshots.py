@@ -162,6 +162,8 @@ def main(apk, out):
         tap(text["back"])
         tap(text["page_mine"])
         tap(text["edit"])
+        tap(text["part_display"])
+        shot("displays")
         tap(text["part_numerals"])
         shot("2_mixer")
         tap(text["part_font"])
@@ -171,13 +173,15 @@ def main(apk, out):
         shot("surfaces")
         tap(text["surface_photo"])
         shot("own_photo")
-        tap(text["part_display"])
-        shot("displays")
-        tap(text["part_around"])
+        # The bar only shows the neighbours of the chosen part, so it goes step by step.
+        for part in ("seconds", "rim", "around"):
+            tap(text[f"part_{part}"])
         shot("rings")
         tap(text["part_infos"])
         tap(text["infos_circles"])
         shot("values")
+        for part in ("around", "rim", "seconds"):
+            tap(text[f"part_{part}"])
         tap(text["part_colors"])
         tap(text["colors_mix"])
         tap(text["own_hands"])
