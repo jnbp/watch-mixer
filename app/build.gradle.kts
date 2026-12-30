@@ -46,7 +46,7 @@ android {
     }
     packaging {
         resources {
-            excludes += setOf("NOTICE", "META-INF/versions/9/module-info.class", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+            excludes += setOf("docs.zip", "NOTICE", "META-INF/versions/9/module-info.class", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
         }
     }
 }

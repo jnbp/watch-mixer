@@ -34,7 +34,6 @@ jobs:
         run: |
           ./gradlew --no-daemon -PtryOut :app:assembleDebug :app:assembleRelease
           ls -l app/build/outputs/apk/*/*.apk
-          $ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer dex packages app/build/outputs/apk/release/app-release.apk | grep "^P" | awk '{n=split($NF,p,"."); if(n<=4) print $(NF-1),$NF}' | sort -rn | head -60
 
       - name: Let the emulator use KVM
         run: |
