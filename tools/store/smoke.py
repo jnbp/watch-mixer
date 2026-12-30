@@ -56,4 +56,9 @@ def main(apk):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    try:
+        main(*sys.argv[1:])
+    except SystemExit:
+        # The reason stands here if the app is gone.
+        print(adb("logcat", "-d", "-b", "crash").decode(errors="replace")[-6000:])
+        raise

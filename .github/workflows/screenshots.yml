@@ -5,6 +5,11 @@ name: Screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      only_check:
+        description: Only try out the finished apps, without pictures
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -44,11 +49,12 @@ jobs:
           profile: pixel_7
           disable-animations: true
           script: |
-            python3 tools/store/screenshots.py app/build/outputs/apk/debug/app-debug.apk screenshots/raw
-            adb uninstall io.github.jnbp.watchmixer
+            [ "${{ inputs.only_check }}" = true ] || python3 tools/store/screenshots.py app/build/outputs/apk/debug/app-debug.apk screenshots/raw
+            adb uninstall io.github.jnbp.watchmixer || true
             python3 tools/store/smoke.py app/build/outputs/apk/release/app-release.apk
 
       - name: Add captions
+        if: ${{ !inputs.only_check }}
         run: python3 tools/store/frame.py screenshots/raw screenshots/play
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -59,6 +65,7 @@ jobs:
           retention-days: 30
 
       - name: Push them to the branch store-pictures
+        if: ${{ !inputs.only_check }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -119,10 +126,11 @@ jobs:
           profile: wearos_large_round
           disable-animations: true
           script: |
-            python3 tools/store/watch.py wear/build/outputs/apk/debug/wear-debug.apk screenshots/play
+            [ "${{ inputs.only_check }}" = true ] || python3 tools/store/watch.py wear/build/outputs/apk/debug/wear-debug.apk screenshots/play
             python3 tools/store/watch.py --check wear/build/outputs/apk/release/wear-release.apk
 
       - name: Push them to the branch store-pictures
+        if: ${{ !inputs.only_check }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
