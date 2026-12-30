@@ -32,7 +32,12 @@ class DeviceNotes(context: Context) {
         get() = preferences.getString("sentColors", null)
         set(value) = preferences.edit { putString("sentColors", value) }
 
-    /** What was in the watch face that was sent last, see FaceSender.contents. */
+    /** What is on its way to the watch, until it answers. See FaceSender.contents. */
+    var pendingContents: String?
+        get() = preferences.getString("pendingContents", null)
+        set(value) = preferences.edit { putString("pendingContents", value) }
+
+    /** What was in the last watch face that the watch has installed. */
     var sentContents: String?
         get() = preferences.getString("sentContents", null)
         set(value) = preferences.edit { putString("sentContents", value) }

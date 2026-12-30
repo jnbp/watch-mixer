@@ -6,6 +6,7 @@ import io.github.jnbp.watchmixer.apk.FaceMaker
 import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.Library
 import io.github.jnbp.watchmixer.data.LibraryJson
+import io.github.jnbp.watchmixer.data.LibraryStore
 import io.github.jnbp.watchmixer.data.OwnFont
 import io.github.jnbp.watchmixer.data.OwnPhoto
 import io.github.jnbp.watchmixer.face.FaceFont
@@ -23,8 +24,14 @@ object FaceSender {
 
     class NoWatch : IOException("No watch in reach")
 
-    /** With [now], the id of a look, "Automatic" shows that one until the next watch face without it. Returns a line for the log. */
-    suspend fun send(context: Context, library: Library, now: Long?): String = turn.withLock {
+    /**
+     * Sends everything as it is stored. With the id of a look from [choose], "Automatic" shows that one until
+     * the next watch face without it. Returns a line for the log.
+     */
+    suspend fun send(context: Context, choose: (Library) -> Long? = { null }): String = turn.withLock {
+        // Read only now, so that nothing older follows on something newer.
+        val library = LibraryStore(context).load()
+        val now = choose(library)
         val link = WatchLink(context)
         val watch = link.watch() ?: throw NoWatch()
         val notes = DeviceNotes(context)
@@ -33,11 +40,21 @@ object FaceSender {
         val face = FaceMaker(context).make(library, now)
         notes.nowLook = now
         share(context, library)
+        // The answer can come before sending returns.
+        notes.pendingContents = contents
         link.send(watch.node, face)
         notes.sentColors = colors
-        notes.sentContents = contents
         ColorWatch.wait(context)
         "${library.looks.size} looks, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms, ${face.file.length() / 1024} KB, sent to ${watch.node.displayName}"
+    }
+
+    /** The watch has answered. What was on its way is there now, or the watch still has what it had. */
+    fun answered(context: Context, result: String) {
+        val notes = DeviceNotes(context)
+        // The watch also tells when its face was switched on. Then nothing is on its way.
+        val pending = notes.pendingContents ?: return
+        if (!result.startsWith("failed")) notes.sentContents = pending
+        notes.pendingContents = null
     }
 
     /**
@@ -45,7 +62,7 @@ object FaceSender {
      * reach the watch on their own.
      */
     fun contents(context: Context, library: Library): String {
-        val relevant = library.copy(colors = emptyList(), fields = library.fields.copy(values = FieldValues()))
+        val relevant = library.copy(colors = emptyList(), fields = library.fields.copy(sources = library.fields.sources.toSortedMap(), values = FieldValues()))
         val photo = if (library.looks.any { it.design.surface == Surface.PHOTO }) OwnPhoto.version(context) else 0
         val font = if (library.looks.any { it.design.font == FaceFont.OWN }) OwnFont.version(context) else 0
         return "${LibraryJson.write(relevant).hashCode()} $photo $font"

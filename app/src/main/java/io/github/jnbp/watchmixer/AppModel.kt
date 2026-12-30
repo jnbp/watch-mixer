@@ -35,6 +35,7 @@ import io.github.jnbp.watchmixer.link.FaceSender
 import io.github.jnbp.watchmixer.link.WatchLink
 import io.github.jnbp.watchmixer.ui.shuffle
 import io.github.jnbp.watchmixer.widget.LookWidget
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -125,6 +126,9 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     var opened by mutableStateOf(Opened.NO)
         private set
     val log = mutableStateListOf<String>()
+    /** The day the app came to the front. */
+    var today: LocalDate by mutableStateOf(LocalDate.now())
+        private set
     private var sentContents by mutableStateOf(device.sentContents)
 
     /** The watch does not show yet what the user has chosen here. */
@@ -155,10 +159,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
                 }
                 answer = state
                 watchApp = WatchApp.READY
-                if (state == SendState.FAILED) {
-                    device.sentContents = null
-                    sentContents = null
-                }
+                FaceSender.answered(getApplication(), result)
+                sentContents = device.sentContents
                 if (sendState != SendState.BUSY) sendState = state
             }
         }
@@ -405,7 +407,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     /** Looks whether the watch app is there. Called whenever the app comes to the front. */
     fun checkWatch() {
         opened = Opened.NO
-        // New colours are sent while the app is closed, together with everything else.
+        today = LocalDate.now()
+        // New colours and wishes from the watch are also sent while the app is closed.
         sentContents = device.sentContents
         viewModelScope.launch {
             findWatch()
@@ -522,8 +525,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     }
 
     private suspend fun transfer(): SendState = try {
-        note(FaceSender.send(getApplication(), library, now = null))
-        if (answer != SendState.FAILED) sentContents = device.sentContents
+        note(FaceSender.send(getApplication()))
         SendState.WAITING
     } catch (_: FaceSender.NoWatch) {
         note("No watch in reach. It has to be paired with this phone, and Bluetooth has to be on.")

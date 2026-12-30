@@ -91,7 +91,6 @@ import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface as DialSurface
-import java.time.LocalDate
 import kotlin.math.abs
 
 private enum class Screen {
@@ -146,7 +145,7 @@ private fun Rooms(model: AppModel) {
         else -> Screen.valueOf(model.page.name)
     }
 
-    val mix = rememberSaveable { (LocalDate.now().toEpochDay() % mixing.size).toInt() }
+    val mix = (model.today.toEpochDay() % mixing.size).toInt()
     val first = model.library.looks.firstOrNull()?.design ?: Design()
     val wanted = when (screen) {
         Screen.DISCOVER -> model.beginning(mixing[mix])

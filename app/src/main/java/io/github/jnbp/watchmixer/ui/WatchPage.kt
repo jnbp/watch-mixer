@@ -110,7 +110,7 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
                 model.change { it.copy(fields = it.fields.copy(sources = if (source == null) it.fields.sources - field else it.fields.sources + (field to source))) }
             }
             FieldEditor(model, library.fields.sources[field])
-            if (library.looks.isNotEmpty()) OtherApp(model, model.sending)
+            OtherApp(model, model.sending)
             Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
             Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
             if (model.log.isNotEmpty()) Card(stringResource(R.string.log), null) { LogText(model.log) }

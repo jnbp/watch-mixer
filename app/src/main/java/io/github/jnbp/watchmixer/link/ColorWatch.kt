@@ -102,8 +102,7 @@ class ColorWatch : JobService() {
         private suspend fun follow(context: Context) {
             LookWidget.refresh(context)
             if (!changed(context)) return
-            val library = LibraryStore(context).load()
-            FaceSender.send(context, library, DeviceNotes(context).nowLook?.takeIf { id -> library.looks.any { it.id == id } })
+            FaceSender.send(context) { library -> DeviceNotes(context).nowLook?.takeIf { id -> library.looks.any { it.id == id } } }
         }
     }
 }

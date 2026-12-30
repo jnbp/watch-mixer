@@ -45,7 +45,7 @@
     <string name="send">Send</string>
     <string name="watch_app_old">There is an update for Watch Mixer on your watch. After installing it, this can take a few minutes to change.</string>
     <string name="update_on_watch">Update on the watch</string>
-    <string name="fields_first_look">The fields reach your watch with your first own look.</string>
+    <string name="fields_first_look">The fields reach your watch with the first look of your own.</string>
     <string name="open_on_watch">Open on the watch</string>
     <string name="look_at_watch">Look at your watch.</string>
     <string name="install_failed">Nothing opened. Search for Watch Mixer in the Play Store on the watch.</string>

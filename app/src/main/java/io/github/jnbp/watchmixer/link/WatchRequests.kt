@@ -5,13 +5,16 @@ import android.util.Log
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
-import io.github.jnbp.watchmixer.data.LibraryStore
 import java.io.IOException
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 
-/** Only runs when the watch asks: for the charge of the phone while a battery field is in use, or for another look. */
+/**
+ * Only runs when the watch asks: for the charge of the phone while a battery field is in use, for another look, or to tell how
+ * sending went.
+ */
 class WatchRequests : WearableListenerService() {
     override fun onRequest(nodeId: String, path: String, request: ByteArray): Task<ByteArray>? = when (path) {
         "/battery" -> {
@@ -23,15 +26,20 @@ class WatchRequests : WearableListenerService() {
         else -> null
     }
 
+    /** The app may be closed when the watch answers. */
+    override fun onMessageReceived(event: MessageEvent) {
+        if (event.path == "/result") FaceSender.answered(applicationContext, String(event.data))
+    }
+
     /** Sends the watch face once more, now with the look the watch asks for. */
     private fun show(id: String): Task<ByteArray> {
         val answer = TaskCompletionSource<ByteArray>()
         thread {
             val result = try {
                 runBlocking {
-                    val library = LibraryStore(applicationContext).load()
-                    val look = library.looks.firstOrNull { "${it.id}" == id } ?: throw IOException("No look $id")
-                    FaceSender.send(applicationContext, library, now = look.id)
+                    FaceSender.send(applicationContext) { library ->
+                        library.looks.firstOrNull { "${it.id}" == id }?.id ?: throw IOException("No look $id")
+                    }
                 }
                 "ok"
             } catch (e: Exception) {
