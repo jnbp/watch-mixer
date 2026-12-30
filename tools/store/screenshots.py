@@ -123,7 +123,7 @@ def main(apk, out):
     adb("root")
     adb("wait-for-device")
     shell("settings put global auto_time 0")
-    for command in ("enter", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false"):
+    for command in ("enter", "clock -e hhmm 1008", "battery -e level 100 -e plugged false", "network -e wifi show -e level 4 -e mobile hide", "notifications -e visible false"):
         shell(f"am broadcast -a com.android.systemui.demo -e command {command}")
     for locale, folder in LOCALES.items():
         text = strings(folder)

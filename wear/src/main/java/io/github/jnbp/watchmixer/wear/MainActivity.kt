@@ -202,7 +202,7 @@ private fun FaceScreen(wanted: String?, onSwitched: () -> Unit) {
                         unsupported -> R.string.unsupported
                         switching != null -> R.string.look_coming
                         now == null -> null
-                        now.slotId == null -> R.string.none_installed
+                        now.slotId == null -> if (looks.isEmpty()) R.string.none_installed else R.string.pick_look
                         waiting && byHand -> R.string.activate_help
                         waiting -> R.string.installed
                         else -> null
@@ -215,14 +215,15 @@ private fun FaceScreen(wanted: String?, onSwitched: () -> Unit) {
                     }
                 }
             }
-            if (now?.slotId != null && looks.size > 1) {
+            // A tap also brings the face back after it was removed.
+            if (!unsupported && looks.size > (if (now?.slotId == null) 0 else 1)) {
                 item { ListHeader { Text(stringResource(R.string.looks)) } }
                 items(looks) { (id, name) ->
                     FilledTonalButton(
                         onClick = { scope.launch { show(id) } }, enabled = switching == null, modifier = Modifier.fillMaxWidth(),
                         icon = { if (switching == id) CircularProgressIndicator(Modifier.size(ButtonDefaults.LargeIconSize)) else Face(values, id, ButtonDefaults.LargeIconSize) },
                         label = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        secondaryLabel = if (id == current) ({ Text(stringResource(R.string.current)) }) else null,
+                        secondaryLabel = if (id == current && now?.slotId != null) ({ Text(stringResource(R.string.current)) }) else null,
                     )
                 }
             }

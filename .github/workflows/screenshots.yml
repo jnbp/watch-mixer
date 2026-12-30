@@ -84,8 +84,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Build the watch app and the watch face
-        run: ./gradlew --no-daemon :wear:assembleDebug :watchface:assembleDebug
+      - name: Build the watch app
+        run: ./gradlew --no-daemon :wear:assembleDebug
 
       - name: Let the emulator use KVM
         run: |
@@ -111,7 +111,7 @@ jobs:
           arch: x86_64
           profile: wearos_large_round
           disable-animations: true
-          script: python3 tools/store/watch.py wear/build/outputs/apk/debug/wear-debug.apk watchface/build/outputs/apk/debug/watchface-debug.apk screenshots/play
+          script: python3 tools/store/watch.py wear/build/outputs/apk/debug/wear-debug.apk screenshots/play
 
       - name: Push them to the branch store-pictures
         env:

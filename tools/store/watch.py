@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Takes the store pictures of the watch on a running Wear OS emulator.
 
-    python3 tools/store/watch.py <watch app APK> <watch face APK> <fastlane metadata folder>
+    python3 tools/store/watch.py <watch app APK> <fastlane metadata folder>
 """
 import os
 import subprocess
@@ -9,6 +9,7 @@ import sys
 import time
 
 APP = "io.github.jnbp.watchmixer"
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def adb(*args, must=True):
@@ -19,30 +20,60 @@ def adb(*args, must=True):
     return result.stdout
 
 
-def main(app, face, metadata):
-    # Signed system images refuse this. The pictures then show the current time.
-    adb("root", must=False)
+def main(app, metadata):
     adb("wait-for-device")
-    for apk in (app, face):
-        adb("install", "-r", apk)
-    packages = adb("shell", "pm", "list", "packages", APP).decode().split()
-    face_package = next(p[len("package:"):] for p in packages if "watchfacepush" in p)
-    adb("shell", "settings put global auto_time 0; date $(date +%m%d)1008$(date +%Y).30", must=False)
-    adb("shell", f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --es watchFaceId {face_package}")
-    time.sleep(20)
-    adb("shell", "input keyevent KEYCODE_WAKEUP")
-    adb("shell", "date $(date +%m%d)1008$(date +%Y).34", must=False)
-    time.sleep(3)
-    pictures = {"1_face": adb("exec-out", "screencap", "-p")}
+    adb("install", "-r", app)
+    seed()
     for locale in ("en-US", "de-DE"):
+        folder = os.path.join(metadata, locale, "images", "wearScreenshots")
+        os.makedirs(folder, exist_ok=True)
+
+        def shot(name):
+            with open(os.path.join(folder, name + ".png"), "wb") as f:
+                f.write(adb("exec-out", "screencap", "-p"))
+
+        adb("shell", "input keyevent KEYCODE_WAKEUP")
         adb("shell", f"am force-stop {APP}; cmd locale set-app-locales {APP} --locales {locale}")
         adb("shell", f"am start -W -n {APP}/.wear.MainActivity")
-        time.sleep(6)
-        target = os.path.join(metadata, locale, "images", "wearScreenshots")
-        os.makedirs(target, exist_ok=True)
-        for name, picture in {**pictures, "2_app": adb("exec-out", "screencap", "-p")}.items():
-            with open(os.path.join(target, name + ".png"), "wb") as f:
-                f.write(picture)
+        time.sleep(8)
+        shot("1_app")
+        adb("shell", "input swipe 225 340 225 150 500")
+        time.sleep(2)
+        shot("2_looks")
+        adb("shell", "input keyevent KEYCODE_HOME")
+        for number, tile in enumerate(("BatteryTile", "CountdownTile", "CounterTile", "LooksTile"), 3):
+            surface(f"--es operation remove-tile --ecn component {APP}/.wear.{tile}")
+            surface(f"--es operation add-tile --ecn component {APP}/.wear.{tile}")
+            time.sleep(4)
+            surface("--es operation show-tile --ei index 0")
+            time.sleep(9)
+            shot(f"{number}_{tile}")
+            surface(f"--es operation remove-tile --ecn component {APP}/.wear.{tile}")
+
+
+def surface(command):
+    adb("shell", f"am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE {command}", must=False)
+
+
+def seed():
+    """Gives the watch app what the phone would send: a few looks with their pictures, and values for the fields."""
+    names = ("Ink", "Dome", "Evening hills", "Stack", "Summit")
+    looks = "\n".join(f"{number} {name}" for number, name in enumerate(names, 1))
+    today = int(time.time() // 86400)
+    adb("shell", f"am force-stop {APP}")
+    xml = (
+        "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>"
+        f'<string name="looks">{looks}</string><long name="countdown" value="{today + 12}" />'
+        f'<int name="goal" value="8" /><int name="count" value="3" /><long name="countDay" value="{today}" /></map>\n'
+    )
+    write("shared_prefs/fields.xml", xml.encode())
+    for number in range(1, len(names) + 1):
+        with open(os.path.join(HERE, "looks", f"{number}.png"), "rb") as f:
+            write(f"files/looks/{number}.png", f.read())
+
+
+def write(path, data):
+    subprocess.run(["adb", "shell", f"run-as {APP} sh -c 'mkdir -p {os.path.dirname(path)}; cat > {path}'"], input=data, check=True)
 
 
 if __name__ == "__main__":

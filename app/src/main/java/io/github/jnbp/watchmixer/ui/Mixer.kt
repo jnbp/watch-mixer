@@ -155,7 +155,7 @@ fun Mixer(model: AppModel, draft: Draft) {
             }
         } else {
             // With large letters or in a low window the choices scroll, and the watch stays in sight.
-            val choices = (maxHeight - 56.dp - 150.dp - 160.dp).coerceAtLeast(90.dp)
+            val choices = (maxHeight - 56.dp - 250.dp - 160.dp).coerceAtLeast(150.dp)
             Column {
                 MixerTop(model, draft, leave, keep)
                 LiveWatch(model, draft.design, Modifier.weight(1f).fillMaxWidth()) { solid = true }

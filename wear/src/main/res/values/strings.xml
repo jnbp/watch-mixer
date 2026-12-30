@@ -41,4 +41,5 @@
     </plurals>
     <string name="remove_sure">Really remove?</string>
     <string name="current">On the watch</string>
+    <string name="pick_look">Pick a look here or on your phone.</string>
 </resources>
