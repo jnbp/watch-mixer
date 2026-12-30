@@ -406,7 +406,7 @@
     <string name="info_temperature">Temperatur</string>
     <string name="weather_sample">Wolkig</string>
     <string name="show_fields">Felder der Uhr</string>
-    <string name="show_fields_text">Aus: nur dieser Look zeigt sie nicht</string>
+    <string name="show_fields_text">Ausschalten blendet sie nur in diesem Look aus</string>
     <string name="photo_number">Foto %d</string>
     <string name="photo_more">Weiteres Foto hinzufügen</string>
     <string name="photos_turns">Fotos im Wechsel</string>

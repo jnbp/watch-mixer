@@ -298,7 +298,7 @@ enum class Mood(@param:StringRes val title: Int, private vararg val ids: String)
     NATURE(R.string.mood_nature, "evening_hills", "summit", "coast", "skyline", "moonlight", "dawn", "cabin", "terrain", "blossom", "daylight", "full_moon", "forecast"),
     CALM(R.string.mood_calm, "panorama", "morning_light", "shadow", "night_line", "ink", "time_slice", "norm", "dawn", "full_moon"),
     CLASSIC(R.string.mood_classic, "forum", "dome", "aviator", "small_time", "daily", "plain_text", "sunburst", "moonlight", "espresso", "regatta", "window", "tool"),
-    DIGITAL(R.string.mood_digital, "stack", "digits", "poster", "terminal", "duet", "week", "dots", "sprint", "modules", "four", "crystal", "console", "terrain", "dots_hands", "app_ring", "coast", "skyline"),
+    DIGITAL(R.string.mood_digital, "modules", "dots", "sprint", "terrain", "four", "crystal", "console", "app_ring", "stack", "digits", "poster", "terminal", "duet", "dots_hands", "week", "coast", "skyline"),
     PLAYFUL(R.string.mood_playful, "candy", "playground", "sunrise", "vinyl", "grid", "gauge", "four", "blossom", "app_ring", "dots_hands"),
     ALL(R.string.filter_all),
     ;

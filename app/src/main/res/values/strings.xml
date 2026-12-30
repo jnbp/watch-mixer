@@ -406,7 +406,7 @@
     <string name="info_temperature">Temperature</string>
     <string name="weather_sample">Cloudy</string>
     <string name="show_fields">Fields of the watch</string>
-    <string name="show_fields_text">Off, only this look goes without them</string>
+    <string name="show_fields_text">Turn off to hide them in this look only</string>
     <string name="photo_number">Photo %d</string>
     <string name="photo_more">Add another photo</string>
     <string name="photos_turns">Photos take turns</string>
