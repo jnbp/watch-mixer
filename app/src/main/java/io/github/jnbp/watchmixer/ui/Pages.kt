@@ -1,6 +1,5 @@
 package io.github.jnbp.watchmixer.ui
 
-import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
@@ -52,7 +51,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -93,8 +91,8 @@ import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface as DialSurface
+import java.time.LocalDate
 import kotlin.math.abs
-import kotlinx.coroutines.delay
 
 private enum class Screen {
     DISCOVER, MINE, WATCH, MIXER, SETTINGS;
@@ -103,7 +101,7 @@ private enum class Screen {
     val isPage: Boolean get() = this != MIXER && this != SETTINGS
 }
 
-/** One design after the other, each with another part changed. The first page shows them in turn. */
+/** One design after the other, each with another part changed. The first page shows another one every day. */
 private val mixing: List<Design> = buildList {
     var design = Design(numerals = Numerals.NONE, markers = Markers.LONG, hands = Hands.BATON, surface = DialSurface.SPLIT, colors = ColorSets.ink)
     fun next(change: Design.() -> Design) { design = design.change(); add(design) }
@@ -148,7 +146,7 @@ private fun Rooms(model: AppModel) {
         else -> Screen.valueOf(model.page.name)
     }
 
-    var mix by rememberSaveable { mutableIntStateOf(0) }
+    val mix = rememberSaveable { (LocalDate.now().toEpochDay() % mixing.size).toInt() }
     val first = model.library.looks.firstOrNull()?.design ?: Design()
     val wanted = when (screen) {
         Screen.DISCOVER -> model.beginning(mixing[mix])
@@ -167,16 +165,6 @@ private fun Rooms(model: AppModel) {
         repeat(3) { withFrameMillis { } }
         if (hero.page != hero.screen) hero.place = null
     }
-    if (screen == Screen.DISCOVER) {
-        LaunchedEffect(Unit) {
-            while (ValueAnimator.areAnimatorsEnabled()) {
-                // Android pauses the frames while the app is not on screen.
-                withFrameMillis { }
-                delay(7000)
-                if (hero.place != null) mix = (mix + 1) % mixing.size
-            }
-        }
-    }
     val time by runningTime(wanted.glide && screen == Screen.MIXER)
     val colors = remember(hero.design, phone, time.hour) { hero.design.lookColors(phone, time.hour) }
 
@@ -193,7 +181,7 @@ private fun Rooms(model: AppModel) {
                 },
             ) {
                 val fields = if (screen == Screen.DISCOVER) Fields() else model.library.fields
-                HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize(), mixing = screen == Screen.DISCOVER)
+                HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize())
                 BackHandler(enabled = screen == Screen.MINE || screen == Screen.WATCH) { model.page = Page.DISCOVER }
                 AnimatedContent(
                     screen,
@@ -219,6 +207,7 @@ private fun Rooms(model: AppModel) {
                     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
                     Box(Modifier.fillMaxWidth().height(top + 22.dp).background(Brush.verticalGradient(0f to scheme.background, 0.45f to scheme.background.copy(alpha = 0.8f), 1f to scheme.background.copy(alpha = 0f))))
                 }
+                SendHint(model, screen == Screen.WATCH, Modifier.align(Alignment.BottomCenter))
                 AnimatedVisibility(
                     screen.isPage,
                     Modifier.align(Alignment.BottomCenter),

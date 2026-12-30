@@ -2,5 +2,7 @@
 <resources>
     <string-array name="android_wear_capabilities" translatable="false">
         <item>watch_mixer_watch</item>
+        <!-- The generation of this app. The phone offers the update to watches that lack it. -->
+        <item>watch_mixer_watch_2</item>
     </string-array>
 </resources>

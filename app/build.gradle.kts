@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.jnbp.watchmixer"
         minSdk = 31
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.2.0"
+        versionCode = 7
+        versionName = "0.2.1"
     }
 
     // The fonts: the app draws its previews with the same files the watch gets.

@@ -32,8 +32,11 @@ class WatchLink(context: Context) {
     private val nodes = Wearable.getNodeClient(context)
     private val messages = Wearable.getMessageClient(context)
 
-    /** [announced]: the watch app is known to be there. False shortly after it was installed. */
-    class Watch(val node: Node, val announced: Boolean)
+    /**
+     * [announced]: the watch app is known to be there. False shortly after it was installed.
+     * [current]: it is as new as this app needs it.
+     */
+    class Watch(val node: Node, val announced: Boolean, val current: Boolean)
 
     /**
      * The connected watch, one with the watch app first. It can take minutes until a watch announces
@@ -50,7 +53,8 @@ class WatchLink(context: Context) {
         val withApp = capabilities.getCapability("watch_mixer_watch", CapabilityClient.FILTER_REACHABLE).await().nodes
         val nodes = withApp.ifEmpty { this.nodes.connectedNodes.await() }
         val node = nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull() ?: return null
-        return Watch(node, announced = withApp.isNotEmpty())
+        val current = capabilities.getCapability(CURRENT, CapabilityClient.FILTER_REACHABLE).await().nodes
+        return Watch(node, announced = withApp.isNotEmpty(), current = current.any { it.id == node.id })
     }
 
     /** Opens the watch app, or its page in the Play Store on the watch. Throws if nothing opened. */
@@ -87,5 +91,10 @@ class WatchLink(context: Context) {
         }
         messages.addListener(listener)
         awaitClose { messages.removeListener(listener) }
+    }
+
+    private companion object {
+        /** What a watch app of the same generation announces, in wear.xml. Both numbers rise together. */
+        const val CURRENT = "watch_mixer_watch_2"
     }
 }

@@ -32,6 +32,11 @@ class DeviceNotes(context: Context) {
         get() = preferences.getString("sentColors", null)
         set(value) = preferences.edit { putString("sentColors", value) }
 
+    /** What was in the watch face that was sent last, see FaceSender.contents. */
+    var sentContents: String?
+        get() = preferences.getString("sentContents", null)
+        set(value) = preferences.edit { putString("sentContents", value) }
+
     /** When Android last collected the data for the backup, or null. */
     var backupTime: Long?
         get() = preferences.getLong("backupTime", 0).takeIf { it > 0 }

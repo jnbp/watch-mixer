@@ -60,7 +60,6 @@ import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Fields
-import kotlin.math.sin
 
 /** The first page: the own watch comes first, and the ready-made looks below are only another way to begin. */
 @Composable
@@ -76,7 +75,7 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.height(hero).padding(horizontal = 10.dp)) {
                     Text(stringResource(R.string.create_title), Modifier.fillMaxWidth(0.8f).padding(top = 8.dp), style = MaterialTheme.typography.displayMedium)
-                    HeroSpace(Page.DISCOVER, Modifier.weight(1f).fillMaxWidth(), { seconds -> Pose(pitch = -0.28f, yaw = 0.22f * sin(seconds * 0.3f)) }, alive = true, turnable = false)
+                    HeroSpace(Page.DISCOVER, Modifier.weight(1f).fillMaxWidth(), { Pose(pitch = -0.28f, yaw = 0.16f) })
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onNew, Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(32.dp)) {
                             Text(stringResource(R.string.create_start), style = MaterialTheme.typography.titleLarge)

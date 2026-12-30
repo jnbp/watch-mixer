@@ -5,7 +5,12 @@ import android.util.Log
 import io.github.jnbp.watchmixer.apk.FaceMaker
 import io.github.jnbp.watchmixer.data.DeviceNotes
 import io.github.jnbp.watchmixer.data.Library
+import io.github.jnbp.watchmixer.data.LibraryJson
+import io.github.jnbp.watchmixer.data.OwnFont
 import io.github.jnbp.watchmixer.data.OwnPhoto
+import io.github.jnbp.watchmixer.face.FaceFont
+import io.github.jnbp.watchmixer.face.FieldValues
+import io.github.jnbp.watchmixer.face.Surface
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -24,13 +29,26 @@ object FaceSender {
         val watch = link.watch() ?: throw NoWatch()
         val notes = DeviceNotes(context)
         val colors = ColorWatch.colors(context)
+        val contents = contents(context, library)
         val face = FaceMaker(context).make(library, now)
         notes.nowLook = now
         share(context, library)
         link.send(watch.node, face)
         notes.sentColors = colors
+        notes.sentContents = contents
         ColorWatch.wait(context)
         "${library.looks.size} looks, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms, ${face.file.length() / 1024} KB, sent to ${watch.node.displayName}"
+    }
+
+    /**
+     * Tells apart what needs a new watch face. The values of the fields are not part of it, because they
+     * reach the watch on their own.
+     */
+    fun contents(context: Context, library: Library): String {
+        val relevant = library.copy(colors = emptyList(), fields = library.fields.copy(values = FieldValues()))
+        val photo = if (library.looks.any { it.design.surface == Surface.PHOTO }) OwnPhoto.version(context) else 0
+        val font = if (library.looks.any { it.design.font == FaceFont.OWN }) OwnFont.version(context) else 0
+        return "${LibraryJson.write(relevant).hashCode()} $photo $font"
     }
 
     /** Lays down what the fields, the tiles and the watch app show. */

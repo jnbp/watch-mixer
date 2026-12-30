@@ -2,13 +2,17 @@ package io.github.jnbp.watchmixer.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +21,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +31,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -43,7 +52,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,6 +93,7 @@ import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Fields
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /** What applies to the watch as a whole: the fields, the time plan and how the last transfer went. */
 @Composable
@@ -92,16 +104,18 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
         val room = (maxHeight * 0.42f).coerceIn(250.dp, 420.dp)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
             PageTitle(stringResource(R.string.page_watch), onSettings)
-            Text(stringResource(R.string.fields_tap), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (library.looks.isEmpty()) R.string.fields_first_look else R.string.fields_tap), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { Spots(library.fields, field) { field = it } }
             Sources(library.fields.sources[field], library.fields.values) { source ->
                 model.change { it.copy(fields = it.fields.copy(sources = if (source == null) it.fields.sources - field else it.fields.sources + (field to source))) }
             }
             FieldEditor(model, library.fields.sources[field])
-            if (library.looks.isNotEmpty()) SendBox(model)
+            if (library.looks.isNotEmpty()) OtherApp(model, model.sending)
             Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
             Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
             if (model.log.isNotEmpty()) Card(stringResource(R.string.log), null) { LogText(model.log) }
+            // Room for the hint above the page bar.
+            Spacer(Modifier.height(72.dp))
         }
     }
 }
@@ -169,23 +183,60 @@ private fun Sources(current: FieldSource?, values: FieldValues, onPick: (FieldSo
     }
 }
 
+/** Stays in sight above the page bar as long as the watch does not show what was chosen, and tells how sending went. */
+@Composable
+fun SendHint(model: AppModel, here: Boolean, modifier: Modifier) {
+    val state = model.sendState
+    var fresh by remember { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        fresh = state == SendState.DONE || state == SendState.INSTALLED
+        if (fresh) delay(if (state == SendState.DONE) 4_000 else 10_000)
+        fresh = false
+    }
+    val text = when {
+        model.sending -> R.string.sending
+        fresh && !model.unsent -> stateText(state)
+        !model.unsent -> null
+        state == SendState.NO_WATCH || state == SendState.NO_ANSWER || state == SendState.FAILED -> stateText(state)
+        else -> R.string.unsent
+    }
+    // Keeps its words while it leaves.
+    var last by remember { mutableIntStateOf(R.string.unsent) }
+    if (text != null) last = text
+    val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+    AnimatedVisibility(here && text != null, modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(200)), label = "hint") {
+        val colors = MaterialTheme.colorScheme
+        Surface(
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = bottom + 90.dp).widthIn(max = 460.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(30.dp), color = colors.surfaceContainerHigh, contentColor = colors.onSurface, shadowElevation = 8.dp,
+        ) {
+            Row(Modifier.heightIn(min = 60.dp).padding(start = 22.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Text(stringResource(last), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall)
+                if (model.unsent && !model.sending) Button(model::send, Modifier.height(48.dp)) { Text(stringResource(R.string.send)) }
+            }
+        }
+    }
+}
+
+@StringRes
+private fun stateText(state: SendState): Int? = when (state) {
+    SendState.IDLE -> null
+    SendState.BUSY -> R.string.state_busy
+    SendState.WAITING -> R.string.state_waiting
+    SendState.DONE -> R.string.state_done
+    SendState.INSTALLED -> R.string.state_installed
+    SendState.NO_WATCH -> R.string.state_no_watch
+    SendState.NO_ANSWER -> R.string.state_no_answer
+    SendState.FAILED -> R.string.state_failed
+}
+
 /** The button that sends all looks, with what became of it. */
 @Composable
 fun SendBox(model: AppModel) {
     val busy = model.sending
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SendButton(stringResource(R.string.send_all), busy, Modifier.fillMaxWidth(), model::send)
-        val message = when (model.sendState) {
-            SendState.IDLE -> null
-            SendState.BUSY -> R.string.state_busy
-            SendState.WAITING -> R.string.state_waiting
-            SendState.DONE -> R.string.state_done
-            SendState.INSTALLED -> R.string.state_installed
-            SendState.NO_WATCH -> R.string.state_no_watch
-            SendState.NO_ANSWER -> R.string.state_no_answer
-            SendState.FAILED -> R.string.state_failed
-        }
-        AnimatedContent(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, label = "state") {
+        AnimatedContent(stateText(model.sendState), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, label = "state") {
             if (it != null) Text(stringResource(it), Modifier.fillMaxWidth().padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         OtherApp(model, busy)
@@ -208,20 +259,22 @@ fun SendButton(text: String, busy: Boolean, modifier: Modifier, onClick: () -> U
     }
 }
 
-/** Leads to the watch app: to the Play Store on the watch if it is missing, or right into it. */
+/** Leads to the watch app: to the Play Store on the watch if it is missing or old, or right into it. */
 @Composable
 private fun OtherApp(model: AppModel, busy: Boolean) {
     val installed = model.sendState == SendState.INSTALLED
     val missing = model.watchApp == WatchApp.MISSING && !installed && !busy && model.sendState != SendState.DONE
-    if (!installed && !missing) return
-    if (missing) Text(stringResource(R.string.watch_app_missing), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    FilledTonalButton(onClick = { model.openOnWatch(store = missing) }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(if (missing) R.string.install_on_watch else R.string.open_on_watch))
+    val old = model.watchOld && !missing && !installed && !busy
+    val store = missing || old
+    if (!installed && !store) return
+    if (store) Text(stringResource(if (old) R.string.watch_app_old else R.string.watch_app_missing), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FilledTonalButton(onClick = { model.openOnWatch(store) }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(if (old) R.string.update_on_watch else if (missing) R.string.install_on_watch else R.string.open_on_watch))
     }
     val result = when (model.opened) {
         Opened.NO -> return
         Opened.YES -> R.string.look_at_watch
-        Opened.FAILED -> if (missing) R.string.install_failed else R.string.open_failed
+        Opened.FAILED -> if (store) R.string.install_failed else R.string.open_failed
     }
     Text(
         stringResource(result), Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },

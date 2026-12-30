@@ -3,6 +3,7 @@ package io.github.jnbp.watchmixer
 import android.app.Application
 import android.net.Uri
 import android.util.Log
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -118,9 +119,19 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         private set
     var watchApp by mutableStateOf(WatchApp.UNKNOWN)
         private set
+    /** The watch app is there, but older than this app needs it. */
+    var watchOld by mutableStateOf(false)
+        private set
     var opened by mutableStateOf(Opened.NO)
         private set
     val log = mutableStateListOf<String>()
+    private var sentContents by mutableStateOf(device.sentContents)
+
+    /** The watch does not show yet what the user has chosen here. */
+    val unsent: Boolean by derivedStateOf {
+        ownFilesVersion
+        library.looks.isNotEmpty() && FaceSender.contents(application, library) != sentContents
+    }
     private var waiting: Job? = null
     private var opening: Job? = null
     private var sendAgain = false
@@ -144,6 +155,10 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
                 }
                 answer = state
                 watchApp = WatchApp.READY
+                if (state == SendState.FAILED) {
+                    device.sentContents = null
+                    sentContents = null
+                }
                 if (sendState != SendState.BUSY) sendState = state
             }
         }
@@ -390,6 +405,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     /** Looks whether the watch app is there. Called whenever the app comes to the front. */
     fun checkWatch() {
         opened = Opened.NO
+        // New colours are sent while the app is closed, together with everything else.
+        sentContents = device.sentContents
         viewModelScope.launch {
             findWatch()
             withContext(Dispatchers.Default) { ColorWatch.check(getApplication()) }
@@ -399,6 +416,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     suspend fun findWatch() {
         watchApp = try {
             val watch = link.watch()
+            watchOld = watch != null && watch.announced && !watch.current
             when {
                 watch == null -> WatchApp.NO_WATCH
                 watch.announced -> WatchApp.READY
@@ -505,6 +523,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     private suspend fun transfer(): SendState = try {
         note(FaceSender.send(getApplication(), library, now = null))
+        if (answer != SendState.FAILED) sentContents = device.sentContents
         SendState.WAITING
     } catch (_: FaceSender.NoWatch) {
         note("No watch in reach. It has to be paired with this phone, and Bluetooth has to be on.")

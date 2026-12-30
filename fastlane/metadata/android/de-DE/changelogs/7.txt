@@ -1,0 +1,3 @@
+• Neuer Hinweis „Noch nicht auf der Uhr“: Geänderte Felder sendest du jetzt direkt mit einem Tipp
+• Das Handy zeigt, wenn die Uhr-App ein Update braucht, und öffnet den Play Store auf der Uhr
+• Die Startseite ist ruhiger, jeden Tag mit einer anderen Uhr

@@ -32,7 +32,6 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 
 /** Where the large watch lies on the screen, in pixels. The strap runs out at [top] and [bottom]. */
 data class Place(val x: Float, val y: Float, val radius: Float, val top: Float, val bottom: Float)
@@ -43,10 +42,9 @@ data class Place(val x: Float, val y: Float, val radius: Float, val top: Float, 
  */
 @Stable
 class Hero(first: Design) {
-    /** What the watch shows. It follows the wanted design with an exchange of the parts that differ. */
+    /** What the watch shows. */
     var design by mutableStateOf(first)
         internal set
-    internal var lifted by mutableStateOf<Part3d?>(null)
 
     /** The page on screen. Set before the pages are composed. */
     internal var screen: Any? = null
@@ -116,20 +114,10 @@ fun HeroSpace(
     )
 }
 
-/** Draws the large watch over the whole screen, behind the pages. While it is [mixing], new parts lift off and settle. */
+/** Draws the large watch over the whole screen, behind the pages. */
 @Composable
-fun HeroStage(hero: Hero, wanted: Design, fields: Fields, time: FaceTime, modifier: Modifier, mixing: Boolean) {
-    LaunchedEffect(wanted) {
-        val part = wanted.changedFrom(hero.design)
-        if (part != null && mixing && ValueAnimator.areAnimatorsEnabled()) {
-            hero.lifted = part
-            delay(420)
-            hero.design = wanted
-            delay(330)
-        }
-        hero.design = wanted
-        hero.lifted = null
-    }
+fun HeroStage(hero: Hero, wanted: Design, fields: Fields, time: FaceTime, modifier: Modifier) {
+    LaunchedEffect(wanted) { hero.design = wanted }
     val faces = LocalFacePainter.current
     val phone = LocalPhonePalette.current
     val painter = remember(faces) { WatchPainter(faces) }
@@ -140,13 +128,12 @@ fun HeroStage(hero: Hero, wanted: Design, fields: Fields, time: FaceTime, modifi
 
     fun goal(seconds: Float): Pose {
         val rest = hero.rest(seconds)
-        val part = hero.lifted
         return hero.held?.let {
             // With depth the hands float above the dial.
             rest.copy(
                 pitch = (rest.pitch + it.y * 3).coerceIn(-1.2f, 1.2f), yaw = rest.yaw + (it.x * 3.5f).coerceIn(-1.2f, 1.2f), lift = if (deep) 0.3f else 0f,
             )
-        } ?: if (part == null) rest else rest.copy(pitch = rest.pitch - 0.3f, yaw = rest.yaw + 0.32f, scale = rest.scale * 0.94f, lift = 0.8f, liftFrom = part)
+        } ?: rest
     }
 
     var frame by remember { mutableLongStateOf(0L) }

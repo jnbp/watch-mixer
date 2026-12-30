@@ -41,6 +41,11 @@
     <string name="state_failed">Das hat nicht geklappt. Mehr steht im Protokoll unter „Uhr“.</string>
     <string name="watch_app_missing">Watch Mixer ist anscheinend noch nicht auf deiner Uhr. Nach dem Installieren kann es ein paar Minuten dauern, bis sich das hier ändert.</string>
     <string name="install_on_watch">Auf der Uhr installieren</string>
+    <string name="unsent">Noch nicht auf der Uhr</string>
+    <string name="send">Senden</string>
+    <string name="watch_app_old">Für Watch Mixer auf deiner Uhr gibt es ein Update. Nach dem Installieren kann es ein paar Minuten dauern, bis sich das hier ändert.</string>
+    <string name="update_on_watch">Auf der Uhr aktualisieren</string>
+    <string name="fields_first_look">Die Felder kommen mit deinem ersten eigenen Look auf die Uhr.</string>
     <string name="open_on_watch">Auf der Uhr öffnen</string>
     <string name="look_at_watch">Schau auf deine Uhr.</string>
     <string name="install_failed">Es hat sich nichts geöffnet. Such auf der Uhr im Play Store nach Watch Mixer.</string>
