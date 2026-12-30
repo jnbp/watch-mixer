@@ -244,7 +244,7 @@ def main(apk, out):
         tap(text["part_colors"])
         tap(text["black_dial"])
         shot("6_colors")
-        for part in ("surface", "markers", "font", "display"):
+        for part in ("surface", "markers", "digit_look", "font", "display"):
             tap(text[f"part_{part}"])
         shot("no_hands")
     shell("cmd uimode night no")

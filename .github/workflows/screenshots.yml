@@ -26,7 +26,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Build the phone app
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: |
+          ./gradlew --no-daemon -PtryOut :app:assembleDebug :app:assembleRelease
+          ls -l app/build/outputs/apk/*/*.apk
 
       - name: Let the emulator use KVM
         run: |
@@ -41,7 +43,10 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: python3 tools/store/screenshots.py app/build/outputs/apk/debug/app-debug.apk screenshots/raw
+          script: |
+            python3 tools/store/screenshots.py app/build/outputs/apk/debug/app-debug.apk screenshots/raw
+            adb uninstall io.github.jnbp.watchmixer
+            python3 tools/store/smoke.py app/build/outputs/apk/release/app-release.apk
 
       - name: Add captions
         run: python3 tools/store/frame.py screenshots/raw screenshots/play
@@ -85,7 +90,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Build the watch app
-        run: ./gradlew --no-daemon :wear:assembleDebug
+        run: |
+          ./gradlew --no-daemon -PtryOut :wear:assembleDebug :wear:assembleRelease
+          ls -l wear/build/outputs/apk/*/*.apk
 
       - name: Let the emulator use KVM
         run: |
@@ -111,7 +118,9 @@ jobs:
           arch: x86_64
           profile: wearos_large_round
           disable-animations: true
-          script: python3 tools/store/watch.py wear/build/outputs/apk/debug/wear-debug.apk screenshots/play
+          script: |
+            python3 tools/store/watch.py wear/build/outputs/apk/debug/wear-debug.apk screenshots/play
+            python3 tools/store/watch.py --check wear/build/outputs/apk/release/wear-release.apk
 
       - name: Push them to the branch store-pictures
         env:

@@ -30,6 +30,19 @@ def main(apk):
     tap(text["send_all"])
     if find(text["state_no_watch"]) is None:
         raise SystemExit("The app did not answer after sending.\n" + shell(f"logcat -d --pid=$(pidof {APP}) | tail -60"))
+    # Without a watch no face is built, so the app is asked for it directly.
+    adb("root")
+    adb("wait-for-device")
+    time.sleep(2)
+    shell(f"am broadcast -n {APP}/.link.FaceCheck")
+    for _ in range(60):
+        time.sleep(3)
+        log = shell("logcat -d -s FaceCheck")
+        if "all faces fine" in log or "no face" in log:
+            break
+    print(log)
+    if "all faces fine" not in log:
+        raise SystemExit("The app builds no watch face.\n" + shell("logcat -d | tail -80"))
     # The watch opens the phone app with this link.
     shell("input keyevent KEYCODE_HOME")
     answer = shell("am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d watchmixer://open")

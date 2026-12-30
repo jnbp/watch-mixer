@@ -25,6 +25,16 @@ android {
     buildFeatures {
         compose = true
     }
+    buildTypes {
+        release {
+            // Leaves out all the parts of the libraries that nothing uses, which is most of them.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Releases are signed by their workflow. This is for trying out a small build on an emulator.
+            if (providers.gradleProperty("tryOut").isPresent) signingConfig = signingConfigs.getByName("debug")
+        }
+    }
 }
 
 dependencies {

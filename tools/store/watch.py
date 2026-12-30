@@ -51,6 +51,25 @@ def main(app, metadata):
             surface(f"--es operation remove-tile --ecn component {APP}/.wear.{tile}")
 
 
+def check(app):
+    """Starts the finished app, which is smaller than the one for the pictures, and shows its tiles."""
+    adb("uninstall", APP, must=False)
+    adb("install", app)
+    adb("logcat", "-c")
+    adb("shell", f"am start -W -n {APP}/.wear.MainActivity")
+    time.sleep(8)
+    for tile in ("BatteryTile", "CountdownTile", "CounterTile", "LooksTile"):
+        surface(f"--es operation add-tile --ecn component {APP}/.wear.{tile}")
+        time.sleep(4)
+        surface("--es operation show-tile --ei index 0", "DEBUG_SYSUI")
+        time.sleep(6)
+        surface(f"--es operation remove-tile --ecn component {APP}/.wear.{tile}")
+    crashes = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
+    if APP in crashes:
+        raise SystemExit(f"The app crashed:\n{crashes}")
+    print("The finished watch app starts and shows its tiles.")
+
+
 def surface(command, action="DEBUG_SURFACE"):
     print(adb("shell", f"am broadcast -a com.google.android.wearable.app.{action} {command}", must=False).decode()[-200:])
 
@@ -77,4 +96,7 @@ def write(path, data):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1] == "--check":
+        check(sys.argv[2])
+    else:
+        main(*sys.argv[1:])

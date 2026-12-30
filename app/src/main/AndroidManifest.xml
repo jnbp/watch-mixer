@@ -48,6 +48,11 @@
             </intent-filter>
         </service>
 
+        <!-- For the check of the finished app on an emulator. -->
+        <receiver
+            android:name=".link.FaceCheck"
+            android:exported="false" />
+
         <receiver
             android:name=".widget.LookWidget"
             android:exported="true"
