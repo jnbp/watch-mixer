@@ -23,6 +23,7 @@ import io.github.jnbp.watchmixer.face.ColorSet
 import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Colors
 import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.FieldValues
@@ -205,7 +206,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     private fun open(new: Draft) {
         draft = new
         changed = false
-        part = "hands"
+        // Without hands there would be nothing to see in their choices.
+        part = if (new.design.display == Display.ANALOG || new.design.display == Display.BOTH) "hands" else "display"
         ownFontFailed = false
         ownPhotoFailed = false
         adjusting = false

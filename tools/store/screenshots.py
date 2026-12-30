@@ -239,6 +239,7 @@ def main(apk, out):
         shell("input swipe 540 900 540 1900 400")
         time.sleep(1)
         tap(text["edit"])
+        tap(text["part_font"])
         tap(text["part_markers"])
         tap(text["part_colors"])
         tap(text["black_dial"])
