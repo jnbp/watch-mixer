@@ -132,7 +132,7 @@ def main(apk, out):
 
         def shot(name):
             # 10:08 on every picture, a moment before the seconds of the drawn watches.
-            shell("date $(date +%m%d)1008$(date +%Y).34")
+            shell("date $(date +%m%d)1008$(date +%Y).34 || true")
             time.sleep(3)
             with open(os.path.join(target, name + ".png"), "wb") as f:
                 f.write(adb("exec-out", "screencap", "-p"))
