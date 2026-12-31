@@ -206,10 +206,34 @@ val FieldSource.label: Int
         FieldSource.TEMPERATURE -> R.string.source_temperature
     }
 
+/** The sources by subject, as the page of the watch offers them. Null stands for an empty field. */
+enum class SourceGroup(@param:StringRes val title: Int, vararg val sources: FieldSource?) {
+    BATTERY(R.string.fields_battery, FieldSource.WATCH_BATTERY, FieldSource.PHONE_BATTERY, FieldSource.BOTH_BATTERIES, FieldSource.TEMPERATURE),
+    TIME(
+        R.string.fields_time, FieldSource.DATE, FieldSource.OWN_DATE, FieldSource.NEXT_EVENT, FieldSource.COUNTDOWN,
+        FieldSource.TIME, FieldSource.WORLD_CLOCK, FieldSource.SECOND_ZONE,
+    ),
+    MOVE(R.string.fields_move, FieldSource.STEPS, FieldSource.HEART_RATE, FieldSource.COUNTER),
+    MORE(R.string.fields_more, FieldSource.SUNRISE_SUNSET, FieldSource.MOON, FieldSource.NOTIFICATIONS, FieldSource.OWN_TEXT, FieldSource.PHOTO, null),
+}
+
+/** The name under a small picture, next to others of the same subject. */
+@get:StringRes
+val FieldSource.shortLabel: Int
+    get() = when (this) {
+        FieldSource.WATCH_BATTERY -> R.string.short_watch_battery
+        FieldSource.PHONE_BATTERY -> R.string.short_phone_battery
+        FieldSource.BOTH_BATTERIES -> R.string.short_both_batteries
+        FieldSource.TEMPERATURE -> R.string.short_temperature
+        FieldSource.SUNRISE_SUNSET -> R.string.short_sun
+        FieldSource.NOTIFICATIONS -> R.string.short_notifications
+        else -> label
+    }
+
 /** What the preview shows for a source, with what the user has set for it. */
 fun FieldSource.sample(values: FieldValues): String = when (this) {
     FieldSource.TIME -> "10:08"
-    FieldSource.DATE -> "28"
+    FieldSource.DATE -> LocalDate.now().dayOfMonth.toString()
     FieldSource.STEPS -> "4512"
     FieldSource.HEART_RATE -> "72"
     FieldSource.WATCH_BATTERY -> "64"
@@ -222,7 +246,7 @@ fun FieldSource.sample(values: FieldValues): String = when (this) {
     FieldSource.OWN_TEXT -> values.text.ifEmpty { "Abc" }
     FieldSource.COUNTDOWN -> values.daysLeft(LocalDate.now())?.toString() ?: "12"
     FieldSource.OWN_DATE -> values.dateText(LocalDate.now())
-    FieldSource.SECOND_ZONE -> values.zoneText(ZonedDateTime.now())
+    FieldSource.SECOND_ZONE -> values.zoneText(ZonedDateTime.now().withHour(10).withMinute(8))
     FieldSource.COUNTER -> "3"
     FieldSource.MOON, FieldSource.PHOTO -> ""
     FieldSource.TEMPERATURE -> "31°"
@@ -245,6 +269,11 @@ val Info.label: Int
 @get:DrawableRes
 val FieldSource.icon: Int?
     get() = when (this) {
+        FieldSource.STEPS -> R.drawable.ic_steps
+        FieldSource.HEART_RATE -> R.drawable.ic_heart
+        FieldSource.NEXT_EVENT -> R.drawable.ic_date
+        FieldSource.SUNRISE_SUNSET -> R.drawable.ic_sun
+        FieldSource.NOTIFICATIONS -> R.drawable.ic_bell
         FieldSource.COUNTDOWN -> R.drawable.ic_countdown
         FieldSource.SECOND_ZONE -> R.drawable.ic_zone
         FieldSource.COUNTER -> R.drawable.ic_counter

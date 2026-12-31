@@ -22,6 +22,7 @@ import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Templates
 import io.github.jnbp.watchmixer.face.WatchFaceXml
+import io.github.jnbp.watchmixer.ui.SourceGroup
 import io.github.jnbp.watchmixer.ui.different
 import io.github.jnbp.watchmixer.ui.matters
 import io.github.jnbp.watchmixer.ui.parts
@@ -137,6 +138,13 @@ class WatchFaceXmlTest {
                 assertTrue("$font $display $rest ${lit / screen}", lit / screen < 0.12)
             }
         }
+    }
+
+    @Test
+    fun everySourceIsOfferedOnce() {
+        val offered = SourceGroup.entries.flatMap { it.sources.toList() }
+        assertEquals(offered.size, offered.toSet().size)
+        assertEquals(FieldSource.entries.toSet() + null, offered.toSet())
     }
 
     @Test

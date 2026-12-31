@@ -338,6 +338,16 @@
     <string name="source_second_zone">Second time zone</string>
     <string name="source_counter">Daily goal</string>
     <string name="source_temperature">Battery temperature</string>
+    <string name="fields_battery">Battery</string>
+    <string name="fields_time">Time and events</string>
+    <string name="fields_move">Activity</string>
+    <string name="fields_more">More</string>
+    <string name="short_watch_battery">Watch</string>
+    <string name="short_phone_battery">Phone</string>
+    <string name="short_both_batteries">Both</string>
+    <string name="short_temperature">Temperature</string>
+    <string name="short_sun">Sun</string>
+    <string name="short_notifications">Notifications</string>
     <string name="own_text_note">Up to %1$d characters. It changes on the watch without sending the face again.</string>
     <string name="countdown_note">Shows the days up to your date.</string>
     <string name="countdown_pick">Choose a day</string>

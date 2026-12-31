@@ -11,6 +11,7 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - The mixer offers only the parts that change something on the dial
 - Going back follows the finger, and a tap on the open page scrolls to its top
 - Both apps are much smaller
+- The fields are sorted by subject and look like on the watch
 - Fifteen more templates, now 55, and four more sets of colours
 - The page of the watch says when it does not show your latest changes yet, and sends them with one tap
 - The phone tells you when the watch app is older than it should be, and opens the Play Store on the watch

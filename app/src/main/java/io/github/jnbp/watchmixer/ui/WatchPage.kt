@@ -13,6 +13,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -67,12 +68,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -80,6 +85,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.withTranslation
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Opened
 import io.github.jnbp.watchmixer.Page
@@ -108,10 +114,11 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
             PageTitle(stringResource(R.string.page_watch), onSettings)
             Text(stringResource(if (library.looks.isEmpty()) R.string.fields_first_look else R.string.fields_tap), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { Spots(library.fields, field) { field = it } }
-            Sources(library.fields.sources[field], library.fields.values) { source ->
-                model.change { it.copy(fields = it.fields.copy(sources = if (source == null) it.fields.sources - field else it.fields.sources + (field to source))) }
-            }
-            FieldEditor(model, library.fields.sources[field])
+            Places(field) { field = it }
+            Sources(
+                library.fields.sources[field], library.fields.values,
+                { source -> model.change { it.copy(fields = it.fields.copy(sources = if (source == null) it.fields.sources - field else it.fields.sources + (field to source))) } },
+            ) { FieldEditor(model, library.fields.sources[field]) }
             OtherApp(model, model.sending)
             Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
             Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
@@ -152,36 +159,70 @@ private fun Spots(fields: Fields, chosen: Field, onChoose: (Field) -> Unit) = Bo
     }
 }
 
-/** What the chosen field can show, with sample values. */
+/** The places by name, for those who do not tap on the dial. */
 @Composable
-private fun Sources(current: FieldSource?, values: FieldValues, onPick: (FieldSource?) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    for (some in (FieldSource.entries + null).chunked(3)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (source in some) {
-                val chosen = source == current
-                val colors = MaterialTheme.colorScheme
-                val back by animateColorAsState(if (chosen) colors.primary else colors.surfaceVariant, label = "back")
-                val ink by animateColorAsState(if (chosen) colors.onPrimary else colors.onSurface, label = "ink")
-                val corner by animateDpAsState(if (chosen) 40.dp else 24.dp, spring(dampingRatio = 0.6f, stiffness = 400f), label = "corner")
-                Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(corner)).background(back).selectable(chosen, role = Role.RadioButton) { onPick(source) }
-                        .heightIn(min = 80.dp).padding(horizontal = 8.dp, vertical = 10.dp),
-                    Arrangement.Center,
-                    Alignment.CenterHorizontally,
-                ) {
-                    val text = source?.sample(values) ?: "–"
-                    if (text.isEmpty()) {
-                        Icon(painterResource(if (source == FieldSource.PHOTO) R.drawable.ic_photo else R.drawable.ic_moon), null, Modifier.size(26.dp), tint = ink)
-                    } else {
-                        Text(text, color = ink, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                    }
-                    Text(
-                        source?.let { stringResource(it.label) } ?: stringResource(R.string.off), color = ink, textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
+private fun Places(chosen: Field, onChoose: (Field) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    for (field in listOf(Field.LEFT, Field.RIGHT, Field.TOP, Field.BOTTOM)) {
+        val colors = MaterialTheme.colorScheme
+        val back by animateColorAsState(if (field == chosen) colors.primary else colors.surfaceVariant, label = "back")
+        val ink by animateColorAsState(if (field == chosen) colors.onPrimary else colors.onSurface, label = "ink")
+        Box(
+            Modifier.weight(1f).clip(CircleShape).background(back).selectable(field == chosen, role = Role.RadioButton) { onChoose(field) }.height(48.dp),
+            Alignment.Center,
+        ) { Text(stringResource(field.label), color = ink, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+/** What the chosen field can show, drawn like on the watch. The [editor] opens below the subject of the chosen source. */
+@Composable
+private fun Sources(current: FieldSource?, values: FieldValues, onPick: (FieldSource?) -> Unit, editor: @Composable () -> Unit) = BoxWithConstraints {
+    val columns = (maxWidth / 96.dp).toInt().coerceIn(4, 7)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (group in SourceGroup.entries) {
+            Text(stringResource(group.title), Modifier.padding(start = 6.dp, top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            for (some in group.sources.toList().chunked(columns)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (source in some) SourceChoice(source, values, source == current, Modifier.weight(1f)) { onPick(source) }
+                    repeat(columns - some.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+            if (current != null && current in group.sources) editor()
         }
+    }
+}
+
+@Composable
+private fun SourceChoice(source: FieldSource?, values: FieldValues, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val painter = LocalFacePainter.current
+    // Read, so that another photo is drawn at once.
+    val files = LocalOwnFiles.current
+    val ink = MaterialTheme.colorScheme.onBackground
+    val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, spring(dampingRatio = 0.5f, stiffness = 400f), label = "ring")
+    val name = stringResource(source?.label ?: R.string.off)
+    Column(
+        modifier.clip(RoundedCornerShape(20.dp)).selectable(chosen, role = Role.RadioButton, onClick = onPick).semantics { contentDescription = name }.padding(vertical = 4.dp),
+        Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
+    ) {
+        Canvas(Modifier.size(74.dp)) {
+            val width = 64.dp.toPx()
+            if (ring > 0.dp) drawCircle(ink, (size.minDimension - ring.toPx()) / 2, style = Stroke(ring.toPx()))
+            if (source == null) {
+                drawCircle(ink, width / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
+            } else if (files >= 0) {
+                drawIntoCanvas {
+                    it.nativeCanvas.withTranslation(size.width / 2, size.height / 2) {
+                        scale(width / 88, width / 88)
+                        painter.complication(this, source, values)
+                    }
+                }
+                // On a dark page the field would have no edge.
+                drawCircle(ink.copy(alpha = 0.25f), width / 2, style = Stroke(1.dp.toPx()))
+            }
+        }
+        Text(
+            stringResource(source?.shortLabel ?: R.string.off), Modifier.clearAndSetSemantics {}.padding(horizontal = 2.dp), textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

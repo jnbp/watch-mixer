@@ -28,6 +28,7 @@ import io.github.jnbp.watchmixer.face.Disc
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
+import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.Label
 import io.github.jnbp.watchmixer.face.LabelValue
@@ -229,8 +230,12 @@ class FacePainter(private val context: Context) {
             Field.TOP -> translate(0f, -distance)
             Field.BOTTOM -> translate(0f, distance)
         }
-        // From here on the field is 88 wide, like in WatchFaceXml.
         scale(r / 44, r / 44)
+        complication(this, source, fields.values)
+    }
+
+    /** One field around the origin. It is 88 wide, like in WatchFaceXml. */
+    fun complication(canvas: Canvas, source: FieldSource, values: FieldValues) = canvas.withSave {
         fill("#ff15191c")
         drawCircle(0f, 0f, 44f, paint)
         when (source) {
@@ -253,9 +258,9 @@ class FacePainter(private val context: Context) {
                 paint.isFilterBitmap = true
                 drawBitmap(it, null, RectF(-44f, -44f, 44f, 44f), paint)
             } ?: icon(this, R.drawable.ic_photo, 0f, 0f, 40f)
-            FieldSource.COUNTER -> battery(this, R.drawable.ic_counter, 3f / fields.values.goal.coerceAtLeast(3), "3")
+            FieldSource.COUNTER -> battery(this, R.drawable.ic_counter, 3f / values.goal.coerceAtLeast(3), "3")
             else -> {
-                val text = source.sample(fields.values)
+                val text = source.sample(values)
                 val size = if (text.length > 4) 21f else if (text.length > 2) 23f else 27f
                 val symbol = source.icon
                 if (symbol != null) icon(this, symbol, 0f, -17f, 20f)

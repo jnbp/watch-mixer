@@ -338,6 +338,16 @@
     <string name="source_second_zone">Zweite Zeitzone</string>
     <string name="source_counter">Tagesziel</string>
     <string name="source_temperature">Akkutemperatur</string>
+    <string name="fields_battery">Akku</string>
+    <string name="fields_time">Zeit und Termine</string>
+    <string name="fields_move">Bewegung</string>
+    <string name="fields_more">Mehr</string>
+    <string name="short_watch_battery">Uhr</string>
+    <string name="short_phone_battery">Handy</string>
+    <string name="short_both_batteries">Beide</string>
+    <string name="short_temperature">Temperatur</string>
+    <string name="short_sun">Sonne</string>
+    <string name="short_notifications">Mitteilungen</string>
     <string name="own_text_note">Bis zu %1$d Zeichen. Der Text ändert sich auf der Uhr, ohne dass du das Zifferblatt neu sendest.</string>
     <string name="countdown_note">Zeigt die Tage bis zu deinem Datum.</string>
     <string name="countdown_pick">Tag auswählen</string>
