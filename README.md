@@ -21,8 +21,8 @@
 
 <br>
 
-<p align="center"><img src="docs/images/templates.png" width="820" alt="The 55 templates of Watch Mixer"></p>
-<p align="center"><i>55 templates to start from. Each of them is only a starting point.</i></p>
+<p align="center"><img src="docs/images/templates.png" width="820" alt="The 70 templates of Watch Mixer"></p>
+<p align="center"><i>70 templates to start from. Each of them is only a starting point.</i></p>
 
 <table>
 <tr>

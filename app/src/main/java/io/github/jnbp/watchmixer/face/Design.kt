@@ -183,8 +183,16 @@ object ColorSets {
     val glass = set("glass", "#d8ded2", "#262c25", "#4f6d58", "#2b2e31", "#b9c4ae", "#dfe6d5")
     val clay = set("clay", "#f6eee6", "#33221a", "#c0623a", "#0b0a0a", "#fdf6ee", "#c8683a")
     val glacier = set("glacier", "#e6eef5", "#16263a", "#33689e", "#0b1018", "#d5e3f4", "#8fb3ea")
+    val mono = set("mono", "#f2f2f0", "#111213", "#c23a31", "#0a0a0b", "#f3f3f1", "#d8493f")
+    val liquid = set("liquid", "#c3ccb4", "#1f241d", "#465a3e", "#1b1f1a", "#c3ccb4", "#a5b792")
+    val gold = set("gold", "#c8a55a", "#1d1a14", "#5c3d0d", "#1d1a14", "#dcbd78", "#efd9a6")
+    val steel = set("steel", "#cdd2d4", "#14181a", "#285a82", "#1a1f22", "#cdd2d4", "#8dbad8")
+    val ember = set("ember", "#f6e7e3", "#4a1612", "#ae3a30", "#120808", "#e2594d", "#f0a08c")
+    val deep = set("deep", "#dfe9f2", "#0d2742", "#a5502b", "#0d2742", "#eef4f8", "#e39a4f")
+    val olive = set("olive", "#e6e6d6", "#2c3022", "#8f5226", "#2c3022", "#e9e6d2", "#dd9f5b")
+    val salmon = set("salmon", "#e9bfa6", "#2c1f1a", "#7a3324", "#3a2620", "#f0cdb8", "#e6a382")
 
-    val all = listOf(ink, mist, midnight, forest, copper, lagoon, plum, stone, paper, signal, walnut, black, harbour, amber, glass, clay, glacier)
+    val all = listOf(ink, mist, midnight, forest, copper, lagoon, plum, stone, paper, signal, walnut, black, harbour, amber, glass, clay, glacier, mono, liquid, gold, steel, ember, deep, olive, salmon)
 
     const val OWN = "own"
 

@@ -118,7 +118,8 @@ val parts: List<Part> = listOf(
         "copper" to R.string.colors_copper, "lagoon" to R.string.colors_lagoon, "plum" to R.string.colors_plum, "stone" to R.string.colors_stone,
         "paper" to R.string.colors_paper, "signal" to R.string.colors_signal, "walnut" to R.string.colors_walnut, "black" to R.string.colors_black,
         "harbour" to R.string.colors_harbour, "glacier" to R.string.colors_glacier, "clay" to R.string.colors_clay, "amber" to R.string.colors_amber,
-        "glass" to R.string.colors_glass,
+        "glass" to R.string.colors_glass, "mono" to R.string.colors_mono, "liquid" to R.string.colors_liquid, "gold" to R.string.colors_gold,
+        "steel" to R.string.colors_steel, "ember" to R.string.colors_ember, "deep" to R.string.colors_deep, "olive" to R.string.colors_olive, "salmon" to R.string.colors_salmon,
     ),
     part(
         "phoneColors", R.drawable.ic_phone, R.string.part_phone_colors, Design::phoneColors, { copy(phoneColors = it) },
@@ -366,25 +367,41 @@ fun templateName(id: String?): Int = when (id) {
     "crystal" -> R.string.look_crystal
     "forecast" -> R.string.look_forecast
     "four" -> R.string.look_four
+    "liquid" -> R.string.look_liquid
+    "gilded" -> R.string.look_gilded
+    "steel" -> R.string.look_steel
+    "ember" -> R.string.look_ember
+    "raster" -> R.string.look_raster
+    "perforated" -> R.string.look_perforated
+    "outpost" -> R.string.look_outpost
+    "orbit" -> R.string.look_orbit
+    "reef" -> R.string.look_reef
+    "pit_stop" -> R.string.look_pit_stop
+    "atelier" -> R.string.look_atelier
+    "salmon" -> R.string.look_salmon
+    "jetty" -> R.string.look_jetty
+    "field" -> R.string.look_field
+    "platform" -> R.string.look_platform
     else -> R.string.own_look
 }
 
 /** The ready-made looks by subject. Each belongs to exactly one, and the last holds all of them. */
 enum class Mood(@param:StringRes val title: Int, private vararg val ids: String) {
-    PLAIN(R.string.mood_plain, "plain_text", "night_line", "workbench", "norm", "daily", "grid", "energy", "gauge", "dots_hands"),
+    PLAIN(R.string.mood_plain, "plain_text", "night_line", "workbench", "norm", "daily", "grid", "energy", "gauge", "platform", "vinyl"),
     LIGHT(R.string.mood_light, "ink", "shadow", "morning_light", "panorama", "twilight", "time_slice", "hover"),
-    CLASSIC(R.string.mood_classic, "dome", "forum", "sunburst", "moonlight", "aviator", "small_time", "espresso", "regatta", "cabin", "workshop", "tool", "window"),
-    DIGITAL(R.string.mood_digital, "dots", "digits", "four", "stack", "poster", "sprint", "terminal", "crystal", "week", "duet"),
+    CLASSIC(R.string.mood_classic, "dome", "forum", "sunburst", "moonlight", "aviator", "small_time", "espresso", "regatta", "reef", "pit_stop", "atelier", "salmon", "jetty", "field", "cabin", "workshop", "tool", "window"),
+    DIGITAL(R.string.mood_digital, "digits", "four", "stack", "poster", "sprint", "terminal", "week", "duet"),
+    RETRO(R.string.mood_retro, "crystal", "raster", "liquid", "gilded", "dots", "steel", "perforated", "ember", "outpost", "orbit", "dots_hands"),
     NATURE(R.string.mood_nature, "terrain", "summit", "full_moon", "evening_hills", "coast", "skyline", "blossom", "daylight", "sunrise", "dawn"),
     VALUES(R.string.mood_values, "modules", "app_ring", "forecast", "console"),
-    PLAYFUL(R.string.mood_playful, "playground", "candy", "vinyl"),
+    PLAYFUL(R.string.mood_playful, "candy", "playground"),
     ALL(R.string.mood_all),
     ;
 
     val templates: List<Template> get() = if (this == ALL) entries.flatMap { mood -> mood.ids.mapNotNull { Templates.byId(it) } } else ids.mapNotNull { Templates.byId(it) }
 
     /** The look that stands for the subject. */
-    val face: Template get() = if (this == ALL) Templates.byId("candy")!! else templates.first()
+    val face: Template get() = if (this == ALL) Templates.byId("ink")!! else templates.first()
 }
 
 /** What the page with all looks can be narrowed down to. */

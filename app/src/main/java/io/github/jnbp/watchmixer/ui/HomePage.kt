@@ -99,11 +99,12 @@ fun HomePage(model: AppModel, onNew: () -> Unit) {
 @Composable
 private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
     val columns = ((maxWidth - 18.dp) / 170.dp).toInt().coerceIn(2, 4)
-    val rows = (Mood.entries.size + columns - 1) / columns
+    val subjects = Mood.entries - Mood.ALL
+    val rows = (subjects.size + columns - 1) / columns
     val padding = pagePadding(14)
     val room = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
     val hero = (room * 0.38f).coerceIn(230.dp, 340.dp)
-    val tile = ((room - hero - 8.dp * rows) / rows).coerceIn(98.dp, 150.dp)
+    val tile = ((room - hero - ALL_HEIGHT - 8.dp * (rows + 1)) / rows).coerceIn(98.dp, 150.dp)
     val scroll = rememberScrollState()
     ToTop(model) { scroll.animateScrollTo(0) }
     Column(Modifier.verticalScroll(scroll).padding(padding), Arrangement.spacedBy(8.dp)) {
@@ -119,17 +120,26 @@ private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
             }
             Openable(Page.DISCOVER, Modifier.weight(1f).fillMaxHeight(), Pose(pitch = -0.22f, yaw = 0.2f))
         }
-        for (some in Mood.entries.chunked(columns)) {
+        fun enter(mood: Mood) {
+            model.picked = mood.face
+            model.category = mood
+        }
+        for (some in subjects.chunked(columns)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (mood in some) MoodTile(model, mood, Modifier.weight(1f).height(tile)) {
-                    model.picked = mood.face
-                    model.category = mood
-                }
+                for (mood in some) MoodTile(model, mood, Modifier.weight(1f).height(tile)) { enter(mood) }
                 repeat(columns - some.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        Surface({ enter(Mood.ALL) }, Modifier.fillMaxWidth().height(ALL_HEIGHT), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
+            Row(Modifier.padding(horizontal = 22.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(stringResource(Mood.ALL.title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.watches, Mood.ALL.templates.size), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
 }
+
+private val ALL_HEIGHT = 56.dp
 
 /** The large watch. A tap opens it for a moment, so that its layers can be seen. */
 @Composable

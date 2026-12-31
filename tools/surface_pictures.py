@@ -95,8 +95,9 @@ def main():
 
     # Points all over, like on a display that shows nothing.
     # Finer than the others and up to every edge, because the app draws it larger to match the digits of dots.
-    fine = (np.arange(1200) + 0.5) - 600
-    near = np.hypot(*np.meshgrid((fine / 20 + 0.5) % 1 - 0.5, (fine / 20 + 0.5) % 1 - 0.5)) * 20
+    # A square picture would be taken for the preview. This one is a little lower, and stretched to a square it fits again.
+    across, down = (np.arange(1200) + 0.5) - 600, (np.arange(1196) + 0.5) * 1200 / 1196 - 600
+    near = np.hypot(*np.meshgrid((across / 20 + 0.5) % 1 - 0.5, (down / 20 + 0.5) % 1 - 0.5)) * 20
     save("matrix", np.clip(8.4 - near, 0, 1))
 
     # Two rounds of four petals each.

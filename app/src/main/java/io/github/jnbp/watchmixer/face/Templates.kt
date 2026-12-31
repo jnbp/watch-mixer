@@ -62,6 +62,24 @@ object Templates {
         Template("forecast", Design(numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.NONE, hands = Hands.BATON, handLength = Scale.SMALL, around = Around.WEATHER, mode = dark, colors = ColorSets.harbour)),
         Template("four", Design(display = Display.QUARTET, numerals = Numerals.NONE, font = FaceFont.FREDOKA, markers = Markers.NONE, seconds = Seconds.NONE, digitLook = DigitLook.COLORFUL, infoStyle = InfoStyle.ARC, mode = dark, colors = ColorSets.black)),
         Template("dawn", Design(numerals = Numerals.NONE, markers = Markers.PEARLS, hands = Hands.FLOATING, surface = Surface.GRADIENT, mode = Mode.DAY_NIGHT, colors = ColorSets.copper)),
+        // Digital watches of the eighties, as they never existed.
+        Template("liquid", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.SEGMENTS, markers = Markers.DASHES, seconds = Seconds.DIGITS, extra = Extra.WEEKDAYS, date = DateStyle.TEXT, colors = ColorSets.liquid)),
+        Template("gilded", Design(display = Display.PANEL, numerals = Numerals.NONE, font = FaceFont.SEGMENTS, markers = Markers.BLOCK, seconds = Seconds.DIGITS, infoStyle = InfoStyle.TEXT, infos = listOf(Info.DATE, Info.TEMPERATURE, Info.STEPS, Info.BATTERY), colors = ColorSets.gold)),
+        Template("steel", Design(display = Display.PANEL, numerals = Numerals.NONE, font = FaceFont.SEGMENTS, markers = Markers.LONG, seconds = Seconds.RING, surface = Surface.BRUSHED, infoStyle = InfoStyle.TEXT, infos = listOf(Info.DATE, Info.MONTH, Info.WEATHER, Info.TEMPERATURE), colors = ColorSets.steel)),
+        Template("ember", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.SEGMENTS, markers = Markers.NONE, seconds = Seconds.DOT, mode = dark, colors = ColorSets.ember)),
+        // Black, white and one red, in a grid of dots.
+        Template("raster", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.DOTS, markers = Markers.NONE, seconds = Seconds.DOT, surface = Surface.MATRIX, infoStyle = InfoStyle.ARC, infos = listOf(Info.DATE, Info.BATTERY, Info.STEPS, Info.TEMPERATURE), mode = dark, colors = ColorSets.mono)),
+        Template("perforated", Design(display = Display.STACKED, numerals = Numerals.NONE, font = FaceFont.DOTS, markers = Markers.NONE, seconds = Seconds.NONE, surface = Surface.MATRIX, timePlace = TimePlace.LEFT, infoStyle = InfoStyle.CIRCLES, colors = ColorSets.mono)),
+        Template("outpost", Design(display = Display.SIDE, numerals = Numerals.NONE, font = FaceFont.DOTS, markers = Markers.NONE, seconds = Seconds.SEGMENTS, surface = Surface.MATRIX, timePlace = TimePlace.TOP, infoStyle = InfoStyle.CIRCLES, mode = dark, colors = ColorSets.mono)),
+        Template("orbit", Design(numerals = Numerals.NONE, font = FaceFont.DOTS, markers = Markers.NONE, hands = Hands.BATON, seconds = Seconds.LOOP, surface = Surface.MATRIX, date = DateStyle.TEXT, mode = dark, colors = ColorSets.mono)),
+        // Well-known kinds of watches: for diving, racing, the station, the field and the evening.
+        Template("reef", Design(numerals = Numerals.NONE, markers = Markers.PEARLS, hands = Hands.SWORD, handWidth = Scale.LARGE, seconds = Seconds.LOOP, surface = Surface.EDGE, date = DateStyle.WINDOW_RIGHT, mode = dark, colors = ColorSets.deep)),
+        Template("pit_stop", Design(numerals = Numerals.NONE, font = FaceFont.GROTESK, markers = Markers.FINE, hands = Hands.BATON, seconds = Seconds.SMALL_DIAL, infoStyle = InfoStyle.CIRCLES, infos = listOf(Info.NONE, Info.BATTERY, Info.NONE, Info.STEPS), colors = ColorSets.signal)),
+        Template("atelier", Design(font = FaceFont.FINE, markers = Markers.HOURS, hands = Hands.NEEDLE, handWidth = Scale.SMALL, seconds = Seconds.SMALL_DIAL, colors = ColorSets.paper)),
+        Template("salmon", Design(numerals = Numerals.ARABIC_QUARTERS, font = FaceFont.SALON, markers = Markers.HOURS, hands = Hands.KITE, seconds = Seconds.SMALL_DIAL, surface = Surface.INNER, colors = ColorSets.salmon)),
+        Template("jetty", Design(numerals = Numerals.NONE, markers = Markers.DOUBLE, hands = Hands.BATON, surface = Surface.GROOVES, date = DateStyle.WINDOW_RIGHT, mode = dark, colors = ColorSets.deep)),
+        Template("field", Design(numerals = Numerals.HOURS_24, font = FaceFont.OSWALD, markers = Markers.FINE, hands = Hands.SWORD, mode = dark, colors = ColorSets.olive)),
+        Template("platform", Design(font = FaceFont.GROTESK, markers = Markers.BLOCK, hands = Hands.STRAIGHT, handWidth = Scale.LARGE, seconds = Seconds.LOOP, numeralSize = Scale.SMALL, colors = ColorSets.mono)),
     )
 
     fun byId(id: String): Template? = all.firstOrNull { it.id == id }
