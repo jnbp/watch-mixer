@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -70,6 +73,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -103,8 +108,10 @@ private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
     val rows = (subjects.size + columns - 1) / columns
     val padding = pagePadding(14)
     val room = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
-    val hero = (room * 0.38f).coerceIn(230.dp, 340.dp)
-    val tile = ((room - hero - ALL_HEIGHT - 8.dp * (rows + 1)) / rows).coerceIn(98.dp, 150.dp)
+    // Large letters need higher tiles.
+    val large = LocalDensity.current.fontScale.coerceIn(1f, 2f)
+    val hero = (room * 0.38f).coerceIn(230.dp, 340.dp).coerceAtLeast(200.dp * large)
+    val tile = ((room - hero - ALL_HEIGHT - 8.dp * (rows + 1)) / rows).coerceIn(98.dp * large, 150.dp * large)
     val scroll = rememberScrollState()
     ToTop(model) { scroll.animateScrollTo(0) }
     Column(Modifier.verticalScroll(scroll).padding(padding), Arrangement.spacedBy(8.dp)) {
@@ -130,7 +137,7 @@ private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
                 repeat(columns - some.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        Surface({ enter(Mood.ALL) }, Modifier.fillMaxWidth().height(ALL_HEIGHT), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Surface({ enter(Mood.ALL) }, Modifier.fillMaxWidth().heightIn(min = ALL_HEIGHT), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
             Row(Modifier.padding(horizontal = 22.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(stringResource(Mood.ALL.title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.watches, Mood.ALL.templates.size), style = MaterialTheme.typography.labelLarge)
@@ -151,8 +158,9 @@ private fun Openable(page: Any, modifier: Modifier, rest: Pose) {
             open = false
         }
     }
+    val name = stringResource(R.string.preview)
     HeroSpace(
-        page, modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = stringResource(R.string.solid_open)) { open = !open },
+        page, modifier.semantics { contentDescription = name }.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = stringResource(R.string.solid_open)) { open = !open },
         { if (open) apart() else rest },
     )
 }
@@ -213,19 +221,23 @@ private fun CategoryPage(model: AppModel, mood: Mood) {
                     items(Filter.entries) { filter -> Pill(stringResource(filter.title), filter in filters) { if (!filters.remove(filter)) { filters.removeAll(filter.against()); filters.add(filter) } } }
                 }
             }
+            if (templates.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.filter_nothing), Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             gridItems(templates, key = { it.id }) { template ->
                 val chosen = template.id == picked.id
                 val name = stringResource(templateName(template.id))
                 val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, label = "ring")
-                Box(Modifier.animateItem().border(ring, if (ring > 0.dp) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(34.dp)).semantics { selected = chosen }) {
-                    LookTile(null, model.beginning(template.design), Fields(), 1f, Modifier.semantics { contentDescription = name }) { model.picked = template }
+                Box(Modifier.animateItem().border(ring, if (ring > 0.dp) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(34.dp))) {
+                    LookTile(null, model.beginning(template.design), Fields(), 1f, Modifier.semantics { contentDescription = name; selected = chosen }) { model.picked = template }
                 }
             }
         }
     }
-    BoxWithConstraints(Modifier.padding(top = system.calculateTopPadding())) {
+    val direction = LocalLayoutDirection.current
+    BoxWithConstraints(Modifier.padding(start = system.calculateStartPadding(direction), top = system.calculateTopPadding(), end = system.calculateEndPadding(direction))) {
         val high = (maxHeight * 0.52f).coerceAtLeast(300.dp)
-        if (maxWidth > maxHeight) Row { stage(Modifier.weight(1f).padding(bottom = system.calculateBottomPadding() + 90.dp)); choices(Modifier.weight(1f)) }
+        if (maxWidth > maxHeight || maxHeight < 520.dp) Row { stage(Modifier.weight(1f).padding(bottom = system.calculateBottomPadding() + 90.dp)); choices(Modifier.weight(1f)) }
         else Column { stage(Modifier.height(high)); choices(Modifier.weight(1f)) }
     }
     if (full) AlertDialog(

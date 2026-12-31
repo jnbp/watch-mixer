@@ -294,8 +294,14 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     fun take(template: Template): Boolean {
         open(template)
         val kept = save()
+        val id = draft?.id
         close()
         if (!kept) return false
+        // It may have been there before, somewhere behind the others.
+        library.looks.firstOrNull { it.id == id }?.let {
+            moveToFront(it)
+            show(it)
+        }
         page = Page.MINE
         send()
         return true

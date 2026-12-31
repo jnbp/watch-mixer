@@ -280,8 +280,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             LabelValue.WeatherName -> 9
             is LabelValue.Digit -> 1
         }
-        val width = (label.size * (letters * 0.8f + 0.8f) * PX).roundToInt()
-        val height = (label.size * 1.6f * PX).roundToInt()
+        // Even, so that the middle falls on a whole pixel.
+        val width = (label.size * (letters * 0.8f + 0.8f) * PX / 2).roundToInt() * 2
+        val height = (label.size * 1.6f * PX / 2).roundToInt() * 2
         val place = arrayOf<Pair<String, Any>>(
             "x" to when (label.side) {
                 Side.START -> at(label.x)

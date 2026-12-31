@@ -155,7 +155,7 @@ class WatchFaceXmlTest {
     /** The dots of the digits lie exactly on dots of the surface, wherever the time stands and however large it is. */
     @Test
     fun digitsOfDotsStandInTheGrid() {
-        for (display in listOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET)) for (place in TimePlace.entries) for (size in Scale.entries) for (look in DigitLook.entries) {
+        for (display in listOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET, Display.BOTH)) for (place in TimePlace.entries) for (size in Scale.entries) for (look in DigitLook.entries) {
             val design = Design(display = display, font = FaceFont.DOTS, surface = Surface.MATRIX, timePlace = place, timeSize = size, digitLook = look, infoStyle = InfoStyle.NONE)
             val shapes = SceneBuilder(design, design.colors.dark).build().let { it.dial + it.hands }.flatMap { it.shapes }
             val grid = 2 * Scene.RADIUS / 60 * shapes.filterIsInstance<Cover>().single().scale

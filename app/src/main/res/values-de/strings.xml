@@ -478,4 +478,5 @@
     <string name="colors_salmon">Lachs</string>
     <string name="mood_retro">Retro digital</string>
     <string name="create_short">Loslegen</string>
+    <string name="filter_nothing">Dazu passt keine Uhr.</string>
 </resources>

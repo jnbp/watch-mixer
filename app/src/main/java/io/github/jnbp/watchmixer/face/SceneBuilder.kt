@@ -54,7 +54,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         // Digits stand below the centre of a dial with hands, where the small dial would be.
         design.seconds == Seconds.DIGITS && analog -> if (Field.BOTTOM in taken || display == Display.BOTH) Seconds.HAND else Seconds.DIGITS
         design.seconds != Seconds.SMALL_DIAL -> design.seconds
-        display == Display.STACKED || display.ownsDial -> Seconds.RING
+        display == Display.STACKED || display.ownsDial || design.timeAt == TimePlace.BOTTOM -> Seconds.RING
         Field.BOTTOM in taken -> if (analog) Seconds.HAND else Seconds.RING
         else -> Seconds.SMALL_DIAL
     }
@@ -383,7 +383,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     /** The time on one side, and three values on the other. */
     private fun side(): List<Layer> {
         val at = design.timeAt
-        val time = still(*if (at == TimePlace.TOP || at == TimePlace.BOTTOM) line(0f, (if (at == TimePlace.TOP) -28f else 28f) * room, 46f * timeScale * room).toTypedArray()
+        val time = still(*if (at == TimePlace.TOP || at == TimePlace.BOTTOM) line(0f, (if (at == TimePlace.TOP) -28f else 28f) * room, 46f * minOf(timeScale, 1.08f) * room).toTypedArray()
             else pile(if (at == TimePlace.LEFT) -34f else 34f, 0f, 47f / design.font.wide * timeScale * room, opaque(ink)).toTypedArray())
         if (design.infoStyle == InfoStyle.NONE) return listOf(time)
         val places = listOf(26f to -53f, 51f to 0f, 26f to 53f).map { (x, y) ->
@@ -675,7 +675,8 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 val at = design.timeAt
                 val room = if (at != TimePlace.MIDDLE) 42f else if (sides) minOf(20f, sideRoom * 0.75f) else if (ringed) 24f else if (design.surface == Surface.DAYLIGHT) 34f else if (small) 42f else 50f
                 val free = at != TimePlace.MIDDLE || (!sides && !ringed)
-                val wanted = room * if (free) timeScale else minOf(timeScale, 1f)
+                // Aside the dial is narrower, and digits beside the time need their room.
+                val wanted = room * if (at != TimePlace.MIDDLE) minOf(timeScale, 1.08f) else if (free && !small) timeScale else minOf(timeScale, 1f)
                 val y = if (moonLow) -48f else if (at == TimePlace.TOP) -40f else if (at == TimePlace.BOTTOM) 40f else if (small && sides) -4f else 0f
                 // Beside the time there is only room for the seconds as long as no field sits there.
                 val beside = small && !sides && at == TimePlace.MIDDLE
@@ -697,9 +698,16 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 pile(x, y, size, if (design.surface == Surface.TERRAIN && bold) accent else color) + if (seconds == Seconds.DIGITS && !sides)
                     listOf(Label(LabelValue.Seconds, x + (size * 0.62f + 14f) * if (at == TimePlace.RIGHT) -1 else 1, y + size * (STACK + 0.12f), size * 0.27f, color, design.font)) else emptyList()
             }
-            Display.BOTH -> listOfNotNull(smallTimeY?.let { Label(LabelValue.Time, 0f, it, 17f * timeScale, accent, design.font) })
+            Display.BOTH -> smallTime(accent)
             else -> emptyList()
         }
+    }
+
+    /** The digits of a dial that has hands as well. */
+    private fun smallTime(color: String): List<Shape> {
+        val y = smallTimeY ?: return emptyList()
+        val size = fitting(17f * timeScale)
+        return listOf(Label(LabelValue.Time, 0f, snapped(y, size), size, color, design.font))
     }
 
     /** The time in one line, with each digit in its colour. */
@@ -816,7 +824,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 // The marks of the look itself, in grey.
                 AlwaysOn.MARKERS, AlwaysOn.OUTLINE -> if (!ringed && !(dayRing && !dayRingInside)) add(Layer(Turn.NONE, marks(design.markers, "#8b918f")))
             }
-            if (display == Display.BOTH) smallTimeY?.let { add(still(Label(LabelValue.Time, 0f, it, 17f * timeScale, grey, design.font))) }
+            if (display == Display.BOTH) add(Layer(Turn.NONE, smallTime(grey)))
             addAll(if (design.alwaysOn == AlwaysOn.OUTLINE || design.alwaysOn == AlwaysOn.COLOR) pair(design.hands, color, outline = 1.6f) else thin(color))
         }
     }.filter { it.shapes.isNotEmpty() }

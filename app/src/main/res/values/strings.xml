@@ -478,4 +478,5 @@
     <string name="colors_salmon">Salmon</string>
     <string name="mood_retro">Retro digital</string>
     <string name="create_short">Start</string>
+    <string name="filter_nothing">Nothing fits all of these.</string>
 </resources>

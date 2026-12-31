@@ -152,7 +152,7 @@ private fun Rooms(model: AppModel) {
     val mix = (model.today.toEpochDay() % mixing.size).toInt()
     val first = model.library.looks.firstOrNull()?.design ?: Design()
     val wanted = when (screen) {
-        Screen.DISCOVER -> model.beginning(model.picked?.design ?: mixing[mix])
+        Screen.DISCOVER -> model.beginning((model.picked ?: model.category?.face)?.design ?: mixing[mix])
         Screen.MIXER -> draft?.design ?: first
         Screen.MINE -> model.shown?.design ?: first
         else -> first
