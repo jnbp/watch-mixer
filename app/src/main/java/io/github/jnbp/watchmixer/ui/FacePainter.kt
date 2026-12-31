@@ -64,6 +64,8 @@ data class FaceTime(
 ) {
     fun angle(turn: Turn): Float = when (turn) {
         Turn.NONE -> 0f
+        Turn.HOUR_STEP -> hour % 12 * 30f
+        Turn.DATE -> (day - 1) * 360f / 31
         Turn.HOUR -> hour % 12 * 30f + minute * 0.5f
         Turn.MINUTE -> minute * 6f
         Turn.HOUR_SMOOTH -> hour % 12 * 30f + minute * 0.5f + second / 120
@@ -123,8 +125,8 @@ class FacePainter(private val context: Context) {
     fun layer(canvas: Canvas, layer: Layer, time: FaceTime, shadow: Int? = null) = canvas.withSave {
         if (!time.shows(layer.shown)) return@withSave
         this@FacePainter.shadow = shadow
-        translate(0f, layer.y)
-        rotate(time.angle(layer.turn))
+        translate(layer.x, layer.y)
+        rotate(if (layer.back) -time.angle(layer.turn) else time.angle(layer.turn))
         layer.shapes.forEach { shape(this, it, time) }
         this@FacePainter.shadow = null
     }
@@ -158,7 +160,7 @@ class FacePainter(private val context: Context) {
             is RimArc -> {
                 val length = time.angle(shape.end) * shape.sweep / 360
                 val start = if (shape.backwards) shape.start + shape.sweep - length else shape.start
-                canvas.drawArc(shape.x - shape.r, shape.y - shape.r, shape.x + shape.r, shape.y + shape.r, start - 90, length, false, stroke(shape.width, round = true))
+                canvas.drawArc(shape.x - shape.r, shape.y - shape.r, shape.x + shape.r, shape.y + shape.r, start - 90, length, false, stroke(shape.width, shape.round))
             }
             is Label -> text(canvas, words(shape.value, time), shape.x, shape.y, shape.size, font(shape.font), shape.side)
             is Curved -> {
@@ -392,6 +394,7 @@ class FacePainter(private val context: Context) {
                 FaceFont.ROUND -> R.font.wm_round
                 FaceFont.BOOK -> R.font.wm_book
                 FaceFont.LINES -> R.font.wm_lines
+                FaceFont.TALL -> R.font.wm_tall
                 FaceFont.DOTS -> R.font.wm_dots
                 FaceFont.SEGMENTS -> R.font.wm_segments
                 FaceFont.OWN -> R.font.wm_own

@@ -2,10 +2,11 @@ package io.github.jnbp.watchmixer.face
 
 /**
  * How the time stands on the dial. The last ones share out the whole dial themselves: the time on the left,
- * four large digits, lines of text, a panel like on a digital watch, and a small time in the middle.
+ * four large digits, lines of text, a panel like on a digital watch, a small time in the middle, turning discs,
+ * hours and minutes on dials of their own, and a small clock beside two panels.
  */
 enum class Display {
-    ANALOG, DIGITAL, STACKED, BOTH, SIDE, QUARTET, LINES, PANEL, HUB;
+    ANALOG, DIGITAL, STACKED, BOTH, SIDE, QUARTET, LINES, PANEL, HUB, DISCS, REGULATOR, INSTRUMENT;
 
     val ownsDial: Boolean get() = this >= SIDE
 }
@@ -16,7 +17,7 @@ enum class TimePlace { MIDDLE, LEFT, RIGHT, TOP, BOTTOM }
 /** What becomes of the digits of the time: as they are, with a shadow, or each in a colour of its own. */
 enum class DigitLook { PLAIN, SHADOW, COLORFUL }
 
-enum class Numerals { ARABIC, ARABIC_QUARTERS, ROMAN, ROMAN_QUARTERS, MINUTES, HOURS_24, NONE }
+enum class Numerals { ARABIC, ARABIC_QUARTERS, ROMAN, ROMAN_QUARTERS, MINUTES, HOURS_24, EVEN, RADIAL, CALIFORNIA, NONE }
 
 /**
  * [resource] is the name of the font file, both in the app and in the watch face package, [wide] how much wider the time runs than usual,
@@ -26,32 +27,35 @@ enum class FaceFont(val resource: String, val wide: Float, val ink: Float) {
     JOST("wm_jost", 1f, 0.77f), OUTFIT("wm_outfit", 1f, 0.77f), BODONI("wm_bodoni", 1f, 0.66f), OSWALD("wm_oswald", 1f, 0.96f), MONO("wm_mono", 1.12f, 0.91f), FREDOKA("wm_fredoka", 1f, 0.83f),
     SALON("wm_salon", 1.2f, 1.04f), GROTESK("wm_grotesk", 1f, 0.92f), HEADLINE("wm_headline", 1f, 0.72f), FUTURE("wm_future", 1.11f, 1.27f), DISCO("wm_disco", 1f, 1.00f),
     HANDWRITING("wm_handwriting", 1f, 0.77f), FINE("wm_fine", 1f, 0.58f), BOLD("wm_bold", 1f, 1.04f), ANGULAR("wm_angular", 1f, 0.96f), COCKPIT("wm_cockpit", 1.25f, 1.49f),
-    PIXEL("wm_pixel", 1.09f, 0.63f), ROUND("wm_round", 1.16f, 1.10f), BOOK("wm_book", 1f, 0.38f), LINES("wm_lines", 1f, 0.86f),
+    PIXEL("wm_pixel", 1.09f, 0.63f), ROUND("wm_round", 1.16f, 1.10f), BOOK("wm_book", 1f, 0.38f), LINES("wm_lines", 1f, 0.86f), TALL("wm_tall", 0.78f, 0.57f),
     DOTS("wm_dots", 1.28f, 0.53f), SEGMENTS("wm_segments", 1.02f, 0.68f),
 
     /** The font file the user has loaded. The package holds a stand-in, which the phone exchanges. */
     OWN("wm_own", 1f, 1.30f),
 }
 
-enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, HOURS, DOUBLE, PEARLS, DASHES, NONE }
+enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, HOURS, DOUBLE, PEARLS, DASHES, LUME, APPLIED, SECTOR, NONE }
 
-enum class Hands { STRAIGHT, BATON, FLOATING, NEEDLE, OUTLINE, KITE, CIRCLE, SWORD, ARROW }
+enum class Hands { STRAIGHT, BATON, FLOATING, NEEDLE, OUTLINE, KITE, CIRCLE, SWORD, ARROW, LEAF, SYRINGE, INLAID, BROAD }
 
 enum class Seconds { HAND, RING, DOT, SMALL_DIAL, LOOP, DIGITS, SEGMENTS, NONE }
 
-enum class Surface { PLAIN, SPLIT, RAYS, INNER, HOLES, GROOVES, SWEEP, GRADIENT, EDGE, BRUSHED, WOOD, HILLS, MOUNTAINS, SEA, CITY, MATRIX, TERRAIN, BLOSSOM, DAYLIGHT, FULL_MOON, PHOTO, PHOTOS }
+enum class Surface { PLAIN, SPLIT, RAYS, INNER, HOLES, GROOVES, SWEEP, GRADIENT, EDGE, BRUSHED, WOOD, HILLS, MOUNTAINS, SEA, CITY, MATRIX, TERRAIN, BLOSSOM, DAYLIGHT, FULL_MOON, FAN, SWIRL, BUBBLES, SPRAY, WAVES, STRIPES, HAMMERED, STARS, FLOWERS, SMOKE, DUO, GEARS, PHOTO, PHOTOS }
 
 /** What the line along the rim shows. */
 enum class Rim { NONE, BATTERY, STEPS, BOTH, DAY }
 
+/** A wide ring at the edge: for diving, with minutes, day and night in 24 hours, the days of the month, or many fields in two colours. */
+enum class Bezel { NONE, DIVER, MINUTES, DAY_NIGHT, MONTH, WHEEL }
+
 /** What runs around the middle of the dial. */
 enum class Around { NONE, HOURS_24, WEATHER, APPS, APPS_COLORFUL }
 
-/** How the values of the look are written: along the rim, in circles or as plain text. */
-enum class InfoStyle { NONE, ARC, CIRCLES, TEXT }
+/** How the values of the look are shown: along the rim, in circles, as plain text, or on small dials with a hand, also in the opposite colours. */
+enum class InfoStyle { NONE, ARC, CIRCLES, TEXT, DIALS, DIALS_STRONG }
 
 /** A value that belongs to the look itself, other than the fields, which are the same in every look. */
-enum class Info { NONE, DATE, MONTH, BATTERY, STEPS, TEMPERATURE, WEATHER, SECONDS }
+enum class Info { NONE, DATE, MONTH, BATTERY, STEPS, TEMPERATURE, WEATHER, SECONDS, TIME }
 
 /** One more thing on the dial, above or below the centre. */
 enum class Extra { NONE, WEATHER, MOON, WEEKDAYS }
@@ -98,6 +102,9 @@ data class Design(
     val date: DateStyle = DateStyle.NONE,
     val rim: Rim = Rim.NONE,
     val extra: Extra = Extra.NONE,
+    val bezel: Bezel = Bezel.NONE,
+    /** A few words of the user on the dial, where otherwise a name stands. */
+    val inscription: String = "",
     val digitLook: DigitLook = DigitLook.PLAIN,
     val timePlace: TimePlace = TimePlace.MIDDLE,
     val timeSize: Scale = Scale.NORMAL,
@@ -127,11 +134,14 @@ data class Design(
     val depth: Boolean = false,
 ) {
     init {
-        require(infos.size == INFOS.size && photo in 0 until MAX_PHOTOS && photos in 1..MAX_PHOTOS)
+        require(inscription.length <= MAX_INSCRIPTION && infos.size == INFOS.size && photo in 0 until MAX_PHOTOS && photos in 1..MAX_PHOTOS)
     }
 
     /** The ring that there is room for: large times leave none. */
     val ring: Around get() = if (display == Display.HUB || !display.ownsDial) around else Around.NONE
+
+    /** The ring at the edge, where the display leaves room for it. */
+    val bezelShown: Bezel get() = if (ring == Around.WEATHER || ring == Around.APPS || ring == Around.APPS_COLORFUL || display in setOf(Display.LINES, Display.PANEL, Display.DISCS, Display.INSTRUMENT)) Bezel.NONE else bezel
 
     /** The place the time really has on this display. */
     val timeAt: TimePlace get() = when {
@@ -146,7 +156,8 @@ data class Design(
 
     /** So many of the [infos] have a place. */
     val infoPlaces: Int get() = when (display) {
-        Display.HUB -> 2
+        Display.HUB, Display.DISCS, Display.INSTRUMENT -> 2
+        Display.REGULATOR -> 0
         Display.SIDE -> if (infoStyle == InfoStyle.ARC) 4 else 3
         else -> if (ring == Around.WEATHER || ring == Around.APPS || ring == Around.APPS_COLORFUL) 0 else 4
     }
@@ -161,6 +172,7 @@ data class Design(
     companion object {
         /** The package holds stand-ins for this many photos. */
         const val MAX_PHOTOS = 4
+        const val MAX_INSCRIPTION = 16
         val INFOS = listOf(Info.DATE, Info.BATTERY, Info.STEPS, Info.TEMPERATURE)
     }
 }
@@ -192,7 +204,18 @@ object ColorSets {
     val olive = set("olive", "#e6e6d6", "#2c3022", "#8f5226", "#2c3022", "#e9e6d2", "#dd9f5b")
     val salmon = set("salmon", "#e9bfa6", "#2c1f1a", "#7a3324", "#3a2620", "#f0cdb8", "#e6a382")
 
-    val all = listOf(ink, mist, midnight, forest, copper, lagoon, plum, stone, paper, signal, walnut, black, harbour, amber, glass, clay, glacier, mono, liquid, gold, steel, ember, deep, olive, salmon)
+    val petrol = set("petrol", "#dcebed", "#0f3f4b", "#8f4a2c", "#0f4a58", "#e9f1f1", "#e0b27c")
+    val bottle = set("bottle", "#e2ebe2", "#123d2a", "#8a5a1e", "#12402c", "#eef1e6", "#d9b46a")
+    val cherry = set("cherry", "#f3e4e2", "#5a1a1e", "#5a1a1e", "#6e1f25", "#f6ebe6", "#e3c08c")
+    val violet = set("violet", "#ebe6f2", "#37265c", "#6a4aa0", "#1b1230", "#e6dcf6", "#9a7fd0")
+    val champagne = set("champagne", "#efe3c8", "#3a2d18", "#8a6420", "#2a2114", "#ecd9ae", "#cda75c")
+    val rose = set("rose", "#f4dfd8", "#54302a", "#a8584a", "#160e0e", "#f3d5cc", "#d9958a")
+    val bronze = set("bronze", "#e6ddd6", "#2b2420", "#8a5a3c", "#171311", "#e0cdbd", "#b98a68")
+    val sky = set("sky", "#cfe0ec", "#143049", "#a63c34", "#2b5f8c", "#f1f4f3", "#e59a86")
+    val avocado = set("avocado", "#c9d48c", "#22361f", "#3d6a35", "#22361f", "#dbe3ab", "#a9bf62")
+    val sunset = set("sunset", "#f3c9a4", "#4a1d12", "#a83c1e", "#5a1f12", "#f8dcc0", "#eb9552")
+
+    val all = listOf(ink, mist, midnight, forest, copper, lagoon, plum, stone, paper, signal, walnut, black, harbour, amber, glass, clay, glacier, mono, liquid, gold, steel, ember, deep, olive, salmon, petrol, bottle, cherry, violet, champagne, rose, bronze, sky, avocado, sunset)
 
     const val OWN = "own"
 

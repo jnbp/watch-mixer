@@ -34,9 +34,9 @@ def strings(folder):
     return {e.get("name"): (e.text or "").replace("\\'", "'") for e in tree.getroot()}
 
 
-def find(text):
+def find(text, tries=5):
     """The middle of the first element with this text or description, or None."""
-    for _ in range(5):
+    for _ in range(tries):
         try:
             # The emulator sometimes loses its connection for a moment.
             shell("uiautomator dump /sdcard/ui.xml || true")
@@ -81,6 +81,16 @@ def scroll():
     """Brings the small looks out from under the page bar."""
     shell("input swipe 540 1700 540 900 400")
     time.sleep(1.5)
+
+
+def seek(text):
+    """Looks for a look further down the list."""
+    for _ in range(12):
+        if find(text, tries=1):
+            break
+        shell("input swipe 540 1750 540 1250 400")
+        time.sleep(1)
+    tap(text)
 
 
 def seed():
@@ -175,13 +185,13 @@ def main(apk, out):
         tap(text["surface_photo"])
         shot("own_photo")
         # The bar only shows the neighbours of the chosen part, so it goes step by step.
-        for part in ("colors", "seconds", "rim", "around"):
+        for part in ("colors", "seconds", "rim", "bezel", "inscription", "around"):
             tap(text[f"part_{part}"])
         shot("rings")
         tap(text["part_infos"])
         tap(text["infos_circles"])
         shot("values")
-        for part in ("around", "rim", "seconds", "phone_colors"):
+        for part in ("around", "inscription", "bezel", "rim", "seconds", "phone_colors"):
             tap(text[f"part_{part}"])
         tap(text["part_colors"])
         tap(text["colors_mix"])
@@ -215,14 +225,17 @@ def main(apk, out):
         tap(text["back"])
         tap(text["mood_retro"])
         shot("retro")
-        for _ in range(3):
-            scroll()
-        tap(text["look_ember"])
-        shot("retro_ember")
-        for _ in range(4):
-            shell("input swipe 540 1400 540 2200 300")
-        time.sleep(1)
-        tap(text["look_dots"])
+        seek(text["look_field_unit"])
+        shot("retro_unit")
+        tap(text["back"])
+        for subject, look in (("sport", "panda"), ("special", "clockwork"), ("elegant", "opera"), ("light", "breath")):
+            tap(text[f"mood_{subject}"])
+            shot(subject)
+            seek(text[f"look_{look}"])
+            shot(look)
+            tap(text["back"])
+        tap(text["mood_retro"])
+        seek(text["look_dots"])
         tap(text["adapt"])
         tap(text["part_display"])
         shot("dots")

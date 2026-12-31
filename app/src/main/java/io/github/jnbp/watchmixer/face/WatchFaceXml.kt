@@ -187,19 +187,28 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             false -> " && ![$source.IS_DAY]"
         }
 
+    /** Texts and signs do not turn by themselves, so the group around them does. */
     private fun shapes(layer: Layer) {
+        if (layer.turn == Turn.NONE || layer.shapes.none { it is Curved || it is Label || it is Sign }) return drawn(layer)
+        tag("Group", "name" to "turning", "x" to (layer.x * PX).roundToInt(), "y" to (layer.y * PX).roundToInt(), "width" to SIZE, "height" to SIZE, "pivotX" to 0.5f, "pivotY" to 0.5f) {
+            turn(layer.turn, layer.back)
+            drawn(Layer(Turn.NONE, layer.shapes))
+        }
+    }
+
+    private fun drawn(layer: Layer) {
         val plain = mutableListOf<Shape>()
         fun flush() {
             if (plain.isEmpty()) return
-            tag("PartDraw", "x" to 0, "y" to (layer.y * PX).roundToInt(), "width" to SIZE, "height" to SIZE, "pivotX" to 0.5f, "pivotY" to 0.5f) {
-                turn(layer.turn)
+            tag("PartDraw", "x" to (layer.x * PX).roundToInt(), "y" to (layer.y * PX).roundToInt(), "width" to SIZE, "height" to SIZE, "pivotX" to 0.5f, "pivotY" to 0.5f) {
+                turn(layer.turn, layer.back)
                 plain.forEach(::draw)
             }
             plain.clear()
         }
         for (shape in layer.shapes) {
             when (shape) {
-                is Label -> { flush(); label(shape, layer.y) }
+                is Label -> { flush(); label(shape, layer.x, layer.y) }
                 is Picture -> { flush(); picture(shape, layer.turn) }
                 is Cover -> { flush(); cover(shape, layer.turn) }
                 is Curved -> { flush(); curved(shape) }
@@ -210,12 +219,14 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         flush()
     }
 
-    private fun turn(turn: Turn) {
-        if (turn != Turn.NONE) tag("Transform", "target" to "angle", "value" to angle(turn))
+    private fun turn(turn: Turn, back: Boolean = false) {
+        if (turn != Turn.NONE) tag("Transform", "target" to "angle", "value" to if (back) "360 - (${angle(turn)})" else angle(turn))
     }
 
     private fun angle(turn: Turn) = when (turn) {
         Turn.NONE -> "0"
+        Turn.HOUR_STEP -> "[HOUR_0_11] * 30"
+        Turn.DATE -> "([DAY] - 1) * 360 / 31"
         Turn.HOUR -> "[HOUR_0_11] * 30 + [MINUTE] * 0.5"
         Turn.MINUTE -> "[MINUTE] * 6"
         Turn.HOUR_SMOOTH -> "[HOUR_0_11] * 30 + [MINUTE] * 0.5 + [SECOND] / 120"
@@ -253,7 +264,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 arc(
                     shape.x, shape.y, shape.r, if (shape.backwards) far else shape.start, if (shape.backwards || full) far else shape.start,
                     if (shape.backwards) "startAngle" else "endAngle", if (full) null else if (shape.backwards) "${number(far)} - $grown" else "${number(shape.start)} + $grown",
-                ) { tag("Stroke", "color" to shape.color, "thickness" to shape.width * PX, "cap" to "ROUND") }
+                ) { tag("Stroke", "color" to shape.color, "thickness" to shape.width * PX, "cap" to if (shape.round) "ROUND" else "BUTT") }
             }
             is Label, is Picture, is Cover, is Curved, is Sign -> error("Not part of a drawing")
         }
@@ -269,7 +280,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private fun box(type: String, x: Float, y: Float, width: Float, height: Float, vararg more: Pair<String, Any>, paint: () -> Unit) =
         tag(type, "x" to at(x), "y" to at(y), "width" to width * PX, "height" to height * PX, *more, content = paint)
 
-    private fun label(label: Label, offset: Float) {
+    private fun label(label: Label, across: Float, offset: Float) {
         val letters = when (val value = label.value) {
             is LabelValue.Fixed -> value.text.length
             LabelValue.Hours, LabelValue.Minutes, LabelValue.Seconds, LabelValue.Day, is LabelValue.HourAhead -> 2
@@ -285,9 +296,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         val height = (label.size * 1.6f * PX / 2).roundToInt() * 2
         val place = arrayOf<Pair<String, Any>>(
             "x" to when (label.side) {
-                Side.START -> at(label.x)
-                Side.CENTER -> at(label.x) - width / 2f
-                Side.END -> at(label.x) - width
+                Side.START -> at(label.x + across)
+                Side.CENTER -> at(label.x + across) - width / 2f
+                Side.END -> at(label.x + across) - width
             }.roundToInt(), "y" to (at(label.y + offset) - height / 2f).roundToInt(), "width" to width, "height" to height,
         )
         val font = arrayOf<Pair<String, Any>>("family" to label.font.resource, "size" to label.size * PX, "color" to label.color)

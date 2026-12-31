@@ -125,7 +125,7 @@ object LibraryJson {
         JSONObject()
             .put("display", display.name).put("numerals", numerals.name).put("font", font.name).put("markers", markers.name)
             .put("hands", hands.name).put("seconds", seconds.name).put("surface", surface.name).put("date", date.name)
-            .put("rim", rim.name).put("extra", extra.name).put("numeralSize", numeralSize.name).put("handLength", handLength.name).put("handWidth", handWidth.name)
+            .put("rim", rim.name).put("extra", extra.name).put("bezel", bezel.name).put("inscription", inscription).put("numeralSize", numeralSize.name).put("handLength", handLength.name).put("handWidth", handWidth.name)
             .put("alwaysOn", alwaysOn.name).put("mode", mode.name)
             .put("colors", colors(colors))
             .put("phoneColors", phoneColors.name).put("black", black).put("glide", glide).put("depth", depth)
@@ -147,6 +147,8 @@ object LibraryJson {
             date = json.choice("date", standard.date),
             rim = json.choice("rim", standard.rim),
             extra = json.choice("extra", standard.extra),
+            bezel = json.choice("bezel", standard.bezel),
+            inscription = json.optString("inscription").take(Design.MAX_INSCRIPTION),
             numeralSize = json.choice("numeralSize", standard.numeralSize),
             handLength = json.choice("handLength", standard.handLength),
             handWidth = json.choice("handWidth", standard.handWidth),

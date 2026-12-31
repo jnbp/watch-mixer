@@ -98,7 +98,7 @@ class WatchFaceXmlTest {
         for (part in listOf("hands", "numerals")) assertTrue(part, part in offered(Design()) && part !in digital)
         assertTrue("digitLook" in digital && "digitLook" !in offered(Design()))
         // Every template can be changed back to what it is.
-        for (template in Templates.all) for (part in parts) assertEquals("${template.id}, ${part.id}", 1, part.different(template.design, draw).count { it.isIn(template.design) })
+        for (template in Templates.all) for (part in parts.filter { it.choices.isNotEmpty() }) assertEquals("${template.id}, ${part.id}", 1, part.different(template.design, draw).count { it.isIn(template.design) })
         val seconds = parts.first { it.id == "seconds" }
         assertTrue(seconds.different(Design(display = Display.DIGITAL, seconds = Seconds.RING), draw).size < seconds.choices.size)
     }
@@ -119,7 +119,7 @@ class WatchFaceXmlTest {
         val screen = PI * Scene.RADIUS * Scene.RADIUS
         for (font in FaceFont.entries) {
             // Java does not open the fonts drawn for this app.
-            if (font !in setOf(FaceFont.OWN, FaceFont.DOTS, FaceFont.SEGMENTS)) {
+            if (font !in setOf(FaceFont.OWN, FaceFont.DOTS, FaceFont.SEGMENTS, FaceFont.TALL)) {
                 val glyphs = Font.createFont(Font.TRUETYPE_FONT, File("../shared/res/font/${font.resource}.ttf")).deriveFont(400f)
                 val ink = "0123456789".associateWith { digit ->
                     val image = BufferedImage(800, 900, BufferedImage.TYPE_BYTE_GRAY)
@@ -188,6 +188,18 @@ class WatchFaceXmlTest {
         assertEquals(0, SceneBuilder(stacked.copy(timePlace = TimePlace.RIGHT), stacked.colors.dark, fields).build().fields.sources.size)
     }
 
+    /** Texts do not turn by themselves in the format, and the words of the user may hold any sign. */
+    @Test
+    fun discsTurnAndWordsAreEscaped() {
+        fun xml(design: Design) = WatchFaceXml(FaceSpec(listOf(Look("look", design))), "app").write()
+        val discs = xml(Design(display = Display.DISCS))
+        assertTrue(Regex("<Group name=\"turning\"[^>]*>\\s*<Transform target=\"angle\" value=\"360 - ").findAll(discs).count() >= 2)
+        val words = xml(Design(inscription = "Tom & <Kim>"))
+        assertTrue(words.contains("Tom &amp; &lt;Kim"))
+        // Where the hours stand above, there is no place for words.
+        assertFalse(xml(Design(display = Display.REGULATOR, inscription = "Hello")).contains("Hello"))
+    }
+
     @Test
     fun theFieldsStepBackAtRest() {
         fun slot(resting: Boolean) = WatchFaceXml(FaceSpec(listOf(Look("look", Design())), Fields(mapOf(Field.LEFT to FieldSource.STEPS), resting = resting)), "app").write().substringAfter("<ComplicationSlot").substringBefore("<Complication ")
@@ -214,6 +226,6 @@ class WatchFaceXmlTest {
 
     @Test
     fun everyTemplateIsMadeOfChoicesInTheMixer() {
-        for (template in Templates.all) for (part in parts) assertEquals("${template.id}, ${part.id}", 1, part.choices.count { it.isIn(template.design) })
+        for (template in Templates.all) for (part in parts.filter { it.choices.isNotEmpty() }) assertEquals("${template.id}, ${part.id}", 1, part.choices.count { it.isIn(template.design) })
     }
 }

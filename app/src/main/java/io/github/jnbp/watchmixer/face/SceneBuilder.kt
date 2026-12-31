@@ -30,6 +30,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private val fields = if (design.fieldsShown && timeField !in allFields.sources) allFields else allFields.copy(sources = emptyMap())
     private val display = design.display
     private val analog = display == Display.ANALOG || display == Display.BOTH
+    private val bezel = design.bezelShown
 
     /** Forecast and apps lie where otherwise marks and numerals are. */
     private val ringed = design.ring != Around.NONE && design.ring != Around.HOURS_24
@@ -53,6 +54,8 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private val seconds = when {
         // Digits stand below the centre of a dial with hands, where the small dial would be.
         design.seconds == Seconds.DIGITS && analog -> if (Field.BOTTOM in taken || display == Display.BOTH) Seconds.HAND else Seconds.DIGITS
+        // Hours above, seconds below, and the long hand in the middle is the one of the minutes.
+        display == Display.REGULATOR && design.seconds in setOf(Seconds.HAND, Seconds.LOOP, Seconds.SMALL_DIAL) -> Seconds.SMALL_DIAL
         design.seconds != Seconds.SMALL_DIAL -> design.seconds
         display == Display.STACKED || display.ownsDial || design.timeAt == TimePlace.BOTTOM -> Seconds.RING
         Field.BOTTOM in taken -> if (analog) Seconds.HAND else Seconds.RING
@@ -74,13 +77,13 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private val belowTaken = design.date != DateStyle.NONE && !dateRight
     private val extraY: Float? = when {
         design.extra == Extra.NONE || display == Display.STACKED || full -> null
-        upperFree && smallTimeY != -34f -> if (crowded) -36f else -46f
+        upperFree && smallTimeY != -34f && design.inscription.isBlank() -> if (crowded) -36f else -46f
         lowerFree && smallTimeY != 34f && !belowTaken -> if (crowded) 38f else 46f
         else -> null
     }
     private val dateY: Float? = when {
         lowerFree && smallTimeY != 34f -> if (crowded) 38f else 46f
-        upperFree && smallTimeY != -34f && extraY == null -> -36f
+        upperFree && smallTimeY != -34f && extraY == null && design.inscription.isBlank() -> -36f
         else -> null
     }
     private val dateMiddle = !full && design.date != DateStyle.NONE && display != Display.STACKED && (design.date != DateStyle.WINDOW_RIGHT || !analog) && dateY != null
@@ -89,12 +92,15 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private val sideRoom = (fields.edge - fields.size) / PIXELS - 3f
 
     /** The line along the rim lies outside of everything, or inside of the seconds if they run there too. */
-    private val rimR = if (seconds == Seconds.RING || seconds == Seconds.SEGMENTS) 86.5f else 91.5f
+    private val rimR = (if (seconds == Seconds.RING || seconds == Seconds.SEGMENTS) 86.5f else 91.5f) - if (bezel == Bezel.NONE) 0f else 16f
+
+    /** The seconds along the rim, inside of a wide ring. */
+    private val secondsR = if (bezel == Bezel.NONE) 91.5f else 75.5f
 
     private val arched get() = if (display == Display.QUARTET) design.infoStyle != InfoStyle.NONE else design.infoStyle == InfoStyle.ARC && (infos.isNotEmpty() || display == Display.SIDE)
 
     /** Marks and numerals move in to make room for that line. */
-    private val room = ((if (design.rim == Rim.NONE) 91f else rimR - 3.5f) - if (arched) 9.5f else 0f) / 91f
+    private val room = ((if (design.rim == Rim.NONE) (if (bezel == Bezel.NONE) 91f else if (seconds == Seconds.RING || seconds == Seconds.SEGMENTS) 72f else 76f) else rimR - 3.5f) - if (arched) 9.5f else 0f) / 91f
 
     private val smooth = if (design.glide) Turn.SECOND_SMOOTH else Turn.SECOND
 
@@ -109,11 +115,12 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         // Wider than the screen, so a shifted dial never shows an edge.
         add(still(Disc(0f, 0f, 100f, opaque(palette.dial))))
         addAll(surface())
+        addAll(bezel())
     }
 
     private fun dial(): List<Layer> = buildList {
         add(still(*rim().toTypedArray()))
-        if (!ringed && !(dayRing && !dayRingInside)) add(Layer(Turn.NONE, marks(design.markers, ink)))
+        if (!ringed && display != Display.DISCS && !(dayRing && !dayRingInside)) add(Layer(Turn.NONE, marks(design.markers, ink)))
         addAll(around())
         if (analog) add(Layer(Turn.NONE, numerals(design.numerals, opaque(ink))))
         add(Layer(Turn.NONE, date()))
@@ -122,6 +129,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             add(Layer(Turn.NONE, ticks(12, 16f, 4f, 0.06f, opaque(ink), trim = false), y = SMALL_Y))
         }
         addAll(extra())
+        add(Layer(Turn.NONE, inscription()))
         addAll(infos())
         if (display.ownsDial) addAll(ownDial()) else add(Layer(Turn.NONE, digits()))
     }.filter { it.shapes.isNotEmpty() }
@@ -164,6 +172,30 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 if (moonLow && display == Display.DIGITAL) moon(moonY, moonR, light = "#fff1ede0", dark = blend(palette.dial, "#8a877e", 0.4f))
                 else moon(moonY, moonR, light = blend(palette.dial, if (darkDial) "#d8d4c8" else "#8f8a7c", 0.4f), dark = blend(palette.dial, if (darkDial) "#d8d4c8" else "#8f8a7c", 0.16f))
                 ) + still(*CRATERS.map { (x, y, r) -> Disc(x * moonR, moonY + y * moonR, r * moonR, tint(palette.dial, 0x24)) }.toTypedArray())
+            Surface.FAN -> listOf(still(Cover("wm_fan_1", blend(palette.dial, ink, 0.32f)), Cover("wm_fan_2", blend(palette.dial, palette.accent, 0.46f)), Cover("wm_brushed", tint(ink, 0xb0))))
+            Surface.SWIRL -> listOf(still(Cover("wm_swirl", blend(palette.dial, ink, 0.42f))))
+            Surface.BUBBLES -> listOf(still(Cover("wm_smoke", tint(palette.accent, 0xb0)), Cover("wm_bubbles_1", blend(palette.dial, palette.accent, 0.72f)), Cover("wm_bubbles_2", blend(palette.accent, ink, 0.25f))))
+            Surface.SPRAY -> listOf(still(Cover("wm_spray", blend(palette.dial, palette.accent, 0.75f))))
+            Surface.WAVES -> listOf(still(Cover("wm_waves", blend(palette.dial, ink, 0.34f))))
+            Surface.STRIPES -> listOf(still(Cover("wm_stripes", blend(palette.dial, ink, 0.4f))))
+            Surface.HAMMERED -> listOf(still(Cover("wm_hammered", blend(palette.dial, palette.accent, 0.8f))))
+            Surface.STARS -> listOf(still(Cover("wm_stars", blend(palette.dial, ink, 0.8f))))
+            Surface.FLOWERS -> listOf(still(Cover("wm_flower_1", blend(palette.dial, palette.accent, 0.75f)), Cover("wm_flower_2", blend(palette.accent, ink, 0.45f))))
+            Surface.SMOKE -> listOf(still(Cover("wm_smoke", blend(palette.dial, if (darkDial) ink else palette.accent, 0.75f))))
+            Surface.DUO -> listOf(still(Slice(100f, 118f, 298f, blend(palette.dial, palette.accent, 0.42f))))
+            Surface.GEARS -> {
+                // Numerals need the room around them.
+                val part = if (crowded) 0.76f else 1f
+                fun gear(x: Float, y: Float, size: Float, color: String, turn: Turn, back: Boolean) = Layer(turn, listOf(Sign("wm_gear", 0f, 0f, size * part, color)), x = x * part, y = y * part, back = back)
+                val metal = blend(palette.dial, palette.accent, 0.62f)
+                listOf(
+                    still(Disc(0f, 0f, 62f * part, blend(palette.dial, "#000000", 0.3f)), Ring(0f, 0f, 62f * part, 1.6f, metal)),
+                    gear(-22f, -18f, 66f, blend(palette.dial, palette.accent, 0.36f), Turn.MINUTE_SMOOTH, false),
+                    gear(24f, 12f, 52f, metal, smooth, true),
+                    gear(-12f, 32f, 40f, blend(palette.dial, ink, 0.45f), smooth, false),
+                    still(*listOf(-22f to -18f, 24f to 12f, -12f to 32f).map { (x, y) -> Disc(x * part, y * part, 2.6f * part, blend(palette.accent, ink, 0.5f)) }.toTypedArray()),
+                )
+            }
             // A veil in the colour of the dial keeps the marks readable.
             Surface.PHOTO -> listOf(still(Cover(Cover.photo(design.photo), "#ffffffff")), veil())
             Surface.PHOTOS -> List(design.photos) { index ->
@@ -197,6 +229,68 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         ),
         still(Cover("${name}_1", blend(palette.dial, ink, 0.12f)), Cover("${name}_2", blend(palette.dial, ink, 0.22f)), Cover("${name}_3", blend(palette.dial, ink, 0.34f))),
     )
+
+    /** Dial or ink, whichever reads better on [fill]. */
+    private fun on(fill: String): String {
+        val plain = "#" + fill.takeLast(6)
+        return opaque(if (Colors.contrast(plain, palette.ink) >= Colors.contrast(plain, palette.dial)) palette.ink else palette.dial)
+    }
+
+    /** The wide ring at the edge. It reaches beyond the screen, like the dial. */
+    private fun bezel(): List<Layer> {
+        val soft = blend(palette.dial, ink, 0.13f)
+        val strong = blend(palette.accent, palette.dial, 0.12f)
+        fun band(color: String) = Ring(0f, 0f, 89f, 22f, color)
+        fun strokes(count: Int, r: Float, long: Float, color: String, skip: (Int) -> Boolean) = List(count) { it }.filterNot(skip).map { index ->
+            val (x1, y1) = point(r - long / 2, index * 360f / count)
+            val (x2, y2) = point(r + long / 2, index * 360f / count)
+            Line(x1, y1, x2, y2, 1.4f, color)
+        }
+        fun words(count: Int, size: Float, color: String, word: (Int) -> String?) = List(count) { index -> word(index)?.let { Curved(LabelValue.Fixed(it), 86f - size * 0.36f, index * 360f / count, size, color, text) } }.filterNotNull()
+        val edge = Ring(0f, 0f, 78f, 0.8f, tint(ink, 0x50))
+        return when (bezel) {
+            Bezel.NONE -> emptyList()
+            Bezel.DIVER -> on(strong).let { color ->
+                listOf(still(band(strong), edge, *strokes(12, 86f, 7f, color) { it % 2 == 0 }.toTypedArray(), Sign("wm_triangle", 0f, -86f, 11f, color), *words(6, 11f, color) { if (it == 0) null else "${it * 10}" }.toTypedArray()))
+            }
+            Bezel.MINUTES -> on(soft).let { color ->
+                listOf(still(band(soft), edge, *strokes(60, 85.5f, 5f, tint(color.removeRange(1, 3), 0x99)) { it % 5 == 0 }.toTypedArray(), *words(12, 8.5f, color) { if (it == 0) "60" else "${it * 5}".padStart(2, '0') }.toTypedArray()))
+            }
+            Bezel.DAY_NIGHT -> listOf(
+                still(
+                    RimArc(89f, 22f, strong, Turn.FULL, 90f, 180f, round = false), RimArc(89f, 22f, soft, Turn.FULL, 270f, 180f, round = false), edge,
+                    // Both colours meet at the sixth and the eighteenth hour, where a number would be hard to read.
+                    *List(12) { it }.filter { it % 6 != 3 }.map { index -> Curved(LabelValue.Fixed(if (index == 0) "24" else "${index * 2}"), 82.6f, index * 30f, 9.5f, on(if (index in 4..8) strong else soft), text) }.toTypedArray(),
+                ),
+                // A hand would cross the digits.
+                Layer(Turn.DAY, listOf(if (analog) Picture(PictureHand.ARROW_MINUTE, accent, 0.92f, 0.85f) else Disc(0f, -78f, 3.6f, opaque(ink)))),
+            )
+            Bezel.MONTH -> on("#" + accent.takeLast(6)).let { color ->
+                listOf(
+                    still(band(soft), edge, *words(31, 6.6f, on(soft)) { "${it + 1}" }.toTypedArray()),
+                    Layer(Turn.DATE, listOf(Disc(0f, -86f, 7f, accent), Curved(LabelValue.Day, 83.3f, 0f, 7.6f, color, text))),
+                )
+            }
+            Bezel.WHEEL -> listOf(
+                still(
+                    *List(30) { index -> RimArc(89f, 22f, if (index == 0) opaque(ink) else if (index % 2 == 0) strong else soft, Turn.FULL, index * 12f - 6f, 12.2f, round = false) }.toTypedArray(), edge,
+                    *List(30) { index -> Curved(LabelValue.Fixed(if (index == 0) "60" else "${index * 2}"), 83.2f, index * 12f, 7.4f, if (index == 0) opaque(palette.dial) else on(if (index % 2 == 0) strong else soft), text) }.toTypedArray(),
+                ),
+            )
+        }
+    }
+
+    /** The words of the user, above the centre or, if something else is there, below it. */
+    private fun inscription(): List<Shape> {
+        val words = design.inscription.trim()
+        if (words.isEmpty()) return emptyList()
+        val size = minOf(8.5f, 74f / (words.length * 0.62f * text.wide))
+        fun at(y: Float) = listOf(Label(LabelValue.Fixed(words), 0f, y, size, opaque(ink), text))
+        if (display == Display.PANEL) return at(-58f)
+        if (full || display == Display.STACKED) return emptyList()
+        val far = if (analog) (if (crowded) 36f else 40f) * room else 44f
+        return if (upperFree && smallTimeY != -34f) at(-far) else if (lowerFree && smallTimeY != 34f && !dateMiddle) at(far) else emptyList()
+    }
 
     // ---- values of the watch ----
 
@@ -310,25 +404,25 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     // ---- values of the look ----
 
     /** The font for words and values. Some fonts are made for digits only. */
-    private val text = if (design.font == FaceFont.SEGMENTS) FaceFont.MONO else if (design.font == FaceFont.LINES) FaceFont.OUTFIT else design.font
+    private val text = if (design.font == FaceFont.SEGMENTS) FaceFont.MONO else if (design.font == FaceFont.LINES || design.font == FaceFont.TALL) FaceFont.OUTFIT else design.font
 
     /** The font of the look for more than digits. */
-    private val letters = if (design.font == FaceFont.SEGMENTS) FaceFont.MONO else design.font
+    private val letters = if (design.font == FaceFont.SEGMENTS) FaceFont.MONO else if (design.font == FaceFont.TALL) FaceFont.OUTFIT else design.font
 
     private fun infos(): List<Layer> = when (design.infoStyle) {
         InfoStyle.NONE -> emptyList()
         InfoStyle.ARC -> infos.flatMap { (place, info) -> arc(place, info) }
-        InfoStyle.CIRCLES, InfoStyle.TEXT -> infos.flatMap { (place, info) ->
+        else -> infos.flatMap { (place, info) ->
             val r = fields.size / PIXELS / 2
             val (x, y) = point(fields.edge / PIXELS - r, place.hour * 30f)
-            if (design.infoStyle == InfoStyle.CIRCLES) circle(info, x, y, r) else written(info, x, y, 12f)
+            if (design.infoStyle == InfoStyle.TEXT) written(info, x, y, 12f) else rounded(info, x, y, r)
         }
     }
 
     /** Along the rim. At the bottom the text runs straight, so that nobody has to read it upside down. */
     private fun arc(place: Field, info: Info): List<Layer> {
         val value = value(info) ?: return emptyList()
-        val r = if (design.rim == Rim.NONE && seconds != Seconds.RING && seconds != Seconds.SEGMENTS) 82f else rimR - 10f
+        val r = if (bezel == Bezel.NONE && design.rim == Rim.NONE && seconds != Seconds.RING && seconds != Seconds.SEGMENTS) 82f else rimR - 10f
         val shape = if (place == Field.BOTTOM) Label(value, 0f, r + 2f, 9f, opaque(ink), text) else Curved(value, r, place.hour * 30f, 9f, opaque(ink), text)
         return listOf(Layer(Turn.NONE, listOf(shape), shown = known(info)))
     }
@@ -338,12 +432,49 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         return listOf(Layer(Turn.NONE, listOf(Label(value, x, y, size, color, font, side)), shown = known(info)))
     }
 
+    private fun rounded(info: Info, x: Float, y: Float, r: Float): List<Layer> = when (design.infoStyle) {
+        InfoStyle.DIALS -> gauge(info, x, y, r, strong = false)
+        InfoStyle.DIALS_STRONG -> gauge(info, x, y, r, strong = true)
+        else -> circle(info, x, y, r)
+    }
+
+    /** A small dial with a hand. What has no scale stays a number. */
+    private fun gauge(info: Info, x: Float, y: Float, r: Float, strong: Boolean): List<Layer> {
+        val turn = when (info) {
+            Info.BATTERY -> Turn.BATTERY
+            Info.STEPS -> Turn.STEPS
+            Info.SECONDS -> smooth
+            Info.TIME -> Turn.DAY
+            else -> return circle(info, x, y, r, strong)
+        }
+        val ground = if (strong) palette.ink else blend(palette.dial, ink, 0.1f).removeRange(1, 3)
+        val color = if (strong) opaque(palette.dial) else opaque(ink)
+        val soft = blend(ground, "#" + color.takeLast(6), 0.6f)
+        // Tens for the percent, and fives for the seconds.
+        val count = if (turn == Turn.BATTERY || turn == Turn.STEPS) 10 else 12
+        val sign = when (info) {
+            Info.BATTERY -> listOf(Sign("wm_sign_battery", x, y + r * 0.45f, r * 0.42f, soft))
+            Info.STEPS -> listOf(Sign("wm_sign_steps", x, y + r * 0.45f, r * 0.42f, soft))
+            Info.TIME -> listOf(Label(LabelValue.Fixed("24"), x, y + r * 0.45f, r * 0.36f, soft, text))
+            else -> listOf(Label(LabelValue.Fixed("60"), x, y - r * 0.5f, r * 0.34f, soft, text))
+        }
+        return listOf(
+            still(Disc(x, y, r, opaque(ground)), Ring(x, y, r, 0.9f, soft)),
+            Layer(Turn.NONE, ticks(count, r - 3f, 3.4f, 0.09f, color, trim = false), x = x, y = y),
+            still(*sign.toTypedArray()),
+            Layer(turn, listOf(Bar(1.7f, -3.4f, r - 4.4f, 0.8f, if (strong) color else accent)), x = x, y = y),
+            still(Disc(x, y, 1.9f, if (strong) color else accent)),
+        )
+    }
+
     /** A round window with the value, a sign above it and, where there is a goal, a line around it. */
-    private fun circle(info: Info, x: Float, y: Float, r: Float): List<Layer> {
-        val back = still(Disc(x, y, r, blend(palette.dial, ink, 0.1f)))
-        val full = opaque(ink)
-        val soft = blend(palette.dial, ink, 0.65f)
-        fun ring(turn: Turn) = listOf(RimArc(r - 1.6f, 2.4f, tint(ink, 0x26), Turn.FULL, x = x, y = y), RimArc(r - 1.6f, 2.4f, accent, turn, x = x, y = y))
+    private fun circle(info: Info, x: Float, y: Float, r: Float, strong: Boolean = false): List<Layer> {
+        val ground = if (strong) palette.ink else palette.dial
+        val back = still(Disc(x, y, r, if (strong) opaque(palette.ink) else blend(palette.dial, ink, 0.1f)))
+        val full = if (strong) opaque(palette.dial) else opaque(ink)
+        val soft = blend(ground, "#" + full.takeLast(6), 0.65f)
+        val accent = if (strong) full else this.accent
+        fun ring(turn: Turn) = listOf(RimArc(r - 1.6f, 2.4f, tint("#" + full.takeLast(6), 0x26), Turn.FULL, x = x, y = y), RimArc(r - 1.6f, 2.4f, accent, turn, x = x, y = y))
         fun signed(sign: String, value: LabelValue, size: Float) = listOf(Sign(sign, x, y - r * 0.4f, r * 0.62f, soft), Label(value, x, y + r * 0.26f, size, full, text))
         return when (info) {
             Info.NONE -> emptyList()
@@ -354,6 +485,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Info.TEMPERATURE, Info.WEATHER -> listOf(back) + Sky.entries.map { Layer(Turn.NONE, sky(it, x, y - r * 0.36f), shown = Shown.Weather(it)) } +
                 Layer(Turn.NONE, listOf(Label(LabelValue.Temperature, x, y + r * 0.42f, r * 0.56f, full, text)), shown = Shown.WeatherKnown)
             Info.SECONDS -> listOf(back, still(Label(LabelValue.Seconds, x, y, r * 0.9f, accent, text)))
+            Info.TIME -> listOf(back, still(Label(LabelValue.Time, x, y, r * 0.62f / text.wide, full, text)))
         }
     }
 
@@ -366,6 +498,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         Info.TEMPERATURE -> LabelValue.Temperature
         Info.WEATHER -> LabelValue.WeatherName
         Info.SECONDS -> LabelValue.Seconds
+        Info.TIME -> LabelValue.Time
     }
 
     private fun known(info: Info) = if (info == Info.TEMPERATURE || info == Info.WEATHER) Shown.WeatherKnown else null
@@ -377,6 +510,9 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         Display.QUARTET -> listOf(still(*quartet().toTypedArray())) + PLACES.zip(design.infos).flatMap { (place, info) -> if (design.infoStyle == InfoStyle.NONE) emptyList() else arc(place, info) }
         Display.LINES -> lines()
         Display.PANEL -> panel()
+        Display.DISCS -> discs()
+        Display.REGULATOR -> regulator()
+        Display.INSTRUMENT -> instrument()
         else -> hub()
     }
 
@@ -396,7 +532,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         }.map { (x, y) -> x * room to y * room }
         val values = places.zip(design.infos).flatMap { (place, info) ->
             val (x, y) = place
-            if (design.infoStyle == InfoStyle.CIRCLES) return@flatMap circle(info, x, y, 22.5f * room)
+            if (design.infoStyle != InfoStyle.TEXT && design.infoStyle != InfoStyle.ARC) return@flatMap rounded(info, x, y, 22.5f * room)
             if (at == TimePlace.TOP || at == TimePlace.BOTTOM) return@flatMap written(info, x * 0.9f, y, 13f)
             val inner = if (abs(x) > 40) x else if (x > 0) x + 6 else x - 6
             written(info, inner, y * 0.7f, 13f)
@@ -451,9 +587,9 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     /** Four digits so large that they touch. */
     private fun quartet(): List<Shape> {
         val dotted = design.font == FaceFont.DOTS
-        val size = fitting((if (arched) 90f else 98f) / design.font.wide * room * minOf(timeScale, 1f))
+        val size = fitting((if (arched) 90f else 98f) / (if (design.font == FaceFont.TALL) 1.1f else design.font.wide) * room * minOf(timeScale, 1f))
         val x = if (dotted) size * DOT * 3 else size * 0.245f
-        val y = if (dotted) size * DOT * 4 else size * 0.36f
+        val y = if (dotted) size * DOT * 4 else size * if (design.font == FaceFont.TALL) 0.41f else 0.36f
         val hours = opaque(ink)
         val colors = if (design.digitLook == DigitLook.COLORFUL) MANY.take(4) else listOf(hours, blend(ink, palette.dial, 0.18f), blend(palette.accent, palette.dial, 0.18f), accent)
         return listOf(-x to -y, x to -y, -x to y, x to y).flatMapIndexed { index, (dx, dy) -> shadowed(Label(LabelValue.Digit(index), dx, dy, size, colors[index], design.font)) }
@@ -472,6 +608,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Info.TEMPERATURE -> "TEMP"
             Info.WEATHER -> if (german) "WETTER" else "WEATHER"
             Info.SECONDS -> if (german) "SEKUNDE" else "SECOND"
+            Info.TIME -> if (german) "UHR" else "CLOCK"
         }
         val shown = design.infos.filter { it != Info.NONE }
         val step = 18f
@@ -512,6 +649,53 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val soft = blend(palette.dial, ink, 0.7f)
         return listOf(still(Disc(0f, 0f, 38f, blend(palette.dial, ink, 0.09f)), Label(LabelValue.Time, 0f, 0f, 25f * timeScale / design.font.wide, opaque(ink), design.font))) +
             if (values) written(design.infos[0], 0f, -20f, 9.5f, soft) + written(design.infos[1], 0f, 20f, 9.5f, soft) else emptyList()
+    }
+
+    /** Two discs turn below a window at the top, the hours outside and the minutes inside. */
+    private fun discs(): List<Layer> {
+        val color = opaque(ink)
+        val soft = blend(palette.dial, ink, 0.7f)
+        val window = blend(palette.accent, palette.dial, 0.18f)
+        val center = if (design.infoStyle == InfoStyle.NONE) emptyList() else written(design.infos[0], 0f, -8f, 11f, accent) + written(design.infos[1], 0f, 9f, 13f)
+        return listOf(
+            still(Ring(0f, 0f, 48f, 23f, blend(palette.dial, ink, 0.12f))),
+            Layer(Turn.HOUR_STEP, List(12) { Curved(LabelValue.Fixed("${if (it == 0) 12 else it}"), 68f, it * 30f, 18f, color, design.font) }, back = true),
+            Layer(Turn.MINUTE, List(12) { Curved(LabelValue.Fixed("${it * 5}".padStart(2, '0')), 43.5f, it * 30f, 12.5f, soft, design.font) }, back = true),
+            still(
+                Box(0f, -68f, 42f, 66f, 6f, window), Label(LabelValue.Hours, 0f, -76f, 27f / design.font.wide, on(window), design.font),
+                Label(LabelValue.Minutes, 0f, -50f, 23f / design.font.wide, on(window), design.font),
+            ),
+        ) + center
+    }
+
+    /** The hours on a small dial of their own. The hand of the minutes comes with the other hands. */
+    private fun regulator(): List<Layer> = listOf(
+        still(Disc(0f, REGULATOR_Y, 25f, opaque(palette.dial)), Ring(0f, REGULATOR_Y, 25f, 1f, opaque(ink)), *List(4) { index ->
+            val (x, y) = point(15.5f, index * 90f)
+            Label(LabelValue.Fixed("${if (index == 0) 12 else index * 3}"), x, REGULATOR_Y + y, 9f, opaque(ink), text)
+        }.toTypedArray()),
+        Layer(Turn.NONE, ticks(12, 22.6f, 3.4f, 0.07f, opaque(ink), trim = false), y = REGULATOR_Y),
+    )
+
+    /** The time on a wide panel, above it a small clock with hands and a second panel with two values. */
+    private fun instrument(): List<Layer> {
+        val glass = opaque(ink)
+        val dark = opaque(palette.dial)
+        val digits = seconds == Seconds.DIGITS
+        val size = (if (digits) 39f else 44f) / design.font.wide
+        val x = if (digits) -13f else 0f
+        val unlit = if (design.font == FaceFont.SEGMENTS) listOf(Label(UNLIT, x, 27f, size, blend(ink, palette.dial, 0.09f), design.font)) else emptyList()
+        val values = written(design.infos[0], 31f, -42f, 12f, dark) + written(design.infos[1], 31f, -24f, 12f, dark)
+        fun clock(turn: Turn, width: Float, long: Float) = Layer(turn, listOf(Bar(width, -3f, long, 0.8f, dark)), x = CLOCK_X, y = CLOCK_Y)
+        return listOf(
+            still(
+                Box(0f, 27f, 149f, 47f, 9f, accent), Box(0f, 27f, 146.4f, 44.4f, 7.8f, glass), *unlit.toTypedArray(), Label(LabelValue.Time, x, 27f, size, dark, design.font),
+                *(if (digits) arrayOf<Shape>(Label(LabelValue.Seconds, 55f, 32f, 20f / design.font.wide, dark, design.font)) else emptyArray()),
+                Disc(CLOCK_X, CLOCK_Y, 28.6f, accent), Disc(CLOCK_X, CLOCK_Y, 27.2f, glass), Box(31f, -33f, 57f, 43f, 9f, accent), Box(31f, -33f, 54.4f, 40.4f, 7.8f, glass),
+            ),
+            Layer(Turn.NONE, ticks(60, 24.4f, 1.6f, 0.2f, blend(ink, palette.dial, 0.6f), trim = false) + ticks(12, 23.4f, 3.8f, 0.12f, dark, trim = false), x = CLOCK_X, y = CLOCK_Y),
+            clock(Turn.HOUR, 3f, 12f), clock(Turn.MINUTE, 2f, 19f), still(Disc(CLOCK_X, CLOCK_Y, 2.4f, dark)),
+        ) + values
     }
 
     /** Two digits of the time: the hours from [first] 0, the minutes from 2. */
@@ -567,6 +751,11 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Markers.DOUBLE -> ticks(60, 88f, 5f, 0.08f, soft) + ticks(12, 83f, 15f, 0.04f, full) + double(83f * room, 7.5f * room, full)
             Markers.PEARLS -> dots(24, 86f * room, 5f, soft) + dots(4, 86f * room, 9f, full)
             Markers.DASHES -> ticks(60, 86f, 9f, 0.14f, soft) + ticks(4, 86f, 9f, 0.02f, full)
+            Markers.LUME -> ticks(60, 89f, 4f, 0.08f, soft) + ticks(12, 78f, 12f, 0.13f, full).filterIndexed { index, _ -> index in setOf(3, 6, 9) } +
+                dots(12, 78f * room, 10.5f * room, full).filterIndexed { index, _ -> index % 3 != 0 } + (if (isField(0) || hasNumeral(0)) emptyList() else listOf(Sign("wm_triangle", 0f, -77f * room, 16f * room, full)))
+            // Bright strokes with a dark line in them look raised.
+            Markers.APPLIED -> ticks(60, 89f, 4f, 0.07f, soft) + ticks(12, 78f, 16f, 0.115f, full) + ticks(12, 78f, 12f, 0.03f, blend(palette.dial, color, 0.45f)) + double(78f * room, 8f * room, full)
+            Markers.SECTOR -> listOf(Ring(0f, 0f, 56f * room, 0.9f, full), Ring(0f, 0f, 84f * room, 0.9f, full)) + ticks(60, 87f, 6f, 0.08f, soft) + ticks(12, 71f, 30f, 0.026f, full)
             Markers.QUARTERS -> ticks(4, 79f, 24f, 0.022f, full) + dots(12, 86f * room, 4f, full).filterIndexed { index, _ -> index % 3 != 0 }
             Markers.NONE -> emptyList()
         }
@@ -612,6 +801,23 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Numerals.HOURS_24 -> buildList {
                 add(at("$twelve", 70f, 13f))
                 if (!innerTaken(hour)) add(at(if (hour == 0) "24" else "${hour + 12}", 50f, 8f))
+            }
+            Numerals.EVEN -> if (hour % 2 == 0) listOf(at("$twelve", 66f, 19f)) else {
+                val (x1, y1) = point(57f * room, hour * 30f)
+                val (x2, y2) = point(77f * room, hour * 30f)
+                listOf(Line(x1, y1, x2, y2, 1.7f, color))
+            }
+            // Their feet point to the centre.
+            Numerals.RADIAL -> listOf(Curved(LabelValue.Fixed("$twelve"), (60f - (numeralScale - 1) * 10) * room, hour * 30f, 18f * numeralScale * room, color, design.font))
+            Numerals.CALIFORNIA -> when (hour) {
+                0 -> listOf(Sign("wm_triangle", 0f, -66f * room, 14f * numeralScale * room, color))
+                3, 6, 9 -> {
+                    val (x1, y1) = point(58f * room, hour * 30f)
+                    val (x2, y2) = point(74f * room, hour * 30f)
+                    listOf(Line(x1, y1, x2, y2, 5f * numeralScale * room, color))
+                }
+                10, 11, 1, 2 -> listOf(at(ROMAN[hour], 66f, 16f))
+                else -> listOf(at("$twelve", 66f, 18f))
             }
             Numerals.NONE -> emptyList()
         }
@@ -666,6 +872,9 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         }
     }
 
+    /** Inside of a wide ring everything is a little smaller. */
+    private val inner = if (bezel == Bezel.NONE) 1f else 0.82f
+
     private fun digits(): List<Shape> {
         val sides = Field.LEFT in taken || Field.RIGHT in taken
         val ends = Field.TOP in taken || Field.BOTTOM in taken
@@ -678,7 +887,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 val room = if (at != TimePlace.MIDDLE) 42f else if (sides) minOf(20f, sideRoom * 0.75f) else if (ringed) 24f else if (design.surface == Surface.DAYLIGHT) 34f else if (small) 42f else 50f
                 val free = at != TimePlace.MIDDLE || (!sides && !ringed)
                 // Aside the dial is narrower, and digits beside the time need their room.
-                val wanted = room * if (at != TimePlace.MIDDLE) minOf(timeScale, 1.08f) else if (free && !small) timeScale else minOf(timeScale, 1f)
+                val wanted = room * if (at != TimePlace.MIDDLE) minOf(timeScale, 1.08f) else (if (free && !small) timeScale else minOf(timeScale, 1f)) * if (sides) 1f else inner
                 val y = if (moonLow) -48f else if (at == TimePlace.TOP) -40f else if (at == TimePlace.BOTTOM) 40f else if (small && sides) -4f else 0f
                 // Beside the time there is only room for the seconds as long as no field sits there.
                 val beside = small && !sides && at == TimePlace.MIDDLE
@@ -693,14 +902,17 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             }
             Display.STACKED -> {
                 val at = design.timeAt
-                val size = if (at != TimePlace.MIDDLE) (if (at == TimePlace.TOP || at == TimePlace.BOTTOM) 45f else 41f) * timeScale / design.font.wide else if (ringed) 31f * minOf(timeScale, 1f)
-                    else minOf(if (ends) 34f else if (sides) 50f else 70f, if (sides) sideRoom * 1.45f else 70f) * if (ends || sides) minOf(timeScale, 1f) else timeScale
+                val size = if (at != TimePlace.MIDDLE) (if (at == TimePlace.TOP || at == TimePlace.BOTTOM) 45f else 41f) * timeScale / max(design.font.wide, 0.9f) else if (ringed) 31f * minOf(timeScale, 1f)
+                    else minOf(if (ends) 34f else if (sides) 50f else 70f, if (sides) sideRoom * 1.45f else 70f * inner) * if (ends || sides) minOf(timeScale, 1f) else timeScale
                 val x = if (at == TimePlace.LEFT) -42f else if (at == TimePlace.RIGHT) 42f else 0f
                 val y = if (at == TimePlace.TOP) -31f else if (at == TimePlace.BOTTOM) 31f else 0f
                 pile(x, y, size, if (design.surface == Surface.TERRAIN && bold) accent else color) + if (seconds == Seconds.DIGITS && !sides)
                     listOf(Label(LabelValue.Seconds, x + (size * 0.62f + 14f) * if (at == TimePlace.RIGHT) -1 else 1, y + size * (STACK + 0.12f), size * 0.27f, color, design.font)) else emptyList()
             }
-            Display.BOTH -> smallTime(accent)
+            // Digits of a liquid crystal display lie on its glass.
+            Display.BOTH -> if (design.font != FaceFont.SEGMENTS) smallTime(accent) else smallTimeY?.let { y ->
+                listOf(Box(0f, y, 55f * timeScale, 22f * timeScale, 4.5f, opaque(ink)), Label(UNLIT, 0f, y, 17f * timeScale, blend(ink, palette.dial, 0.09f), design.font)) + smallTime(opaque(palette.dial))
+            }.orEmpty()
             else -> emptyList()
         }
     }
@@ -724,6 +936,10 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
     private fun hands(): List<Layer> = buildList {
         if (analog) addAll(pair(design.hands, handColor, outline = null).map(::gliding))
+        if (display == Display.REGULATOR) {
+            add(gliding(pair(design.hands, handColor, outline = null)[1]))
+            add(regulatorHour(handColor))
+        }
         when (seconds) {
             Seconds.HAND -> if (analog) {
                 add(Layer(smooth, listOf(Bar(1.6f, -22f, 82f, 0.8f, accent))))
@@ -733,18 +949,21 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 add(Layer(smooth, listOf(Bar(1.4f, -20f, 56f, 0.7f, accent), Ring(0f, -62f, 6f, 2f, accent), Bar(1.4f, 68f, 84f, 0.7f, accent))))
                 add(still(Disc(0f, 0f, 4.6f, accent)))
             }
-            Seconds.RING -> add(still(RimArc(91.5f, 3f, accent, smooth)))
-            Seconds.SEGMENTS -> add(still(RimArc(90.5f, 4f, tint(ink, 0x26), Turn.FULL), RimArc(90.5f, 4f, accent, smooth), *List(12) { index ->
-                val (x1, y1) = point(86f, index * 30f)
-                val (x2, y2) = point(96f, index * 30f)
+            Seconds.RING -> add(still(RimArc(secondsR, 3f, accent, smooth)))
+            Seconds.SEGMENTS -> add(still(RimArc(secondsR - 1f, 4f, tint(ink, 0x26), Turn.FULL), RimArc(secondsR - 1f, 4f, accent, smooth), *List(12) { index ->
+                val (x1, y1) = point(secondsR - 5.5f, index * 30f)
+                val (x2, y2) = point(secondsR + if (bezel == Bezel.NONE) 4.5f else 1.6f, index * 30f)
                 Line(x1, y1, x2, y2, 4.5f, opaque(palette.dial))
             }.toTypedArray()))
-            Seconds.DOT -> add(Layer(smooth, listOf(Disc(0f, if (design.rim == Rim.NONE) -89f else -90f, 4f, if (design.rim == Rim.NONE) accent else opaque(ink)))))
+            Seconds.DOT -> add(Layer(smooth, listOf(Disc(0f, if (bezel != Bezel.NONE) 2.5f - secondsR else if (design.rim == Rim.NONE) -89f else -90f, 4f, if (design.rim == Rim.NONE) accent else opaque(ink)))))
             Seconds.SMALL_DIAL -> add(Layer(smooth, listOf(Bar(1.8f, -4f, 14f, 0.9f, accent)), y = SMALL_Y))
             Seconds.DIGITS, Seconds.NONE -> Unit
         }
+        if (display == Display.REGULATOR) add(still(Disc(0f, 0f, 3.6f, handColor), Disc(0f, REGULATOR_Y, 2.6f, handColor)))
         if (analog && seconds != Seconds.HAND && seconds != Seconds.LOOP) add(still(Disc(0f, 0f, 3.6f, handColor)))
     }
+
+    private fun regulatorHour(color: String) = Layer(if (design.glide) Turn.HOUR_SMOOTH else Turn.HOUR, listOf(Bar(2.8f, -4f, 13f, 1.4f, color)), y = REGULATOR_Y)
 
     /** With gliding seconds the other hands do not jump either. */
     private fun gliding(layer: Layer): Layer {
@@ -790,6 +1009,15 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Hands.KITE -> picture(PictureHand.KITE_HOUR, PictureHand.KITE_MINUTE)
             Hands.SWORD -> picture(PictureHand.SWORD_HOUR, PictureHand.SWORD_MINUTE)
             Hands.ARROW -> picture(PictureHand.ARROW_HOUR, PictureHand.ARROW_MINUTE)
+            Hands.LEAF -> picture(PictureHand.LEAF_HOUR, PictureHand.LEAF_MINUTE)
+            Hands.SYRINGE -> picture(PictureHand.SYRINGE_HOUR, PictureHand.SYRINGE_MINUTE)
+            Hands.BROAD -> bars(Bar(4.6f, -8f, 42f, 1.4f, color, outline), Bar(8.4f, 10f, 76f, 2f, if (outline == null) accent else color, outline)).let { (hour, minute) ->
+                listOf(hour, minute.copy(shapes = minute.shapes + Bar(2.4f, -10f, 11f, 1f, color)))
+            }
+            Hands.INLAID -> bars(Bar(8.4f, 6f, 46f, 4.2f, color, outline), Bar(6.8f, 6f, 76f, 3.4f, color, outline)).let { (hour, minute) ->
+                fun filled(layer: Layer, width: Float, to: Float) = layer.copy(shapes = layer.shapes + listOfNotNull(Bar(2f, -8f, 7f, 1f, color), Bar(width, 9f, to, width / 2, accent).takeIf { outline == null }))
+                listOf(filled(hour, 4.2f, 43f), filled(minute, 3f, 73.4f))
+            }
             Hands.CIRCLE -> if (outline != null) {
                 thin(color)
             } else {
@@ -812,7 +1040,13 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private fun alwaysOn(): List<Layer> = buildList {
         val grey = "#ff8b918f"
         val white = "#ffe4e7e6"
-        if (!analog) {
+        if (display == Display.REGULATOR) {
+            if (design.alwaysOn == AlwaysOn.OUTLINE || design.alwaysOn == AlwaysOn.MARKERS) add(Layer(Turn.NONE, marks(design.markers, "#8b918f")))
+            add(still(Ring(0f, REGULATOR_Y, 25f, 0.8f, grey)))
+            val color = if (design.alwaysOn == AlwaysOn.COLOR) opaque(nightAccent) else white
+            add(thin(color)[1])
+            add(regulatorHour(color))
+        } else if (!analog) {
             addAll(restingDigits())
         } else if (design.alwaysOn == AlwaysOn.DIGITAL) {
             val sides = Field.LEFT in taken || Field.RIGHT in taken
@@ -853,7 +1087,8 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
     /** The digits in their place and font, only darker and without anything that fills the dial. */
     private fun restingDigits(): List<Layer> {
-        val digits = if (display.ownsDial) ownDial() else listOf(Layer(Turn.NONE, digits()))
+        // Of the discs only what stands in the window stays.
+        val digits = if (display.ownsDial) ownDial().filter { !it.back } else listOf(Layer(Turn.NONE, digits()))
         val whole = design.alwaysOn == AlwaysOn.OUTLINE
         val layers = if (whole) listOf(Layer(Turn.NONE, rim().filter { it !is RimArc || it.end != Turn.FULL })) + around() + Layer(Turn.NONE, date()) + extra() + digits + infos() else digits
         val time = setOf(LabelValue.Hours, LabelValue.Minutes, LabelValue.Time)
@@ -914,6 +1149,11 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         /** Pixels per unit on a dial 450 wide. */
         const val PIXELS = 225f / Scene.RADIUS
         private const val SMALL_Y = 46f
+        private const val REGULATOR_Y = -40f
+
+        /** The small clock beside the panels. */
+        private const val CLOCK_X = -35f
+        private const val CLOCK_Y = -33f
 
         /** All segments of a display, behind the lit ones. */
         private val UNLIT = LabelValue.Fixed("88:88")

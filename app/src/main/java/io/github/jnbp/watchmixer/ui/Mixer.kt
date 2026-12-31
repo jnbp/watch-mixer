@@ -285,7 +285,7 @@ private fun Controls(model: AppModel, design: Design, choices: Modifier, loaders
             val shown = parts.firstOrNull { it.id == id }
             if (shown == null) Motion(model, design) else key(id) {
                 Column {
-                    Reel(model, shown, design, loaders)
+                    if (shown.choices.isNotEmpty()) Reel(model, shown, design, loaders)
                     More(model, id, design, loaders)
                 }
             }
@@ -313,6 +313,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
             val locked = part != null && part.id in model.locked
             val value = when {
                 part == null -> ""
+                part.id == "inscription" -> design.inscription
                 part.id == "font" && design.font == FaceFont.OWN -> stringResource(R.string.font_own)
                 part.id == "surface" && design.surface == Surface.PHOTO -> stringResource(R.string.surface_photo)
                 part.id == "surface" && design.surface == Surface.PHOTOS -> stringResource(R.string.photos_turns)
@@ -342,6 +343,8 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
                 Around.WEATHER -> R.string.weather_note
                 else -> null
             }
+            "bezel" -> R.string.bezel_note.takeIf { design.bezel != design.bezelShown }
+            "inscription" -> R.string.inscription_note
             "infos" -> if (design.infoPlaces == 0) R.string.infos_ring_note else R.string.infos_note
             "rim" -> R.string.rim_note.takeIf { design.rim == Rim.STEPS || design.rim == Rim.BOTH }
             "extra" -> if (design.extra == Extra.WEATHER) R.string.weather_note else null
@@ -506,6 +509,7 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
     }
     "display" -> TimeSettings(model, design)
     "surface" -> Photos(model, design, loaders.photo)
+    "inscription" -> Inscription(model, design)
     "infos" -> Infos(model, design)
     else -> Unit
 }
@@ -568,12 +572,29 @@ private fun Photos(model: AppModel, design: Design, load: (Int) -> Unit) {
     )
 }
 
+/** The words on the dial. They are written in a window of their own, which the keyboard does not cover. */
+@Composable
+private fun Inscription(model: AppModel, design: Design) {
+    var writing by rememberSaveable { mutableStateOf(false) }
+    MoreButton(R.drawable.ic_inscription, if (design.inscription.isEmpty()) R.string.inscription_add else R.string.inscription_change) { writing = true }
+    if (writing) {
+        var text by rememberSaveable { mutableStateOf(design.inscription) }
+        AlertDialog(
+            onDismissRequest = { writing = false },
+            confirmButton = { TextButton(onClick = { model.edit(design.copy(inscription = text.trim())); writing = false }) { Text(stringResource(R.string.save)) } },
+            dismissButton = { TextButton(onClick = { writing = false }) { Text(stringResource(android.R.string.cancel)) } },
+            title = { Text(stringResource(R.string.part_inscription)) },
+            text = { OutlinedTextField(text, onValueChange = { text = it.take(Design.MAX_INSCRIPTION) }, placeholder = { Text(stringResource(R.string.inscription_hint)) }, singleLine = true) },
+        )
+    }
+}
+
 /** What the four places of a look show. */
 @Composable
 private fun Infos(model: AppModel, design: Design) = Column {
     var place by rememberSaveable { mutableIntStateOf(0) }
     val places = design.infoPlaces
-    if (places > 0 && (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES)) {
+    if (places > 0 && (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES || design.display == Display.INSTRUMENT)) {
         val chosen = place.coerceAtMost(places - 1)
         val names = if (design.display.ownsDial) List(places) { "${it + 1}" } else listOf(R.string.field_top, R.string.field_right, R.string.field_bottom, R.string.field_left).map { stringResource(it) }
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

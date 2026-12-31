@@ -19,8 +19,8 @@ data class Scene(
     }
 }
 
-/** An angle that follows the time or another value of the watch. [DAY] turns once in 24 hours, and [FULL] is a whole turn. */
-enum class Turn { NONE, HOUR, HOUR_SMOOTH, MINUTE, MINUTE_SMOOTH, SECOND, SECOND_SMOOTH, DAY, BATTERY, STEPS, FULL }
+/** An angle that follows the time or another value of the watch. [DAY] turns once in 24 hours, [DATE] once in 31 days, [HOUR_STEP] only at the full hour, and [FULL] is a whole turn. */
+enum class Turn { NONE, HOUR_STEP, DATE, HOUR, HOUR_SMOOTH, MINUTE, MINUTE_SMOOTH, SECOND, SECOND_SMOOTH, DAY, BATTERY, STEPS, FULL }
 
 /** What the weather looks like, with the condition codes of the watch face format. */
 enum class Sky(vararg val codes: Int, val day: Boolean? = null) {
@@ -45,8 +45,8 @@ sealed interface Shown {
     data class Photo(val index: Int, val count: Int) : Shown
 }
 
-/** Shapes that turn together. With [y] the whole layer sits lower, for the small seconds. */
-data class Layer(val turn: Turn, val shapes: List<Shape>, val y: Float = 0f, val shown: Shown? = null)
+/** Shapes that turn together around [x], [y], which is the centre of the dial for all but the small hands. With [back] they turn against the clock. */
+data class Layer(val turn: Turn, val shapes: List<Shape>, val y: Float = 0f, val shown: Shown? = null, val x: Float = 0f, val back: Boolean = false)
 
 /** Colours are "#aarrggbb". */
 sealed interface Shape {
@@ -77,7 +77,7 @@ data class Slice(val r: Float, val start: Float, val end: Float, override val co
  */
 data class RimArc(
     val r: Float, val width: Float, override val color: String, val end: Turn, val start: Float = 0f, val sweep: Float = 360f, val backwards: Boolean = false,
-    val x: Float = 0f, val y: Float = 0f,
+    val x: Float = 0f, val y: Float = 0f, val round: Boolean = true,
 ) : Shape
 
 enum class Side { START, CENTER, END }
@@ -123,6 +123,10 @@ enum class PictureHand(val resource: String, vararg val points: Float) {
     SWORD_MINUTE("hand_sword_minute", -1.4f, 12f, -1.4f, 0f, -4f, -62f, 0f, -78f, 4f, -62f, 1.4f, 0f, 1.4f, 12f),
     ARROW_HOUR("hand_arrow_hour", -1.7f, 10f, -1.7f, -35f, -5.8f, -35f, 0f, -49f, 5.8f, -35f, 1.7f, -35f, 1.7f, 10f),
     ARROW_MINUTE("hand_arrow_minute", -1.3f, 12f, -1.3f, -65f, -4.6f, -65f, 0f, -78f, 4.6f, -65f, 1.3f, -65f, 1.3f, 12f),
+    LEAF_HOUR("hand_leaf_hour", -1f, 9f, -0.9f, -8f, -2.8f, -16f, -4f, -25f, -4f, -31f, -2.9f, -39f, -1.2f, -45f, 0f, -50f, 1.2f, -45f, 2.9f, -39f, 4f, -31f, 4f, -25f, 2.8f, -16f, 0.9f, -8f, 1f, 9f),
+    LEAF_MINUTE("hand_leaf_minute", -0.9f, 12f, -0.8f, -10f, -2.3f, -24f, -3.1f, -38f, -3.1f, -46f, -2.3f, -58f, -1f, -70f, 0f, -78f, 1f, -70f, 2.3f, -58f, 3.1f, -46f, 3.1f, -38f, 2.3f, -24f, 0.8f, -10f, 0.9f, 12f),
+    SYRINGE_HOUR("hand_syringe_hour", -1.3f, 9f, -1.3f, -10f, -4.4f, -13f, -4.4f, -35f, -0.8f, -40f, -0.6f, -50f, 0.6f, -50f, 0.8f, -40f, 4.4f, -35f, 4.4f, -13f, 1.3f, -10f, 1.3f, 9f),
+    SYRINGE_MINUTE("hand_syringe_minute", -1.1f, 12f, -1.1f, -14f, -3.3f, -18f, -3.3f, -61f, -0.7f, -66f, -0.5f, -79f, 0.5f, -79f, 0.7f, -66f, 3.3f, -61f, 3.3f, -18f, 1.1f, -14f, 1.1f, 12f),
     ;
 
     companion object {

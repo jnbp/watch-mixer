@@ -11,12 +11,17 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - The mixer offers only the parts that change something on the dial
 - Going back follows the finger, and a tap on the open page scrolls to its top
 - Both apps are much smaller
-- All ready-made looks in eight subjects, with one of them large on every page
+- All ready-made looks sorted by subject, with one of them large on every page and a swipe to the next
 - The time can stand on the left, on the right, at the top or at the bottom, in three sizes
 - The fields step back while the watch rests, unless you want them there
 - Digits of dots stand exactly in the grid behind them
 - The fields are sorted by subject and look like on the watch
-- Thirty more templates, now 70, and twelve more sets of colours
+- Many more templates, now 119, in ten subjects, and 22 more sets of colours
+- A ring at the edge: for diving, with minutes, day and night, the days of the month or as a colourful wheel
+- Turning discs, hours on a dial of their own, and an instrument with a small clock and panels
+- Small dials with hands for battery, steps, seconds and the time in 24 hours
+- Twelve more surfaces such as fan, swirl, starry sky and gears, and new hands, marks and numerals
+- A few words of yours on the dial
 - The page of the watch says when it does not show your latest changes yet, and sends them with one tap
 - The phone tells you when the watch app is older than it should be, and opens the Play Store on the watch
 - The watch on the first page rests now, with another design every day

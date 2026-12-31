@@ -1,11 +1,14 @@
-"""Draws the two fonts that are made for this app: digits of dots and digits of a liquid crystal display.
+"""Draws the fonts that are made for this app: digits of dots, digits of a liquid crystal display and very tall digits.
 
-Needs fontTools. Run from the project root: python3 tools/drawn_fonts.py
+Needs fontTools and Shapely. Run from the project root: python3 tools/drawn_fonts.py
 """
 import math
 
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from shapely.geometry import LineString
+from shapely.geometry.polygon import orient
+from shapely.ops import unary_union
 
 TARGET = "shared/res/font/wm_{}.ttf"
 ASCENT, DESCENT = 1000, -260
@@ -98,6 +101,43 @@ def segments():
     return result
 
 
+def tall():
+    """Digits of one even line with round ends."""
+    width, height, thick = 300, 760, 84
+    low, high, left, right = thick / 2, height - thick / 2, thick / 2, width - thick / 2
+    middle, r = (left + right) / 2, (right - left) / 2
+
+    def bow(cy, start, end):
+        return [(middle + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in (start + (end - start) * i / 16 for i in range(17))]
+
+    top, bottom, waist = high - r, low + r, height * 0.53
+    strokes = {
+        "0": [bow(top, 0, 180) + bow(bottom, 180, 360) + [(right, top)]],
+        "1": [[(middle - 86, high - 92), (middle + 30, high), (middle + 30, low)]],
+        "2": [bow(top, 180, 0) + [(right, waist + 60), (left, low), (right, low)]],
+        "3": [bow(top, 180, 0) + bow(waist + r, 0, -90) + bow(waist - r, 90, 0) + bow(bottom, 0, -180)],
+        "4": [[(middle + 34, high), (left, height * 0.27), (right + 14, height * 0.27)], [(right - 46, height * 0.48), (right - 46, low)]],
+        "5": [[(right, high), (left, high), (left, waist - 40)] + bow(waist - r + 20, 150, 0) + bow(bottom, 0, -180)],
+        "6": [bow(top, 20, 180) + bow(bottom, 180, 360) + bow(waist - r + 10, 0, 180)],
+        "7": [[(left, high), (right, high), (middle - 40, low)]],
+        "8": [bow(top, 0, 180) + bow(waist + r, 180, 270) + bow(waist - r, 90, 180) + bow(bottom, 180, 360) + bow(waist - r, 0, 90) + bow(waist + r, 270, 360) + [(right, top)]],
+        "9": [bow(bottom, 200, 360) + bow(top, 0, 180) + bow(waist - 10 + r, 180, 360)],
+        ":": [[(thick / 2, height * 0.32), (thick / 2, height * 0.32 + 0.1)], [(thick / 2, height * 0.68), (thick / 2, height * 0.68 + 0.1)]],
+        "-": [[(left, waist), (right, waist)]],
+    }
+    result = {}
+    for letter, lines in strokes.items():
+        shape = unary_union([LineString(line).buffer(thick / 2, quad_segs=6) for line in lines]).simplify(0.6)
+        pen = TTGlyphPen(None)
+        for part in getattr(shape, "geoms", [shape]):
+            part = orient(part, -1)
+            for ring in (part.exterior, *part.interiors):
+                polygon(pen, [(round(x + 48), round(y)) for x, y in list(ring.coords)[:-1]])
+        result[letter] = (pen.glyph(), (thick if letter == ":" else width) + 96)
+    result[" "] = (TTGlyphPen(None).glyph(), 200)
+    return result
+
+
 def write(name, family, glyphs):
     empty = TTGlyphPen(None).glyph()
     names = {letter: f"uni{ord(letter):04X}" for letter in glyphs}
@@ -123,3 +163,4 @@ def write(name, family, glyphs):
 
 write("dots", "Watch Mixer Dots", dots())
 write("segments", "Watch Mixer Segments", segments())
+write("tall", "Watch Mixer Tall", tall())

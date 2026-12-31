@@ -7,7 +7,7 @@ python3 tools/surface_pictures.py
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 WIDTH, HEIGHT = 450, 448  # not square, because the package finds its preview by that
 SMOOTH = 3
@@ -92,6 +92,111 @@ def main():
     line = np.abs((height * 7) % 1 - 0.5)
     steep = np.hypot(*np.gradient(height * 7))
     save("terrain", np.where(y > 0, np.clip(1.5 - (0.5 - line) / np.maximum(steep, 1e-6), 0, 1), 0))
+
+    # Fine ribs that shine out from the middle, in two sets that take turns.
+    ribs = 72
+    part = ((angle / (2 * np.pi) + 0.5) * ribs) % 1
+    side = np.minimum(part, 1 - part) * distance * 2 * np.pi / ribs * WIDTH
+    out = np.clip((distance - 0.015) * 14, 0, 1)
+    which = np.floor((angle / (2 * np.pi) + 0.5) * ribs + 0.5) % 2
+    for number in (0, 1):
+        save(f"fan_{number + 1}", np.clip(0.9 + distance * 6.4 - side, 0, 1) * out * (which == number))
+
+    # Dashes that follow a bent field from edge to edge.
+    def dashes(pick, bend):
+        big = Image.new("L", (WIDTH * SMOOTH, HEIGHT * SMOOTH))
+        pen = ImageDraw.Draw(big)
+        for row in np.arange(-0.62, 0.62, 0.05):
+            for column in np.arange(-0.62, 0.62, 0.043):
+                px, py = column + 0.02 * (round(row / 0.05) % 2), row
+                r = np.hypot(px, py)
+                if r > 0.49:
+                    continue
+                turn = bend * (0.5 - r) + 0.5 * np.arctan2(py, px)
+                dx, dy = np.cos(turn) * 0.0145, np.sin(turn) * 0.0145
+                thick = 2 + 9 * r
+                pen.line([((px - dx + 0.5) * WIDTH * SMOOTH, (py - dy + 0.5) * HEIGHT * SMOOTH), ((px + dx + 0.5) * WIDTH * SMOOTH, (py + dy + 0.5) * HEIGHT * SMOOTH)], fill=255, width=round(thick))
+        return np.asarray(big.resize((WIDTH, HEIGHT), Image.LANCZOS)) / 255
+    save("swirl", dashes(0, 2.6))
+
+    # Round after round of soft bubbles, the largest outside.
+    for number in (1, 2):
+        strength = np.zeros_like(x)
+        for ring, (radius, count, size) in enumerate(((0.36, 18, 0.066), (0.285, 18, 0.052), (0.215, 16, 0.042), (0.155, 13, 0.034), (0.1, 10, 0.026), (0.05, 6, 0.02))):
+            if ring % 2 != number - 1:
+                continue
+            for index in range(count):
+                turn = 2 * np.pi * (index + ring % 2 * 0.5) / count
+                near = np.hypot(x - radius * np.sin(turn), y + radius * np.cos(turn))
+                inside = np.clip((size - near) * WIDTH, 0, 1)
+                strength = 1 - (1 - strength) * (1 - inside * (0.26 + 0.42 * (near / size) ** 5))
+        save(f"bubbles_{number}", steps(strength, 28, 1))
+
+    # Points in rounds that grow towards the edge.
+    strength = np.zeros_like(x)
+    for ring in range(9):
+        radius = 0.13 + ring * 0.042
+        shift = ring % 2 * 0.5
+        step = ((angle / (2 * np.pi) + 0.5) * 30 + shift) % 1 - 0.5
+        near = np.hypot(distance - radius, step * 2 * np.pi * radius / 30)
+        strength = np.maximum(strength, np.clip((0.0035 + ring * 0.0014 - near) * WIDTH + 0.5, 0, 1) * (0.25 + 0.75 * ring / 8))
+    save("spray", strength)
+
+    # Long waves from side to side, like raked sand.
+    wavy = y * 26 + 0.9 * np.sin(x * 9 + y * 5) + 0.5 * np.sin(x * 17 - y * 9)
+    save("waves", steps(np.clip(np.cos(wavy * 2 * np.pi) * 0.5 + 0.5, 0, 1) ** 2, 16, 0.55))
+    save("stripes", steps(np.clip(np.cos(y * 30 * 2 * np.pi) * 1.6 + 0.4, 0, 1), 12, 0.4))
+
+    # Facets of hammered metal, each with its own shade.
+    points = random.uniform(-0.55, 0.55, (900, 2))
+    nearest = np.full(x.shape, 9.0)
+    owner = np.zeros(x.shape, int)
+    for index, (px, py) in enumerate(points):
+        away = (x - px) ** 2 + (y - py) ** 2
+        owner = np.where(away < nearest, index, owner)
+        nearest = np.minimum(nearest, away)
+    save("hammered", steps(random.uniform(0.05, 1, 900)[owner], 14, 0.42))
+
+    # A night sky: many faint stars, a few bright ones and three figures of our own.
+    big = Image.new("L", (WIDTH * SMOOTH, HEIGHT * SMOOTH))
+    pen = ImageDraw.Draw(big)
+    def star(px, py, r, light):
+        cx, cy, r = (px + 0.5) * WIDTH * SMOOTH, (py + 0.5) * HEIGHT * SMOOTH, r * SMOOTH
+        pen.ellipse([cx - r, cy - r, cx + r, cy + r], fill=light)
+    for px, py, size in random.uniform(0, 1, (260, 3)):
+        star(px - 0.5, py - 0.5, 0.35 + size ** 4 * 1.1, int(70 + 130 * size))
+    for figure in (((-0.33, -0.12), (-0.24, -0.22), (-0.13, -0.19), (-0.09, -0.3), (0.02, -0.33)), ((0.14, -0.2), (0.25, -0.15), (0.31, -0.02), (0.22, 0.05), (0.14, -0.2)), ((-0.22, 0.16), (-0.1, 0.24), (0.03, 0.2), (0.12, 0.31), (0.25, 0.24))):
+        pen.line([((px + 0.5) * WIDTH * SMOOTH, (py + 0.5) * HEIGHT * SMOOTH) for px, py in figure], fill=80, width=SMOOTH)
+        for px, py in figure:
+            star(px, py, 2.6, 255)
+    save("stars", np.rint(np.asarray(big.resize((WIDTH, HEIGHT), Image.LANCZOS)) / 255 * 32) / 32)
+
+    # Two blossoms that lean in from the edge, petals and veins.
+    petals, veins = np.zeros_like(x), np.zeros_like(x)
+    for cx, cy, size, begin in ((0.33, -0.2, 0.27, 0.2), (-0.3, 0.36, 0.25, 0.5)):
+        far, turn = np.hypot(x - cx, y - cy), np.arctan2(x - cx, -(y - cy))
+        for index in range(9):
+            petal = (turn - begin - index * 2 * np.pi / 9 + np.pi) % (2 * np.pi) - np.pi
+            along, beside = far * np.cos(petal), far * np.sin(petal)
+            inside = np.clip((1 - ((along - size * 0.55) / (size * 0.45)) ** 2 - (beside / (size * 0.17)) ** 2) * 9, 0, 1)
+            petals = np.where(inside > 0, petals * (1 - inside) + inside * (0.45 + 0.5 * np.clip(along / size, 0, 1)), petals)
+            veins = np.maximum(veins, inside * np.clip(1.2 - np.abs(beside) * WIDTH, 0, 1) * 0.8)
+    save("flower_1", steps(petals, 24, 1))
+    save("flower_2", steps(veins, 8, 1))
+
+    # Light from the middle, dark at the edge.
+    save("smoke", np.rint(np.clip(1 - distance / 0.5, 0, 1) ** 1.4 * 0.62 * 48 + dither * 0.8) / 48)
+
+    # One gear for all sizes.
+    teeth = np.clip(((np.cos(angle * 24) * 0.5 + 0.5) - 0.42) * 3, 0, 1) * 0.045
+    body = np.clip((0.43 + teeth - distance) * WIDTH, 0, 1) - np.clip((0.35 - distance) * WIDTH, 0, 1)
+    spoke = np.abs((angle / (2 * np.pi) * 5 + 0.5) % 1 - 0.5) / 5 * 2 * np.pi * distance
+    arms = np.clip((0.028 - spoke) * WIDTH, 0, 1) * (distance < 0.36)
+    hub = np.clip((0.1 - distance) * WIDTH, 0, 1) - np.clip((0.035 - distance) * WIDTH, 0, 1)
+    save("gear", np.clip(np.maximum(np.maximum(body, arms * (distance > 0.035)), hub), 0, 1))
+
+    # The triangle of a diver's watch.
+    save("triangle", np.clip((0.44 - 1.06 * (y + 0.44) / 2 - np.abs(x)) * WIDTH, 0, 1) * (y > -0.44))
 
     # Points all over, like on a display that shows nothing.
     # Finer than the others and up to every edge, because the app draws it larger to match the digits of dots.
