@@ -26,7 +26,7 @@ class FacePackager(private val context: Context) {
         context.assets.open("watchface-template.apk").use { input -> template.outputStream().use { input.copyTo(it) } }
         TemplateApk.fill(
             template, WatchFaceXml(spec, context.packageName).write(), preview, unsigned,
-            ownFont = if (spec.looks.any { it.design.font == FaceFont.OWN }) OwnFont.bytes(context) else null,
+            ownFont = if (spec.looks.any { it.design.usesOwnFont }) OwnFont.bytes(context) else null,
             ownPhotos = spec.looks.flatMap { look ->
                 when (look.design.surface) {
                     Surface.PHOTO -> listOf(look.design.photo)

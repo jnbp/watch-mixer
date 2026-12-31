@@ -57,8 +57,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 }
             }
             tag("Scene", "backgroundColor" to "#ff000000") {
-                perLook("dial", ::drawnDial)
-                slots.forEach { (field, source) -> field(field, source) }
+                perLook("dial") { design, scene -> if (!overFields(scene)) drawnDial(design, scene) }
+                // The uppermost takes a tap, so the fields of the first look come last.
+                slots.reversed().forEach { (field, source) -> field(field, source) }
                 perLook("hands", ::hands)
             }
         }
@@ -143,7 +144,11 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         }
     }
 
+    /** Fields of other looks are not to be seen here, but they would take the taps from the signs of the apps. */
+    private fun overFields(scene: Scene) = slots.isNotEmpty() && scene.dial.any { layer -> layer.shapes.any { it is Sign && it.app != null } }
+
     private fun hands(design: Design, scene: Scene) {
+        if (overFields(scene)) drawnDial(design, scene)
         group("always_on", SIZE, "alpha" to 0) {
             ambientAlpha(255)
             layers(scene.alwaysOn)

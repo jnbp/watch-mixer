@@ -19,7 +19,10 @@ object LookCode {
     fun write(look: SavedLook): String {
         // The own font and the own photos stay on this phone.
         val design = with(look.design) {
-            copy(font = if (font == FaceFont.OWN) FaceFont.OUTFIT else font, surface = if (surface == Surface.PHOTO || surface == Surface.PHOTOS) Surface.PLAIN else surface, photo = 0, photos = 1)
+            copy(
+                font = if (font == FaceFont.OWN) FaceFont.OUTFIT else font, valuesFont = valuesFont.takeIf { it != FaceFont.OWN }, inscriptionFont = inscriptionFont.takeIf { it != FaceFont.OWN },
+                surface = if (surface == Surface.PHOTO || surface == Surface.PHOTOS) Surface.PLAIN else surface, photo = 0, photos = 1,
+            )
         }
         val packed = ByteArrayOutputStream()
         DeflaterOutputStream(packed).use { it.write(LibraryJson.writeLook(look.copy(id = 0, design = design)).toByteArray()) }

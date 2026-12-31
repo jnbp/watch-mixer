@@ -186,7 +186,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             link.results().collect { (from, result) ->
                 pinned = device.nowLook
                 // Another watch than the picked one has answered to a wish of its own.
-                if (watch != null && from != watch) return@collect
+                if (from != watch && from != device.pendingWatch) return@collect
                 note("Watch: $result")
                 waiting?.cancel()
                 val state = when {
@@ -349,12 +349,13 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     private fun ownFiles() = 31 * OwnFont.version(getApplication()) + OwnPhoto.version(getApplication())
 
     /** Puts the photo behind [uri] on the dial and keeps it in [place]. */
-    fun loadOwnPhoto(uri: Uri, place: Int = 0) = fromPhoto({ OwnPhoto.load(getApplication(), uri, place) }) {
+    /** With [onDial] the look in the mixer shows it, otherwise only a field does. */
+    fun loadOwnPhoto(uri: Uri, place: Int = 0, onDial: Boolean = true) = fromPhoto({ OwnPhoto.load(getApplication(), uri, place) }) {
         photoCount = OwnPhoto.count(getApplication())
         ownFilesVersion = ownFiles()
         // Looks whose photos take turns get the new one, too.
         if (library.looks.any { it.design.withPhotos(photoCount) != it.design }) change { all -> all.copy(looks = all.looks.map { it.copy(design = it.design.withPhotos(photoCount)) }) }
-        draft?.let { draft ->
+        if (onDial) draft?.let { draft ->
             edit(if (draft.design.surface == Surface.PHOTOS) draft.design.withPhotos(photoCount) else draft.design.copy(surface = Surface.PHOTO, photo = place))
         }
         // The first one is also the one for the field.
@@ -531,6 +532,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         private set
 
     fun pickWatch(id: String) {
+        if (sending) return
         device.watch = id
         if (id == watch) return
         watch = id
@@ -667,6 +669,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         val show = wanted
         note(FaceSender.send(getApplication(), reset = true) { library -> show?.takeIf { id -> library.looks.any { it.id == id } } })
         pinned = device.nowLook
+        // Another one may have taken the place of a picked watch.
+        watch = device.pendingWatch
         SendState.WAITING
     } catch (_: FaceSender.NoWatch) {
         note("No watch in reach. It has to be paired with this phone, and Bluetooth has to be on.")

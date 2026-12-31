@@ -356,7 +356,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
                 transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith (fadeOut() + slideOutVertically { -it / 2 }) },
                 label = "value",
             ) { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            if (part != null) {
+            if (part != null && part.choices.isNotEmpty()) {
                 IconToggleButton(locked, onCheckedChange = { model.locked = if (it) model.locked + part.id else model.locked - part.id }) {
                     Icon(painterResource(if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open), stringResource(R.string.lock, stringResource(part.title)), Modifier.size(22.dp))
                 }
@@ -659,6 +659,7 @@ private fun LookFields(model: AppModel, design: Design) = Column(Modifier.paddin
     val usual = model.library.fields
     val source = design.takeIf { it.showFields }?.chosenFields(usual)?.get(field)
     Places(field) { field = it }
+    if (field == design.timeField) Text(stringResource(R.string.time_aside_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     Sources(source, usual.values, { model.edit(design.withField(usual, field, it)) }) { FieldEditor(model, source) }
 }
 

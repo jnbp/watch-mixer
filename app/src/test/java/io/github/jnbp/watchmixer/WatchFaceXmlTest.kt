@@ -233,6 +233,25 @@ class WatchFaceXmlTest {
         assertEquals(3, Regex("<ListConfiguration id=\"look_2\"").findAll(xml(2)).count())
     }
 
+    /** The format knows only fields for the whole watch face, at most eight. What is in them depends on the look. */
+    @Test
+    fun everyLookHasItsOwnFields() {
+        val usual = Fields(mapOf(Field.LEFT to FieldSource.STEPS, Field.RIGHT to FieldSource.DATE))
+        fun xml(vararg designs: Design, now: Int? = null) = WatchFaceXml(FaceSpec(looks(designs.toList()), usual, now = now), "app").write()
+        fun slots(xml: String) = Regex("<ComplicationSlot ").findAll(xml).count()
+        val own = Design().withField(usual, Field.LEFT, FieldSource.MOON)
+        assertEquals(mapOf(Field.LEFT to FieldSource.MOON, Field.RIGHT to FieldSource.DATE), own.fieldsOn(usual))
+        assertEquals(2, slots(xml(Design(), Design())))
+        assertFalse(xml(Design(), Design()).contains("name=\"mine\""))
+        // The date on the right is the same in both.
+        assertEquals(3, slots(xml(Design(), own)))
+        assertTrue(xml(Design(), own).contains("name=\"mine\""))
+        val many = FieldSource.entries.take(10).map { Design(ownFields = mapOf(Field.TOP to it)) }
+        assertEquals(Fields.MOST, slots(xml(*many.toTypedArray())))
+        // The look that is on the dial never loses a field.
+        assertTrue(xml(*many.toTypedArray(), now = 9).contains("slotId=\"${100 * (Field.TOP.ordinal + 1) + FieldSource.entries[9].ordinal}\""))
+    }
+
     @Test
     fun theFieldsStepBackAtRest() {
         fun slot(resting: Boolean) = WatchFaceXml(FaceSpec(listOf(Look("look", Design())), Fields(mapOf(Field.LEFT to FieldSource.STEPS), resting = resting)), "app").write().substringAfter("<ComplicationSlot").substringBefore("<Complication ")

@@ -164,6 +164,8 @@ data class Design(
 
     val fieldsShown: Boolean get() = showFields && !display.ownsDial && (ring == Around.NONE || ring == Around.HOURS_24)
 
+    val usesOwnFont: Boolean get() = font == FaceFont.OWN || valuesFont == FaceFont.OWN || (inscriptionFont == FaceFont.OWN && inscription.isNotEmpty())
+
     /** The field in the place of the time would lie under it. */
     val timeField: Field? get() = when (timeAt) {
         TimePlace.MIDDLE -> null
@@ -179,8 +181,10 @@ data class Design(
     /** The fields this look really shows. */
     fun fieldsOn(usual: Fields): Map<Field, FieldSource> = if (fieldsShown) chosenFields(usual) - setOfNotNull(timeField) else emptyMap()
 
-    fun withField(usual: Fields, field: Field, source: FieldSource?): Design =
-        copy(ownFields = (if (source == null) chosenFields(usual) - field else chosenFields(usual) + (field to source)).toSortedMap(), showFields = true)
+    fun withField(usual: Fields, field: Field, source: FieldSource?): Design {
+        val before = if (showFields) chosenFields(usual) else emptyMap()
+        return copy(ownFields = (if (source == null) before - field else before + (field to source)).toSortedMap(), showFields = true)
+    }
 
     /** So many of the [infos] have a place. */
     val infoPlaces: Int get() = when (display) {

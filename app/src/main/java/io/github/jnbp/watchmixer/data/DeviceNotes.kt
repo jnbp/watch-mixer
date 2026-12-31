@@ -22,10 +22,9 @@ class DeviceNotes(context: Context) {
         get() = preferences.getString("watch", null)
         set(value) = preferences.edit { putString("watch", value) }
 
-    /** Rises whenever a certain look is to be seen. See FaceSpec.round. */
-    var round: Int
-        get() = preferences.getInt("round", 0)
-        set(value) = preferences.edit { putInt("round", value) }
+    /** Rises for a watch whenever a certain look is to be seen there. See FaceSpec.round. */
+    fun round(watch: String): Int = preferences.getInt("round $watch", 0)
+    fun nextRound(watch: String) = preferences.edit { putInt("round $watch", round(watch) + 1) }
 
     /** How often new colours could not be sent in a row. */
     var colorTries: Int

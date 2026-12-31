@@ -38,11 +38,13 @@ object FaceSender {
         val watch = link.watch(to ?: notes.watch) ?: throw NoWatch()
         val colors = ColorWatch.colors(context)
         val contents = contents(context, library)
-        if (reset) notes.round++
-        val face = FaceMaker(context).make(library, now, notes.round)
+        if (reset) notes.nextRound(watch.node.id)
+        val face = FaceMaker(context).make(library, now, notes.round(watch.node.id))
         // A second watch may ask for a look of its own. What is noted here belongs to the picked one.
         val picked = to == null || to == link.watch(notes.watch)?.node?.id
         if (picked) {
+            // The picked one is out of reach, so another one takes its place.
+            if (notes.watch != null) notes.watch = watch.node.id
             notes.nowLook = now
             share(context, library)
             // The answer can come before sending returns.

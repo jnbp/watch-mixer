@@ -252,7 +252,7 @@ def main(apk, out):
         shot("words")
         tap(text["save"])
         shot("words_done")
-        tap(text["font_salon"])
+        tap(text["font_bodoni"])
         shot("words_font")
         tap(text["part_infos"])
         tap(text["fields"])

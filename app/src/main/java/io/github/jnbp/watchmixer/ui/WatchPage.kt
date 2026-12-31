@@ -127,6 +127,7 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
             val sources = if (look == null) library.fields.sources else if (look.design.showFields) look.design.chosenFields(library.fields) else emptyMap()
             HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { if (roomy) Spots(library.fields.copy(sources = sources), field) { field = it } }
             if (roomy) {
+                if (look != null && field == look.design.timeField) Text(stringResource(R.string.time_aside_note), Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Places(field) { field = it }
                 Sources(sources[field], library.fields.values, { model.setField(field, it) }) { FieldEditor(model, sources[field]) }
                 if (library.looks.size > 1) FilledTonalButton({ model.fieldsForAll(sources) }, Modifier.fillMaxWidth(), enabled = library.looks.any { it.design.chosenFields(library.fields) != sources || !it.design.showFields }) {

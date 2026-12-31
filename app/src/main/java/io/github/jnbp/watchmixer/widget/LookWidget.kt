@@ -74,7 +74,7 @@ class LookWidget : AppWidgetProvider() {
             val design = (LibraryStore(context).load().looks.firstOrNull()?.design ?: Design()).let { look ->
                 // The clock of Android can only stand in the middle, and values would never change here.
                 val plain = look.copy(
-                    infoStyle = InfoStyle.NONE, around = if (look.around == Around.HOURS_24) look.around else Around.NONE, digitLook = DigitLook.PLAIN,
+                    showFields = false, infoStyle = InfoStyle.NONE, around = if (look.around == Around.HOURS_24) look.around else Around.NONE, digitLook = DigitLook.PLAIN,
                     font = if (look.font == FaceFont.SEGMENTS && look.display.ownsDial) FaceFont.OUTFIT else look.font,
                     surface = when (look.surface) {
                         Surface.PHOTOS -> Surface.PHOTO

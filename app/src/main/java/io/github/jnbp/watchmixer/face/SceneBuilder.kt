@@ -482,16 +482,16 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val soft = blend(ground, "#" + full.takeLast(6), 0.65f)
         val accent = if (strong) full else this.accent
         fun ring(turn: Turn) = listOf(RimArc(r - 1.6f, 2.4f, tint("#" + full.takeLast(6), 0x26), Turn.FULL, x = x, y = y), RimArc(r - 1.6f, 2.4f, accent, turn, x = x, y = y))
-        fun signed(sign: String, value: LabelValue, size: Float) = listOf(Sign(sign, x, y - r * 0.4f, r * 0.62f, soft), Label(value, x, y + r * 0.26f, size, full, valueText))
+        fun signed(sign: String, value: LabelValue, size: Float) = listOf(Sign(sign, x, y - r * 0.4f, r * 0.62f, soft), Label(value, x, y + r * 0.26f, fair(size, valueText), full, valueText))
         return when (info) {
             Info.NONE -> emptyList()
-            Info.DATE -> listOf(back, still(Label(LabelValue.Weekday, x, y - r * 0.42f, r * 0.44f, soft, valueText), Label(LabelValue.Day, x, y + r * 0.2f, r * 0.82f, full, valueText)))
+            Info.DATE -> listOf(back, still(Label(LabelValue.Weekday, x, y - r * 0.42f, fair(r * 0.44f, valueText), soft, valueText), Label(LabelValue.Day, x, y + r * 0.2f, fair(r * 0.82f, valueText), full, valueText)))
             Info.MONTH -> listOf(back, still(*signed("wm_sign_calendar", LabelValue.DayAndMonth, r * 0.5f).toTypedArray()))
             Info.BATTERY -> listOf(back, still(*(ring(Turn.BATTERY) + signed("wm_sign_battery", LabelValue.Battery, r * 0.52f)).toTypedArray()))
             Info.STEPS -> listOf(back, still(*(ring(Turn.STEPS) + signed("wm_sign_steps", LabelValue.Steps, r * 0.5f)).toTypedArray()))
             Info.TEMPERATURE, Info.WEATHER -> listOf(back) + Sky.entries.map { Layer(Turn.NONE, sky(it, x, y - r * 0.36f), shown = Shown.Weather(it)) } +
-                Layer(Turn.NONE, listOf(Label(LabelValue.Temperature, x, y + r * 0.42f, r * 0.56f, full, valueText)), shown = Shown.WeatherKnown)
-            Info.SECONDS -> listOf(back, still(Label(LabelValue.Seconds, x, y, r * 0.9f, accent, valueText)))
+                Layer(Turn.NONE, listOf(Label(LabelValue.Temperature, x, y + r * 0.42f, fair(r * 0.56f, valueText), full, valueText)), shown = Shown.WeatherKnown)
+            Info.SECONDS -> listOf(back, still(Label(LabelValue.Seconds, x, y, fair(r * 0.9f, valueText), accent, valueText)))
             Info.TIME -> listOf(back, still(Label(LabelValue.Clock, x, y, r * 0.62f / valueText.wide, full, valueText)))
         }
     }

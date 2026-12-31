@@ -59,7 +59,7 @@ fun FieldEditor(model: AppModel, source: FieldSource?) {
             Amount(stringResource(R.string.counter_goal), values.goal, FieldValues.GOALS) { model.changeValues(values.copy(goal = it)) }
         }
         FieldSource.PHOTO -> Card(stringResource(R.string.surface_photo), stringResource(R.string.photo_note)) {
-            val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(model::loadOwnPhoto) }
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { model.loadOwnPhoto(it, onDial = false) } }
             if (model.ownPhotoFailed) Note(stringResource(R.string.photo_failed))
             TextButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.padding(horizontal = 8.dp)) {
                 Text(stringResource(R.string.photo_load))
