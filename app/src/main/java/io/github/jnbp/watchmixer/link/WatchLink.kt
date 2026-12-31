@@ -39,22 +39,30 @@ class WatchLink(context: Context) {
     class Watch(val node: Node, val announced: Boolean, val current: Boolean)
 
     /**
-     * The connected watch, one with the watch app first. It can take minutes until a watch announces
+     * The connected watch: the one with the id [wanted] if it is in reach, or else one with the watch app first. It can take minutes until a watch announces
      * a newly installed app, so without an announcement any connected watch is taken.
      */
-    suspend fun watch(): Watch? = try {
-        find()
+    suspend fun watch(wanted: String?): Watch? = try {
+        find(wanted)
     } catch (e: ApiException) {
         // A phone that was never paired with a watch does not offer the connection at all.
         if (e.statusCode == CommonStatusCodes.API_NOT_CONNECTED) null else throw e
     }
 
-    private suspend fun find(): Watch? {
+    /** All watches in reach, in an order that does not change by itself. */
+    suspend fun watches(): List<Node> = try {
+        nodes.connectedNodes.await().sortedBy { it.id }
+    } catch (e: ApiException) {
+        if (e.statusCode == CommonStatusCodes.API_NOT_CONNECTED) emptyList() else throw e
+    }
+
+    private suspend fun find(wanted: String?): Watch? {
         val withApp = capabilities.getCapability("watch_mixer_watch", CapabilityClient.FILTER_REACHABLE).await().nodes
+        val picked = wanted?.let { id -> withApp.firstOrNull { it.id == id } ?: this.nodes.connectedNodes.await().firstOrNull { it.id == id } }
         val nodes = withApp.ifEmpty { this.nodes.connectedNodes.await() }
-        val node = nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull() ?: return null
+        val node = picked ?: nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull() ?: return null
         val current = capabilities.getCapability(CURRENT, CapabilityClient.FILTER_REACHABLE).await().nodes
-        return Watch(node, announced = withApp.isNotEmpty(), current = current.any { it.id == node.id })
+        return Watch(node, announced = withApp.any { it.id == node.id }, current = current.any { it.id == node.id })
     }
 
     /** Opens the watch app, or its page in the Play Store on the watch. Throws if nothing opened. */

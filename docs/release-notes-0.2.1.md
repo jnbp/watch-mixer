@@ -13,10 +13,12 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - Both apps are much smaller
 - All ready-made looks sorted by subject, with one of them large on every page and a swipe to the next
 - The time can stand on the left, on the right, at the top or at the bottom, in three sizes
+- The look you send is the one the watch shows, whatever was set there before
+- All watches of a subject can be tried on in other colours or on a black dial
 - The fields step back while the watch rests, unless you want them there
 - Digits of dots stand exactly in the grid behind them
 - The fields are sorted by subject and look like on the watch
-- Many more templates, now 119, in ten subjects, and 22 more sets of colours
+- Many more templates, now 120, in ten subjects, and 22 more sets of colours
 - A ring at the edge: for diving, with minutes, day and night, the days of the month or as a colourful wheel
 - Turning discs, hours on a dial of their own, and an instrument with a small clock and panels
 - Small dials with hands for battery, steps, seconds and the time in 24 hours

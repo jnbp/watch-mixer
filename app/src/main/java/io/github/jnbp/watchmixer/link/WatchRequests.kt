@@ -22,7 +22,7 @@ class WatchRequests : WearableListenerService() {
             thread { ColorWatch.check(applicationContext) }
             Tasks.forResult(byteArrayOf(percent.coerceIn(0, 100).toByte()))
         }
-        "/look" -> show(String(request))
+        "/look" -> show(String(request), nodeId)
         else -> null
     }
 
@@ -32,12 +32,12 @@ class WatchRequests : WearableListenerService() {
     }
 
     /** Sends the watch face once more, now with the look the watch asks for. */
-    private fun show(id: String): Task<ByteArray> {
+    private fun show(id: String, watch: String): Task<ByteArray> {
         val answer = TaskCompletionSource<ByteArray>()
         thread {
             val result = try {
                 runBlocking {
-                    FaceSender.send(applicationContext) { library ->
+                    FaceSender.send(applicationContext, watch) { library ->
                         library.looks.firstOrNull { "${it.id}" == id }?.id ?: throw IOException("No look $id")
                     }
                 }

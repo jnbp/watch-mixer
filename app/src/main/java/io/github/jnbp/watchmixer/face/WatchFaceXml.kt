@@ -15,6 +15,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private var depth = 0
     private val size = spec.fields.size
 
+    /** The watch keeps the choice of the wearer under this name. */
+    private val setting = if (spec.round == 0) LOOK else "${LOOK}_${spec.round}"
+
     private fun scaled(value: Int) = (value * size / DRAWN_FOR.toFloat()).roundToInt()
 
     /** The drawings of one look: for daytime and, if it changes at night, for the night. */
@@ -36,7 +39,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             tag("Metadata", "key" to "CLOCK_TYPE", "value" to if (spec.looks.first().design.display == Display.ANALOG) "ANALOG" else "DIGITAL")
             tag("Metadata", "key" to "PREVIEW_TIME", "value" to "10:08:32")
             tag("UserConfigurations") {
-                tag("ListConfiguration", "id" to LOOK, "displayName" to "look", "defaultValue" to 0) {
+                tag("ListConfiguration", "id" to setting, "displayName" to "look", "defaultValue" to 0) {
                     tag("ListOption", "id" to 0, "displayName" to "look_auto")
                     spec.looks.forEachIndexed { index, look -> tag("ListOption", "id" to index + 1, "displayName" to look.label) }
                 }
@@ -62,7 +65,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 tag("Default") { scene("day", look.day) }
             }
         }
-        tag("ListConfiguration", "id" to LOOK) {
+        tag("ListConfiguration", "id" to setting) {
             tag("ListOption", "id" to 0) {
                 val (weather, lowBattery) = spec.occasions
                 val now = spec.now

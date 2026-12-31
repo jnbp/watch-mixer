@@ -224,6 +224,15 @@ class WatchFaceXmlTest {
         assertEquals(15, Design.inscription("x".repeat(15) + "\uD83D\uDE00").length)
     }
 
+    /** A choice made on the watch counts until a certain look is sent. */
+    @Test
+    fun theSentLookIsShown() {
+        fun xml(round: Int) = WatchFaceXml(FaceSpec(looks(Templates.all.take(3).map { it.design }), now = 1, round = round), "app").write()
+        assertTrue(xml(0).contains("<ListConfiguration id=\"look\" "))
+        assertFalse(xml(2).contains("id=\"look\""))
+        assertEquals(3, Regex("<ListConfiguration id=\"look_2\"").findAll(xml(2)).count())
+    }
+
     @Test
     fun theFieldsStepBackAtRest() {
         fun slot(resting: Boolean) = WatchFaceXml(FaceSpec(listOf(Look("look", Design())), Fields(mapOf(Field.LEFT to FieldSource.STEPS), resting = resting)), "app").write().substringAfter("<ComplicationSlot").substringBefore("<Complication ")

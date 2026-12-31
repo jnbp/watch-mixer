@@ -1,5 +1,6 @@
 package io.github.jnbp.watchmixer.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -53,6 +54,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -80,7 +82,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -94,11 +98,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
+import io.github.jnbp.watchmixer.Trial
+import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.tried
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -196,6 +204,7 @@ private fun MoodTile(model: AppModel, mood: Mood, modifier: Modifier, onClick: (
 @Composable
 private fun CategoryPage(model: AppModel, mood: Mood) {
     var full by remember { mutableStateOf(false) }
+    var trying by rememberSaveable(mood) { mutableStateOf(false) }
     val filters = rememberSaveable(mood, saver = listSaver<SnapshotStateList<Filter>, Int>({ list -> list.map { it.ordinal } }, { list -> list.map { Filter.entries[it] }.toMutableStateList() })) { mutableStateListOf<Filter>() }
     val templates = mood.templates.filter { template -> filters.all { it.fits(template.design) } }
     val picked = model.picked ?: mood.face
@@ -216,8 +225,9 @@ private fun CategoryPage(model: AppModel, mood: Mood) {
             Row(Modifier.padding(start = 4.dp, end = 14.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 IconButton({ model.category = null }) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
                 Text(stringResource(mood.title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BlackSwitch(model.pickedBlack) { model.pickedBlack = it }
+                TrialButton(model.trial, trying) { trying = !trying }
             }
+            AnimatedVisibility(trying) { Trials(model.trial) { model.trial = it } }
             Openable(CATEGORY, Modifier.weight(1f).fillMaxWidth().leaf(::turn), Pose(pitch = -0.18f, yaw = 0.14f))
             val at = templates.indexOfFirst { it.id == picked.id }
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -225,7 +235,7 @@ private fun CategoryPage(model: AppModel, mood: Mood) {
                 if (at >= 0) Text(stringResource(R.string.place_of, at + 1, templates.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
             }
             Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton({ model.open(picked, model.pickedBlack) }, Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.adapt), style = MaterialTheme.typography.titleMedium) }
+                FilledTonalButton({ model.open(picked, model.trial) }, Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.adapt), style = MaterialTheme.typography.titleMedium) }
                 Button({ if (!model.take(picked)) full = true }, Modifier.weight(1.3f).height(56.dp)) { Text(stringResource(R.string.to_watch), style = MaterialTheme.typography.titleMedium) }
             }
         }
@@ -248,7 +258,7 @@ private fun CategoryPage(model: AppModel, mood: Mood) {
                 val name = stringResource(templateName(template.id))
                 val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, label = "ring")
                 Box(Modifier.animateItem().border(ring, if (ring > 0.dp) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(34.dp))) {
-                    LookTile(name, template.design, Fields(), 0.98f, Modifier.semantics { selected = chosen }) { model.picked = template }
+                    LookTile(name, remember(template, model.trial) { template.design.tried(model.trial) }, Fields(), 0.98f, Modifier.semantics { selected = chosen }) { model.picked = template }
                 }
             }
         }
@@ -296,24 +306,57 @@ private fun Filter.against(): Set<Filter> = when (this) {
     else -> emptySet()
 }
 
-/** A small dial that is coloured on one half and black on the other. It turns to the side that counts. */
+/** Shows the colours all watches are tried on in, and opens the choice of them. */
 @Composable
-private fun BlackSwitch(black: Boolean, onChange: (Boolean) -> Unit) {
+private fun TrialButton(trial: Trial?, open: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val name = stringResource(R.string.black_dial)
-    val turn by animateFloatAsState(if (black) 180f else 0f, spring(dampingRatio = 0.7f, stiffness = 300f), label = "side")
+    val back by animateColorAsState(if (open) colors.primary else colors.surfaceVariant, label = "back")
+    val ink by animateColorAsState(if (open) colors.onPrimary else colors.onSurface, label = "ink")
     Row(
-        Modifier.clip(CircleShape).background(if (black) colors.primary else colors.surfaceVariant).toggleable(black, role = Role.Switch, onValueChange = onChange)
-            .semantics { contentDescription = name }.height(48.dp).padding(start = 12.dp, end = 16.dp),
+        Modifier.clip(CircleShape).background(back).toggleable(open, role = Role.Button) { onClick() }.height(48.dp).padding(start = 12.dp, end = 16.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
-        val ink = if (black) colors.onPrimary else colors.onSurface
-        Canvas(Modifier.size(24.dp).graphicsLayer { rotationZ = turn }) {
-            drawArc(colors.tertiary, 90f, 180f, true)
-            drawArc(Color.Black, -90f, 180f, true)
-            drawCircle(ink, size.minDimension / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
+        Box(Modifier.size(26.dp).border(1.5.dp, ink, CircleShape).padding(2.dp)) { TrialSwatch(trial) }
+        Text(stringResource(R.string.trial), color = ink, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+/** One row of colours. The first one leaves every watch as it is. */
+@Composable
+private fun Trials(chosen: Trial?, onPick: (Trial?) -> Unit) {
+    val named = remember { parts.first { it.id == "colors" }.choices }
+    val offered = remember { listOf(null, Trial(null)) + ColorSets.all.map(::Trial) }
+    val touch = LocalHapticFeedback.current
+    LazyRow(Modifier.fillMaxWidth().padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        items(offered) { trial ->
+            val set = trial?.colors
+            val name = stringResource(if (trial == null) R.string.trial_none else if (set == null) R.string.black_dial else named.first { it.isIn(Design(colors = set)) }.label)
+            val ring by animateDpAsState(if (trial == chosen) 3.dp else 0.dp, label = "ring")
+            val scale by animateFloatAsState(if (trial == chosen) 1f else 0.84f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "size")
+            Box(
+                Modifier.size(52.dp).graphicsLayer { scaleX = scale; scaleY = scale }.border(ring, if (ring > 0.dp) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape).clip(CircleShape)
+                    .selectable(trial == chosen, role = Role.RadioButton) { touch.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(trial) }.semantics { contentDescription = name }.padding(6.dp),
+            ) { TrialSwatch(trial) }
         }
-        Text(stringResource(R.string.black), color = ink, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+@Composable
+private fun TrialSwatch(trial: Trial?) {
+    val ink = LocalContentColor.current
+    val set = trial?.colors
+    if (set != null) return Swatch(set)
+    Canvas(Modifier.fillMaxSize()) {
+        if (trial != null) {
+            drawCircle(Color.Black)
+            drawCircle(Color.White.copy(alpha = 0.5f), size.minDimension / 2 - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
+        } else {
+            // The colours of all kinds of watches.
+            listOf(ColorSets.petrol, ColorSets.sunset, ColorSets.champagne, ColorSets.plum).forEachIndexed { index, some ->
+                drawArc(Color((if (index == 2) some.light.dial else some.dark.dial).toColorInt()), index * 90f - 90, 90f, true)
+            }
+            drawCircle(ink.copy(alpha = 0.4f), size.minDimension / 2 - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
+        }
     }
 }
 

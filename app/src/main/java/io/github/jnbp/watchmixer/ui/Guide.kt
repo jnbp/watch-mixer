@@ -333,6 +333,7 @@ private fun ChooseLook(model: AppModel, looks: List<SavedLook>, look: Int, back:
     val list = rememberLazyListState()
     LaunchedEffect(look) { list.animateScrollToItem(maxOf(0, look - 1)) }
     Words(R.string.guide_look_title, R.string.guide_look_text)
+    WatchChoice(model)
     LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(looks) { index, saved -> Pill(saved.title(), index == look) { if (!model.sending) onLook(index) } }
     }

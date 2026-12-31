@@ -438,6 +438,7 @@ fun templateName(id: String?): Int = when (id) {
     "long_haul" -> R.string.look_long_haul
     "cockpit" -> R.string.look_cockpit
     "panda" -> R.string.look_panda
+    "runway" -> R.string.look_runway
     "rally" -> R.string.look_rally
     "coast_road" -> R.string.look_coast_road
     "bright_minute" -> R.string.look_bright_minute
@@ -477,7 +478,7 @@ fun templateName(id: String?): Int = when (id) {
 enum class Mood(@param:StringRes val title: Int, private vararg val ids: String) {
     PLAIN(R.string.mood_plain, "plain_text", "studio", "night_line", "timekeeper", "workbench", "whisper", "norm", "daily", "grid", "energy", "gauge", "platform", "vinyl", "cabin"),
     ELEGANT(R.string.mood_elegant, "dome", "gala", "forum", "fir_green", "sunburst", "cherry", "moonlight", "toast", "small_time", "smoke", "espresso", "sector", "atelier", "opera", "salmon", "pearl", "jetty", "goldsmith", "window"),
-    SPORT(R.string.mood_sport, "depth", "reef", "pit_stop", "wreck", "aviator", "long_haul", "regatta", "cockpit", "field", "panda", "workshop", "rally", "tool", "coast_road", "bright_minute"),
+    SPORT(R.string.mood_sport, "depth", "reef", "pit_stop", "wreck", "aviator", "long_haul", "regatta", "cockpit", "field", "panda", "runway", "workshop", "rally", "tool", "coast_road", "bright_minute"),
     LIGHT(R.string.mood_light, "ink", "half_and_half", "shadow", "metal_fan", "morning_light", "violet_fan", "panorama", "current", "twilight", "breath", "time_slice", "sparkle", "hover"),
     DIGITAL(R.string.mood_digital, "digits", "tower", "four", "apricot", "stack", "newspaper", "poster", "sprint", "terminal", "week", "duet"),
     RETRO(R.string.mood_retro, "crystal", "gold_duo", "raster", "teal_duo", "liquid", "field_unit", "gilded", "blue_frame", "dots", "negative", "steel", "perforated", "ember", "outpost", "orbit", "dots_hands"),

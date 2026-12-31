@@ -32,7 +32,9 @@ data class Pose(
 ) {
     fun height(part: Part3d): Float {
         val above = part.ordinal - liftFrom.ordinal
-        return explode * part.height + if (above >= 0) lift * (0.4f + 0.22f * above) else 0f
+        // The lower layers land first, and the glass closes the watch.
+        val late = part.ordinal.toFloat() / Part3d.entries.lastIndex
+        return explode.pow(1 + 0.7f * (1 - late)) * part.height + if (above >= 0) lift * (0.4f + 0.22f * above) else 0f
     }
 
     /** The layers are clear of the case. */

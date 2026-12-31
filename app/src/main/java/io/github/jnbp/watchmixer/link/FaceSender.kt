@@ -26,18 +26,20 @@ object FaceSender {
 
     /**
      * Sends everything as it is stored. With the id of a look from [choose], "Automatic" shows that one until
-     * the next watch face without it. Returns a line for the log.
+     * the next watch face without it. It goes to the watch with the id [to], or to the one the user has picked. Returns a line for the log.
      */
-    suspend fun send(context: Context, choose: (Library) -> Long? = { null }): String = turn.withLock {
+    suspend fun send(context: Context, to: String? = null, choose: (Library) -> Long? = { null }): String = turn.withLock {
         // Read only now, so that nothing older follows on something newer.
         val library = LibraryStore(context).load()
         val now = choose(library)
         val link = WatchLink(context)
-        val watch = link.watch() ?: throw NoWatch()
         val notes = DeviceNotes(context)
+        val watch = link.watch(to ?: notes.watch) ?: throw NoWatch()
         val colors = ColorWatch.colors(context)
         val contents = contents(context, library)
-        val face = FaceMaker(context).make(library, now)
+        // Whoever asks for a look wants to see it, whatever was set in the menu of the watch before.
+        if (now != null && now != notes.nowLook) notes.round++
+        val face = FaceMaker(context).make(library, now, notes.round)
         notes.nowLook = now
         share(context, library)
         // The answer can come before sending returns.

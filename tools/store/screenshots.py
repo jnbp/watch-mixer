@@ -205,9 +205,13 @@ def main(apk, out):
         shot("nature")
         tap(text["look_summit"])
         shot("nature_picked")
-        tap(text["black"])
+        tap(text["trial"])
+        tap(text["black_dial"])
         shot("nature_black")
-        tap(text["black"])
+        tap(text["colors_petrol"])
+        shot("nature_petrol")
+        tap(text["trial_none"])
+        tap(text["trial"])
         # A swipe over the large watch leads to the next one.
         shell("input swipe 800 620 300 620 300")
         time.sleep(1)
@@ -311,6 +315,10 @@ def main(apk, out):
         for part in ("surface", "markers", "digit_look", "font", "display"):
             tap(text[f"part_{part}"])
         shot("no_hands")
+        tap(text["part_numerals"]) if find(text["part_numerals"], tries=1) else None
+        tap(text["to_watch"])
+        for number in (1, 2, 3):
+            shot(f"sending_{number}", wait=0)
     shell("cmd uimode night no")
 
 

@@ -63,9 +63,11 @@ import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.SendState
 import io.github.jnbp.watchmixer.data.SavedLook
 import io.github.jnbp.watchmixer.face.FaceSpec
-import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+
+/** The layers hang apart for at least this long after the watch has answered. */
+private const val SHOW = 1_900L
 
 /** The own looks: one of them large, and below all of them in the order of the watch. */
 @Composable
@@ -73,17 +75,20 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
     val looks = model.library.looks
     val sending = model.sending
     val arrived = model.sendState == SendState.DONE || model.sendState == SendState.INSTALLED
-    // Once around for joy when a transfer has just ended, not on every visit.
+    // The watch comes apart for every transfer, also if that is over at once, and then its layers snap together.
+    var open by remember { mutableStateOf(sending) }
     var joy by remember { mutableStateOf(false) }
-    var wasSending by remember { mutableStateOf(sending) }
     LaunchedEffect(sending) {
-        joy = false
-        if (wasSending && !sending && arrived) {
-            joy = true
-            delay(1600)
+        if (sending) {
+            joy = false
+            open = true
+        } else if (open) {
+            delay(SHOW)
+            open = false
+            joy = arrived
+            delay(420)
             joy = false
         }
-        wasSending = sending
     }
     val grid = rememberLazyGridState()
     ToTop(model) { grid.animateScrollToItem(0) }
@@ -102,9 +107,10 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
                 HeroSpace(
                     Page.MINE, Modifier.fillMaxWidth().height(room),
                     { seconds ->
-                        // On its way to the watch its layers hang apart. Once there they come together, and it turns away and back for joy.
-                        if (sending) apart(0.55f + 0.12f * sin(seconds * 1.4f))
-                        else Pose(pitch = -0.18f, yaw = (if (joy) 0.9f * PI.toFloat() else 0f) + 0.32f * sin(seconds * 0.5f))
+                        // Its layers swing from one side to the other while they hang apart.
+                        if (open) apart(0.62f * sin(seconds * 1.5f)).copy(x = -0.14f * sin(seconds * 1.5f), pitch = -0.6f + 0.1f * sin(seconds * 1.1f), explode = 0.86f + 0.1f * sin(seconds * 2.2f))
+                        else if (joy) Pose(pitch = -0.04f, scale = 1.09f)
+                        else Pose(pitch = -0.18f, yaw = 0.32f * sin(seconds * 0.5f))
                     },
                     alive = true, turnable = false,
                 )

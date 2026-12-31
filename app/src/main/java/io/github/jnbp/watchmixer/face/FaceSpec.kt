@@ -69,6 +69,8 @@ data class FaceSpec(
     val looks: List<Look>, val fields: Fields = Fields(), val schedule: Schedule? = null, val occasions: Occasions = Occasions(),
     /** "Automatic" shows this look at all times. */
     val now: Int? = null,
+    /** With another number the watch forgets which look the wearer has set in its own menu, and goes back to "Automatic". */
+    val round: Int = 0,
 ) {
     init {
         require(looks.size in 1..MAX_LOOKS) { "1 to $MAX_LOOKS looks, not ${looks.size}" }

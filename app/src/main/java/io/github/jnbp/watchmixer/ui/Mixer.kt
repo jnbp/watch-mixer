@@ -8,9 +8,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,6 +39,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -66,6 +70,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -75,7 +80,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -83,6 +96,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -116,6 +131,7 @@ import io.github.jnbp.watchmixer.face.TimePlace
 import kotlin.math.hypot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Names the mixer as the page of the large watch. */
@@ -154,7 +170,7 @@ fun Mixer(model: AppModel, draft: Draft) {
     fun save(then: () -> Unit) = if (model.save()) then() else full = true
     val leave = { if (model.changed) leaving = true else model.close() }
     val keep = { save { model.close(); model.page = Page.MINE } }
-    val send = { save { model.close(); model.page = Page.MINE; model.send() } }
+    val send = { if (!model.sendDraft()) full = true }
     // While the page fades out there is no draft to leave.
     GestureBack(enabled = model.draft != null, onBack = leave)
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -460,7 +476,7 @@ private fun Digits(font: FaceFont) {
 
 /** Half the dial, the rest its ink and accent. */
 @Composable
-private fun Swatch(colors: ColorSet) {
+fun Swatch(colors: ColorSet) {
     val phone = LocalPhonePalette.current
     val dark = LocalLookColors.current.dark
     val look = remember(colors, dark, phone) { Design(colors = colors, mode = if (dark) io.github.jnbp.watchmixer.face.Mode.DARK else io.github.jnbp.watchmixer.face.Mode.LIGHT).lookColors(phone, 12) }
@@ -492,7 +508,10 @@ private fun OwnOption(name: String, chosen: Boolean, there: Boolean, onClick: ()
 /** What else can be set for a part, below its variants. */
 @Composable
 private fun More(model: AppModel, part: String, design: Design, loaders: Loaders) = when (part) {
-    "numerals" -> if (design.numerals != Numerals.NONE) Sizes(R.string.numeral_size, design.numeralSize, R.string.size_small, R.string.size_large) { model.edit(design.copy(numeralSize = it)) } else Unit
+    // Without numerals the row folds away, and the watch above takes its room.
+    "numerals" -> AnimatedVisibility(design.numerals != Numerals.NONE) {
+        Sizes(R.string.numeral_size, design.numeralSize, R.string.size_small, R.string.size_large) { model.edit(design.copy(numeralSize = it)) }
+    }
     "hands" -> Column {
         Sizes(R.string.hand_length, design.handLength, R.string.length_short, R.string.length_long) { model.edit(design.copy(handLength = it)) }
         Sizes(R.string.hand_width, design.handWidth, R.string.width_slim, R.string.width_wide) { model.edit(design.copy(handWidth = it)) }
@@ -623,17 +642,48 @@ private fun MoreButton(@DrawableRes icon: Int, @StringRes text: Int, onClick: ()
 
 @Composable
 private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @StringRes large: Int, offered: List<Scale> = Scale.entries, onPick: (Scale) -> Unit) {
+    val shown = listOf(Scale.SMALL to small, Scale.NORMAL to R.string.size_normal, Scale.LARGE to large).filter { it.first in offered || it.first == value }
+    // The mark glides from one size to the next.
+    val places = remember(shown.size) { mutableStateMapOf<Scale, Rect>() }
+    val calm = spring<Float>(dampingRatio = 0.8f, stiffness = 420f)
+    val left = remember(shown.size) { Animatable(-1f) }
+    val wide = remember(shown.size) { Animatable(0f) }
+    val goal = places[value]
+    LaunchedEffect(goal) {
+        if (goal == null) return@LaunchedEffect
+        if (left.value < 0) {
+            left.snapTo(goal.left)
+            wide.snapTo(goal.width)
+        } else {
+            launch { left.animateTo(goal.left, calm) }
+            wide.animateTo(goal.width, calm)
+        }
+    }
+    val mark = MaterialTheme.colorScheme.surfaceContainerHighest
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        Row(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            for ((scale, label) in listOf(Scale.SMALL to small, Scale.NORMAL to R.string.size_normal, Scale.LARGE to large).filter { it.first in offered || it.first == value }) {
-                val back by animateColorAsState(if (scale == value) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent, label = "back")
+        Row(
+            Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).drawBehind {
+                if (left.value >= 0) drawRoundRect(mark, Offset(left.value, 0f), Size(wide.value, size.height), CornerRadius(size.height / 2))
+            },
+        ) {
+            for ((scale, label) in shown) {
                 Box(
-                    Modifier.clip(CircleShape).background(back).selectable(scale == value, role = Role.RadioButton) { onPick(scale) }.heightIn(min = 44.dp).padding(horizontal = 14.dp),
+                    Modifier.onPlaced { places[scale] = it.boundsInParent() }.clip(CircleShape).selectable(scale == value, role = Role.RadioButton) { onPick(scale) }.heightIn(min = 44.dp).padding(horizontal = 14.dp),
                     Alignment.Center,
                 ) { Text(stringResource(label), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
             }
         }
+    }
+}
+
+/** Where the row goes on, its end fades, so that nobody misses the rest. */
+private fun Modifier.fadedEnds(state: LazyListState) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val wide = 36.dp.toPx()
+    if (state.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, wide), size = Size(wide, size.height), blendMode = BlendMode.DstIn)
+    if (state.canScrollForward) {
+        drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - wide, size.width), Offset(size.width - wide, 0f), Size(wide, size.height), blendMode = BlendMode.DstIn)
     }
 }
 
@@ -651,7 +701,7 @@ private fun PartBar(model: AppModel, design: Design) {
     val state = rememberLazyListState(place())
     LaunchedEffect(model.part, entries.size) { state.animateScrollToItem(place()) }
     LazyRow(
-        Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(MaterialTheme.colorScheme.surfaceVariant).fadedEnds(state),
         state, contentPadding = PaddingValues(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(entries, key = { it.first }) { (id, icon, title) ->

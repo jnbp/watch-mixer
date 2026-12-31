@@ -362,7 +362,6 @@
     <string name="own_keep">Für andere Looks merken</string>
     <string name="own_forget">Gemerkt, antippen zum Vergessen</string>
     <string name="colors_kept">Gemerkte Farben</string>
-    <string name="black">Schwarz</string>
     <string name="black_dial">Schwarzes Zifferblatt</string>
     <string name="black_text">Geht bei vielen Uhren in den Rand über</string>
     <string name="seconds_digits">Ziffern</string>
@@ -582,4 +581,9 @@
     <string name="bezel_note">Der Ring braucht eine Anzeige, die am Rand Platz lässt.</string>
     <string name="inscription_add">Aufschrift ergänzen</string>
     <string name="inscription_change">Aufschrift ändern</string>
+    <string name="trial">Farbe</string>
+    <string name="trial_none">So wie sie ist</string>
+    <string name="look_runway">Startbahn</string>
+    <string name="plan_waits">Die Uhr zeigt jetzt „%1$s“. Dein Zeitplan läuft weiter, sobald du alle Looks sendest.</string>
+    <string name="which_watch">Welche Uhr?</string>
 </resources>

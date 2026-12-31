@@ -362,7 +362,6 @@
     <string name="own_keep">Keep for other looks</string>
     <string name="own_forget">Kept, tap to forget</string>
     <string name="colors_kept">Kept colours</string>
-    <string name="black">Black</string>
     <string name="black_dial">Black dial</string>
     <string name="black_text">Runs into the case on many watches</string>
     <string name="seconds_digits">Digits</string>
@@ -582,4 +581,9 @@
     <string name="bezel_note">The ring needs a display that leaves room at the edge.</string>
     <string name="inscription_add">Add words</string>
     <string name="inscription_change">Change words</string>
+    <string name="trial">Colour</string>
+    <string name="trial_none">As it is</string>
+    <string name="look_runway">Runway</string>
+    <string name="plan_waits">The watch now shows “%1$s”. Your plan goes on as soon as you send all looks.</string>
+    <string name="which_watch">Which watch?</string>
 </resources>

@@ -21,8 +21,8 @@ import kotlinx.coroutines.withContext
 /** Makes one watch face out of everything in the [Library]. */
 class FaceMaker(private val context: Context) {
     /** With [now], the id of a look, "Automatic" shows that one until the next watch face is sent. */
-    suspend fun make(library: Library, now: Long? = null): FacePackage {
-        val spec = spec(library, now)
+    suspend fun make(library: Library, now: Long? = null, round: Int = 0): FacePackage {
+        val spec = spec(library, now).copy(round = round)
         return FacePackager(context).build(spec, preview(spec))
     }
 

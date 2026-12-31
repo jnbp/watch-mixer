@@ -12,10 +12,20 @@ class DeviceNotes(context: Context) {
         get() = preferences.getBoolean("guideSeen", false)
         set(value) = preferences.edit { putBoolean("guideSeen", value) }
 
-    /** The look the watch has asked for, and which "Automatic" shows since then, by its id. */
+    /** The look that was sent or chosen last, and which "Automatic" shows since then, by its id. */
     var nowLook: Long?
         get() = preferences.getLong("nowLook", 0).takeIf { it != 0L }
         set(value) = preferences.edit { putLong("nowLook", value ?: 0) }
+
+    /** The watch the user has picked among several, by the id of its connection. */
+    var watch: String?
+        get() = preferences.getString("watch", null)
+        set(value) = preferences.edit { putString("watch", value) }
+
+    /** Rises whenever a certain look is to be seen. See FaceSpec.round. */
+    var round: Int
+        get() = preferences.getInt("round", 0)
+        set(value) = preferences.edit { putInt("round", value) }
 
     /** How often new colours could not be sent in a row. */
     var colorTries: Int

@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -112,6 +114,7 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
         ToTop(model) { scroll.animateScrollTo(0) }
         Column(Modifier.verticalScroll(scroll).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
             PageTitle(stringResource(R.string.page_watch), onSettings)
+            WatchChoice(model)
             Text(stringResource(if (library.looks.isEmpty()) R.string.fields_first_look else R.string.fields_tap), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { Spots(library.fields, field) { field = it } }
             Places(field) { field = it }
@@ -125,6 +128,18 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
             if (model.log.isNotEmpty()) Card(stringResource(R.string.log), null) { LogText(model.log) }
             // Room for the hint above the page bar.
             Spacer(Modifier.height(72.dp))
+        }
+    }
+}
+
+/** Only for those who wear one of several watches. */
+@Composable
+fun WatchChoice(model: AppModel) {
+    if (model.watches.isEmpty()) return
+    Column(Modifier.padding(horizontal = 6.dp), Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.which_watch), style = MaterialTheme.typography.titleMedium)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(model.watches, key = { it.first }) { (id, name) -> Pill(name, id == model.watch) { model.pickWatch(id) } }
         }
     }
 }
@@ -279,7 +294,11 @@ private fun stateText(state: SendState): Int? = when (state) {
 fun SendBox(model: AppModel) {
     val busy = model.sending
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SendButton(stringResource(R.string.send_all), busy, Modifier.fillMaxWidth(), model::send)
+        SendButton(stringResource(R.string.send_all), busy, Modifier.fillMaxWidth()) { model.send() }
+        val shown = model.library.looks.firstOrNull { it.id == model.pinned }
+        if (model.library.plan.on && shown != null && !busy) {
+            Text(stringResource(R.string.plan_waits, shown.title()), Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
         AnimatedContent(stateText(model.sendState), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, label = "state") {
             if (it != null) Text(stringResource(it), Modifier.fillMaxWidth().padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

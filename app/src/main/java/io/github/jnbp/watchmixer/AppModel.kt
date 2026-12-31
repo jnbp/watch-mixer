@@ -59,6 +59,15 @@ enum class WatchApp { UNKNOWN, NO_WATCH, MISSING, READY }
 /** The steps of the setup guide. */
 enum class GuideStep { START, CONNECT, LOOK, ACTIVATE, DONE }
 
+/** Other colours for a look: a set of them, or without one only a black dial. */
+data class Trial(val colors: ColorSet?)
+
+fun Design.tried(trial: Trial?): Design = when {
+    trial == null -> this
+    trial.colors == null -> copy(black = true)
+    else -> copy(colors = trial.colors, phoneColors = PhoneColors.OFF)
+}
+
 /** What became of opening something on the watch. */
 enum class Opened { NO, YES, FAILED }
 
@@ -83,7 +92,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         get() = categoryState.value
         set(value) {
             categoryState.value = value
-            pickedBlack = false
+            trial = null
             handle["category"] = value?.ordinal ?: -1
         }
 
@@ -208,13 +217,13 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         }
     }
 
-    /** The large watch of a subject is tried on with a black dial. Another subject begins without. */
-    var pickedBlack by mutableStateOf(false)
+    /** The colours all watches of a subject are tried on in. Another subject begins without. */
+    var trial by mutableStateOf<Trial?>(null)
 
     /** What stands large on the first page once something was picked. */
-    val onStage: Design? get() = (picked ?: category?.face)?.design?.let { if (pickedBlack) it.copy(black = true) else it }
+    val onStage: Design? get() = (picked ?: category?.face)?.design?.tried(trial)
 
-    fun open(template: Template, black: Boolean = false) = open(Draft(null, template.id, null, if (black) template.design.copy(black = true) else template.design))
+    fun open(template: Template, trial: Trial? = null) = open(Draft(null, template.id, null, template.design.tried(trial)))
     fun open(look: SavedLook) = open(Draft(look.id, look.template, look.name, look.design))
 
     private fun open(new: Draft) {
@@ -286,7 +295,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     /** Keeps a ready-made look as it is and sends it. False if there is no room for it. */
     fun take(template: Template): Boolean {
-        open(template, pickedBlack)
+        open(template, trial)
         val kept = save()
         val id = draft?.id
         close()
@@ -297,7 +306,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             show(it)
         }
         page = Page.MINE
-        send()
+        send(id)
         return true
     }
 
@@ -462,6 +471,17 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     /** The first look is the one the watch starts with. */
     fun moveToFront(look: SavedLook) = change { it.copy(looks = listOf(look) + (it.looks - look)) }
 
+    /** Keeps the draft, puts it to the front and sends it, so that the watch shows it. False if there is no room for it. */
+    fun sendDraft(): Boolean {
+        if (!save()) return false
+        val id = draft?.id
+        close()
+        library.looks.firstOrNull { it.id == id }?.let(::moveToFront)
+        page = Page.MINE
+        send(id)
+        return true
+    }
+
     // ---- watch ----
 
     /** Looks whether the watch app is there. Called whenever the app comes to the front. */
@@ -470,16 +490,38 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         today = LocalDate.now()
         // New colours and wishes from the watch are also sent while the app is closed.
         sentContents = device.sentContents
+        pinned = device.nowLook
         viewModelScope.launch {
             findWatch()
             withContext(Dispatchers.Default) { ColorWatch.check(getApplication()) }
         }
     }
 
+    /** The watches in reach by id and name, if there are several. */
+    var watches by mutableStateOf(emptyList<Pair<String, String>>())
+        private set
+
+    /** The one of them that gets everything, by its id. */
+    var watch by mutableStateOf<String?>(null)
+        private set
+
+    fun pickWatch(id: String) {
+        if (id == watch) return
+        device.watch = id
+        watch = id
+        // What the other one has says nothing about this one.
+        device.sentContents = null
+        sentContents = null
+        sendState = if (sending) sendState else SendState.IDLE
+        viewModelScope.launch { findWatch() }
+    }
+
     suspend fun findWatch() {
         watchApp = try {
-            val watch = link.watch()
+            watches = link.watches().map { it.id to it.displayName }.takeIf { it.size > 1 }.orEmpty()
+            val watch = link.watch(device.watch)
             watchOld = watch != null && watch.announced && !watch.current
+            this.watch = watch?.node?.id
             when {
                 watch == null -> WatchApp.NO_WATCH
                 watch.announced -> WatchApp.READY
@@ -531,7 +573,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         opening?.cancel()
         opening = viewModelScope.launch {
             opened = try {
-                val watch = link.watch()
+                val watch = link.watch(device.watch)
                 if (watch == null) {
                     Opened.FAILED
                 } else {
@@ -547,8 +589,15 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         }
     }
 
-    fun send() {
+    /** The look the watch shows whatever the plan says, by its id. */
+    var pinned by mutableStateOf(device.nowLook)
+        private set
+    private var wanted: Long? = null
+
+    /** Sends all looks. The watch shows the one with the id [show], or without it the first one or the one of the plan. */
+    fun send(show: Long? = null) {
         if (library.looks.isEmpty()) return
+        wanted = show
         // What is on its way does not hold the latest changes, so another round follows.
         if (sendState == SendState.BUSY) {
             sendAgain = true
@@ -574,7 +623,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
                 SendState.FAILED
             }
             if (sendAgain) {
-                send()
+                send(wanted)
             } else if (sendState == SendState.WAITING) {
                 waiting = launch {
                     delay(45_000)
@@ -585,7 +634,9 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     }
 
     private suspend fun transfer(): SendState = try {
-        note(FaceSender.send(getApplication()))
+        val show = wanted
+        note(FaceSender.send(getApplication()) { library -> show?.takeIf { id -> library.looks.any { it.id == id } } })
+        pinned = device.nowLook
         SendState.WAITING
     } catch (_: FaceSender.NoWatch) {
         note("No watch in reach. It has to be paired with this phone, and Bluetooth has to be on.")
