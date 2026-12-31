@@ -75,6 +75,11 @@ const val CATEGORY = "category"
 /** The layers of the watch hang apart. They come together by themselves as soon as another pose is asked for. */
 fun apart(yaw: Float = 0.55f) = Pose(x = -0.28f, y = -0.2f, pitch = -0.52f, yaw = yaw, scale = 0.68f, explode = 0.7f)
 
+/** With depth digits, marks and hands float above the surface, each a little higher. */
+const val DEEP = 0.24f
+
+fun Pose.deep(on: Boolean) = if (on) copy(lift = DEEP, liftFrom = Part3d.DIAL) else this
+
 /** The dial takes this part of the height, so that case and strap fit around it. */
 const val HERO_FILL = 0.365f
 
@@ -141,7 +146,7 @@ fun HeroStage(hero: Hero, wanted: Design, fields: Fields, time: FaceTime, modifi
         return hero.held?.let {
             // With depth the hands float above the dial.
             rest.copy(
-                pitch = (rest.pitch + it.y * 3).coerceIn(-1.2f, 1.2f), yaw = rest.yaw + (it.x * 3.5f).coerceIn(-1.2f, 1.2f), lift = if (deep) 0.3f else 0f,
+                pitch = (rest.pitch + it.y * 3).coerceIn(-1.2f, 1.2f), yaw = rest.yaw + (it.x * 3.5f).coerceIn(-1.2f, 1.2f), lift = if (deep) DEEP else 0f, liftFrom = Part3d.DIAL,
             )
         } ?: rest
     }

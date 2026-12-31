@@ -92,10 +92,10 @@ class WatchLink(context: Context) {
         }
     }
 
-    /** What the watch reports, as text. */
-    fun results(): Flow<String> = callbackFlow {
+    /** What a watch reports: its id and a text. */
+    fun results(): Flow<Pair<String, String>> = callbackFlow {
         val listener = MessageClient.OnMessageReceivedListener { event ->
-            if (event.path == "/result") trySend(String(event.data))
+            if (event.path == "/result") trySend(event.sourceNodeId to String(event.data))
         }
         messages.addListener(listener)
         awaitClose { messages.removeListener(listener) }

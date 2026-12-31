@@ -26,7 +26,10 @@ import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
+import io.github.jnbp.watchmixer.face.Field
+import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.FieldValues
+import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Surface
@@ -34,8 +37,8 @@ import io.github.jnbp.watchmixer.face.Template
 import io.github.jnbp.watchmixer.link.ColorWatch
 import io.github.jnbp.watchmixer.link.FaceSender
 import io.github.jnbp.watchmixer.link.WatchLink
-import io.github.jnbp.watchmixer.ui.shuffle
 import io.github.jnbp.watchmixer.ui.Mood
+import io.github.jnbp.watchmixer.ui.shuffle
 import io.github.jnbp.watchmixer.widget.LookWidget
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -180,7 +183,10 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     init {
         viewModelScope.launch {
-            link.results().collect { result ->
+            link.results().collect { (from, result) ->
+                pinned = device.nowLook
+                // Another watch than the picked one has answered to a wish of its own.
+                if (watch != null && from != watch) return@collect
                 note("Watch: $result")
                 waiting?.cancel()
                 val state = when {
@@ -190,7 +196,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
                 }
                 answer = state
                 watchApp = WatchApp.READY
-                FaceSender.answered(getApplication(), result)
+                FaceSender.answered(getApplication(), from, result)
                 sentContents = device.sentContents
                 if (sendState != SendState.BUSY) sendState = state
             }
@@ -482,6 +488,25 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         return true
     }
 
+    // ---- fields ----
+
+    /** Fills a field of the shown look alone. Before the first look it is the start for all. */
+    fun setField(field: Field, source: FieldSource?) {
+        val look = shown
+        change { library ->
+            if (look == null) library.copy(fields = library.fields.copy(sources = if (source == null) library.fields.sources - field else library.fields.sources + (field to source)))
+            else library.copy(looks = library.looks.map { if (it.id == look.id) it.copy(design = it.design.withField(library.fields, field, source)) else it })
+        }
+    }
+
+    /** From now on these are the usual fields, and every look has them. */
+    fun fieldsForAll(sources: Map<Field, FieldSource>) = change { library ->
+        library.copy(fields = library.fields.copy(sources = sources), looks = library.looks.map { it.copy(design = it.design.copy(ownFields = null, showFields = true)) })
+    }
+
+    /** All looks together have more different fields than the watch can hold. */
+    val fieldsCrowded: Boolean by derivedStateOf { Fields.together(library.looks.map { it.design.fieldsOn(library.fields) }).size > Fields.MOST }
+
     // ---- watch ----
 
     /** Looks whether the watch app is there. Called whenever the app comes to the front. */
@@ -506,9 +531,10 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         private set
 
     fun pickWatch(id: String) {
-        if (id == watch) return
         device.watch = id
+        if (id == watch) return
         watch = id
+        device.pendingContents = null
         // What the other one has says nothing about this one.
         device.sentContents = null
         sentContents = null
@@ -561,9 +587,10 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     }
 
     /** Puts a look of [guideLooks] first, where the watch starts. */
-    fun use(look: SavedLook) {
+    fun use(look: SavedLook): Long? {
         val known = library.looks.firstOrNull { it.id == look.id || (it.template == look.template && it.name == look.name && it.design == look.design) }
-        if (known != null) moveToFront(known) else if (!isFull) moveToFront(look.copy(id = System.currentTimeMillis()))
+        if (known != null) moveToFront(known) else if (!isFull) moveToFront(look.copy(id = System.currentTimeMillis())) else return null
+        return library.looks.first().id
     }
 
     val sending: Boolean get() = sendState == SendState.BUSY || sendState == SendState.WAITING
@@ -593,6 +620,9 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     var pinned by mutableStateOf(device.nowLook)
         private set
     private var wanted: Long? = null
+
+    /** Sends all looks. After a failure it is once more the look that was meant. */
+    fun retry() = send(if (sendState in setOf(SendState.NO_WATCH, SendState.NO_ANSWER, SendState.FAILED)) wanted else null)
 
     /** Sends all looks. The watch shows the one with the id [show], or without it the first one or the one of the plan. */
     fun send(show: Long? = null) {
@@ -635,7 +665,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     private suspend fun transfer(): SendState = try {
         val show = wanted
-        note(FaceSender.send(getApplication()) { library -> show?.takeIf { id -> library.looks.any { it.id == id } } })
+        note(FaceSender.send(getApplication(), reset = true) { library -> show?.takeIf { id -> library.looks.any { it.id == id } } })
         pinned = device.nowLook
         SendState.WAITING
     } catch (_: FaceSender.NoWatch) {

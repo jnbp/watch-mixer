@@ -26,9 +26,10 @@ object FaceSender {
 
     /**
      * Sends everything as it is stored. With the id of a look from [choose], "Automatic" shows that one until
-     * the next watch face without it. It goes to the watch with the id [to], or to the one the user has picked. Returns a line for the log.
+     * the next watch face without it. It goes to the watch with the id [to], or to the one the user has picked. With
+     * [reset] the watch forgets which look the wearer has set in its own menu. Returns a line for the log.
      */
-    suspend fun send(context: Context, to: String? = null, choose: (Library) -> Long? = { null }): String = turn.withLock {
+    suspend fun send(context: Context, to: String? = null, reset: Boolean = false, choose: (Library) -> Long? = { null }): String = turn.withLock {
         // Read only now, so that nothing older follows on something newer.
         val library = LibraryStore(context).load()
         val now = choose(library)
@@ -37,24 +38,29 @@ object FaceSender {
         val watch = link.watch(to ?: notes.watch) ?: throw NoWatch()
         val colors = ColorWatch.colors(context)
         val contents = contents(context, library)
-        // Whoever asks for a look wants to see it, whatever was set in the menu of the watch before.
-        if (now != null && now != notes.nowLook) notes.round++
+        if (reset) notes.round++
         val face = FaceMaker(context).make(library, now, notes.round)
-        notes.nowLook = now
-        share(context, library)
-        // The answer can come before sending returns.
-        notes.pendingContents = contents
+        // A second watch may ask for a look of its own. What is noted here belongs to the picked one.
+        val picked = to == null || to == link.watch(notes.watch)?.node?.id
+        if (picked) {
+            notes.nowLook = now
+            share(context, library)
+            // The answer can come before sending returns.
+            notes.pendingContents = contents
+            notes.pendingWatch = watch.node.id
+        }
         link.send(watch.node, face)
-        notes.sentColors = colors
+        if (picked) notes.sentColors = colors
         ColorWatch.wait(context)
         "${library.looks.size} looks, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms, ${face.file.length() / 1024} KB, sent to ${watch.node.displayName}"
     }
 
     /** The watch has answered. What was on its way is there now, or the watch still has what it had. */
-    fun answered(context: Context, result: String) {
+    fun answered(context: Context, watch: String, result: String) {
         val notes = DeviceNotes(context)
         // The watch also tells when its face was switched on. Then nothing is on its way.
         val pending = notes.pendingContents ?: return
+        if (watch != notes.pendingWatch) return
         if (!result.startsWith("failed")) notes.sentContents = pending
         notes.pendingContents = null
     }

@@ -180,6 +180,8 @@ val parts: List<Part> = listOf(
         InfoStyle.NONE to R.string.none, InfoStyle.CIRCLES to R.string.infos_circles, InfoStyle.TEXT to R.string.infos_text, InfoStyle.ARC to R.string.infos_arc,
         InfoStyle.DIALS to R.string.infos_dials, InfoStyle.DIALS_STRONG to R.string.infos_dials_strong,
     ),
+    // Holds the places and what can go there.
+    Part("fields", R.drawable.ic_watch, R.string.fields, emptyList()),
     part(
         "extra", R.drawable.ic_extra, R.string.part_extra, Design::extra, { copy(extra = it) },
         Extra.NONE to R.string.none, Extra.WEATHER to R.string.extra_weather, Extra.MOON to R.string.extra_moon, Extra.WEEKDAYS to R.string.extra_weekdays,
@@ -210,6 +212,7 @@ val Design.timePlaces: List<Pair<TimePlace, Int>> get() = listOf(
 
 /** Whether any choice of this part would change what [draw] makes of [design]. A dial without hands has no use for their shapes. */
 fun Part.matters(design: Design, draw: (Design) -> Scene): Boolean {
+    if (id == "fields") return design.copy(showFields = true).fieldsShown
     // Only the drawing knows whether there is a place for words.
     if (id == "inscription") return draw(design.copy(inscription = "A")) != draw(design.copy(inscription = "B"))
     // These lead to everything else, or hold more than their choices.
@@ -232,7 +235,7 @@ fun Part.different(design: Design, draw: (Design) -> Scene): List<Choice> {
 
 /** A new mix in which the parts named in [locked] stay. */
 fun shuffle(design: Design, locked: Set<String>): Design =
-    parts.filter { it.id !in locked && it.id !in setOf("alwaysOn", "phoneColors", "inscription") && !(it.id == "colors" && design.phoneColors == PhoneColors.ALL) }.fold(design) { mix, part ->
+    parts.filter { it.id !in locked && it.id !in setOf("alwaysOn", "phoneColors", "inscription", "fields") && !(it.id == "colors" && design.phoneColors == PhoneColors.ALL) }.fold(design) { mix, part ->
         // Digital time is the exception among watch faces, and the additions are not always wanted.
         val choices = if (part.id in setOf("display", "digitLook", "rim", "bezel", "around", "infos", "extra")) List(part.choices.size) { part.choices.first() } + part.choices else part.choices
         choices.random().apply(mix)

@@ -19,15 +19,8 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private val accent = opaque(palette.accent)
     private val handColor = opaque(palette.hands ?: palette.ink)
 
-    /** The field in the place of the time would lie under it. The fields are the same in every look, so all of them step back together. */
-    private val timeField = when (design.timeAt) {
-        TimePlace.MIDDLE -> null
-        TimePlace.LEFT -> Field.LEFT
-        TimePlace.RIGHT -> Field.RIGHT
-        TimePlace.TOP -> Field.TOP
-        TimePlace.BOTTOM -> Field.BOTTOM
-    }
-    private val fields = if (design.fieldsShown && timeField !in allFields.sources) allFields else allFields.copy(sources = emptyMap())
+    private val timeField = design.timeField
+    private val fields = allFields.copy(sources = design.fieldsOn(allFields))
     private val display = design.display
     private val analog = display == Display.ANALOG || display == Display.BOTH
     private val bezel = design.bezelShown
@@ -284,8 +277,14 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private fun inscription(): List<Shape> {
         val words = design.inscription.trim()
         if (words.isEmpty()) return emptyList()
-        val size = minOf(8.5f, 74f / (words.length * 0.62f * text.wide))
-        fun at(y: Float) = listOf(Label(LabelValue.Fixed(words), 0f, y, size, opaque(ink), if (design.font == FaceFont.DOTS && !DOTTED.matches(words)) FaceFont.OUTFIT else text))
+        val font = (design.inscriptionFont?.takeIf { it.writes } ?: text).let { if (it == FaceFont.DOTS && !DOTTED.matches(words)) FaceFont.OUTFIT else it }
+        val wanted = when (design.inscriptionSize) {
+            Scale.SMALL -> 6.8f
+            Scale.NORMAL -> 8.5f
+            Scale.LARGE -> 12f
+        }
+        val size = minOf(wanted, 78f / (words.length * 0.62f * max(font.wide, 1f)))
+        fun at(y: Float) = listOf(Label(LabelValue.Fixed(words), 0f, y, size, opaque(ink), font))
         if (display == Display.PANEL) return at(-58f)
         if (full || display == Display.STACKED || dayRingInside) return emptyList()
         val far = if (analog) (if (crowded) 36f else 40f) * room else 44f
@@ -408,6 +407,12 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     /** The font for words and values. Some fonts are made for digits only. */
     private val text = if (design.font == FaceFont.SEGMENTS) FaceFont.MONO else if (design.font == FaceFont.LINES || design.font == FaceFont.TALL) FaceFont.OUTFIT else design.font
 
+    /** The font of the values, which the user can pick. */
+    private val valueText = design.valuesFont?.takeIf { it.writes } ?: text
+
+    /** A chosen font may be wider than the one the places are made for. */
+    private fun fair(size: Float, font: FaceFont) = if (design.valuesFont == null) size else size / max(font.wide, 1f)
+
     /** The font of the look for more than digits. */
     private val letters = if (design.font == FaceFont.SEGMENTS) FaceFont.MONO else if (design.font == FaceFont.TALL) FaceFont.OUTFIT else design.font
 
@@ -425,13 +430,13 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private fun arc(place: Field, info: Info): List<Layer> {
         val value = value(info) ?: return emptyList()
         val r = if (bezel == Bezel.NONE && design.rim == Rim.NONE && seconds != Seconds.RING && seconds != Seconds.SEGMENTS) 82f else rimR - 10f
-        val shape = if (place == Field.BOTTOM) Label(value, 0f, r + 2f, 9f, opaque(ink), text) else Curved(value, r, place.hour * 30f, 9f, opaque(ink), text)
+        val shape = if (place == Field.BOTTOM) Label(value, 0f, r + 2f, 9f, opaque(ink), valueText) else Curved(value, r, place.hour * 30f, 9f, opaque(ink), valueText)
         return listOf(Layer(Turn.NONE, listOf(shape), shown = known(info)))
     }
 
-    private fun written(info: Info, x: Float, y: Float, size: Float, color: String = opaque(ink), font: FaceFont = text, side: Side = Side.CENTER): List<Layer> {
+    private fun written(info: Info, x: Float, y: Float, size: Float, color: String = opaque(ink), font: FaceFont = valueText, side: Side = Side.CENTER): List<Layer> {
         val value = value(info) ?: return emptyList()
-        return listOf(Layer(Turn.NONE, listOf(Label(value, x, y, size, color, font, side)), shown = known(info)))
+        return listOf(Layer(Turn.NONE, listOf(Label(value, x, y, fair(size, font), color, font, side)), shown = known(info)))
     }
 
     private var atRest = false
@@ -457,8 +462,8 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val sign = when (info) {
             Info.BATTERY -> listOf(Sign("wm_sign_battery", x, y + r * 0.45f, r * 0.42f, soft))
             Info.STEPS -> listOf(Sign("wm_sign_steps", x, y + r * 0.45f, r * 0.42f, soft))
-            Info.TIME -> listOf(Label(LabelValue.Fixed("24"), x, y + r * 0.45f, r * 0.36f, soft, text))
-            else -> listOf(Label(LabelValue.Fixed("60"), x, y - r * 0.5f, r * 0.34f, soft, text))
+            Info.TIME -> listOf(Label(LabelValue.Fixed("24"), x, y + r * 0.45f, r * 0.36f, soft, valueText))
+            else -> listOf(Label(LabelValue.Fixed("60"), x, y - r * 0.5f, r * 0.34f, soft, valueText))
         }
         return listOf(
             still(Disc(x, y, r, opaque(ground)), Ring(x, y, r, 0.9f, soft)),
@@ -477,17 +482,17 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val soft = blend(ground, "#" + full.takeLast(6), 0.65f)
         val accent = if (strong) full else this.accent
         fun ring(turn: Turn) = listOf(RimArc(r - 1.6f, 2.4f, tint("#" + full.takeLast(6), 0x26), Turn.FULL, x = x, y = y), RimArc(r - 1.6f, 2.4f, accent, turn, x = x, y = y))
-        fun signed(sign: String, value: LabelValue, size: Float) = listOf(Sign(sign, x, y - r * 0.4f, r * 0.62f, soft), Label(value, x, y + r * 0.26f, size, full, text))
+        fun signed(sign: String, value: LabelValue, size: Float) = listOf(Sign(sign, x, y - r * 0.4f, r * 0.62f, soft), Label(value, x, y + r * 0.26f, size, full, valueText))
         return when (info) {
             Info.NONE -> emptyList()
-            Info.DATE -> listOf(back, still(Label(LabelValue.Weekday, x, y - r * 0.42f, r * 0.44f, soft, text), Label(LabelValue.Day, x, y + r * 0.2f, r * 0.82f, full, text)))
+            Info.DATE -> listOf(back, still(Label(LabelValue.Weekday, x, y - r * 0.42f, r * 0.44f, soft, valueText), Label(LabelValue.Day, x, y + r * 0.2f, r * 0.82f, full, valueText)))
             Info.MONTH -> listOf(back, still(*signed("wm_sign_calendar", LabelValue.DayAndMonth, r * 0.5f).toTypedArray()))
             Info.BATTERY -> listOf(back, still(*(ring(Turn.BATTERY) + signed("wm_sign_battery", LabelValue.Battery, r * 0.52f)).toTypedArray()))
             Info.STEPS -> listOf(back, still(*(ring(Turn.STEPS) + signed("wm_sign_steps", LabelValue.Steps, r * 0.5f)).toTypedArray()))
             Info.TEMPERATURE, Info.WEATHER -> listOf(back) + Sky.entries.map { Layer(Turn.NONE, sky(it, x, y - r * 0.36f), shown = Shown.Weather(it)) } +
-                Layer(Turn.NONE, listOf(Label(LabelValue.Temperature, x, y + r * 0.42f, r * 0.56f, full, text)), shown = Shown.WeatherKnown)
-            Info.SECONDS -> listOf(back, still(Label(LabelValue.Seconds, x, y, r * 0.9f, accent, text)))
-            Info.TIME -> listOf(back, still(Label(LabelValue.Clock, x, y, r * 0.62f / text.wide, full, text)))
+                Layer(Turn.NONE, listOf(Label(LabelValue.Temperature, x, y + r * 0.42f, r * 0.56f, full, valueText)), shown = Shown.WeatherKnown)
+            Info.SECONDS -> listOf(back, still(Label(LabelValue.Seconds, x, y, r * 0.9f, accent, valueText)))
+            Info.TIME -> listOf(back, still(Label(LabelValue.Clock, x, y, r * 0.62f / valueText.wide, full, valueText)))
         }
     }
 
@@ -626,12 +631,15 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         } + still(Box(shift + 8f, row(shown.size + 1) - 2f, 8f, 2.4f, 0.6f, accent))
     }
 
+    /** Small seconds beside the time on a panel. */
+    private val besideSize = minOf(20f / design.font.wide, 22f / (design.font.run * 0.47f))
+
     /** Digits on a lit panel, with a value in each corner of it. */
     private fun panel(): List<Layer> {
         val glass = opaque(ink)
         val dark = opaque(palette.dial)
         val digits = seconds == Seconds.DIGITS
-        val size = (if (digits) 40f else 47f) / design.font.wide
+        val size = minOf((if (digits) 40f else 47f) / design.font.wide, (if (digits) 105f else 138f) / design.font.run)
         val x = if (digits) -11f else 0f
         val unlit = if (design.font == FaceFont.SEGMENTS) listOf(Label(UNLIT, x, 0f, size, blend(ink, palette.dial, 0.09f), design.font)) else emptyList()
         val corners = listOf(Triple(-63f, -26f, Side.START), Triple(63f, -26f, Side.END), Triple(-63f, 26f, Side.START), Triple(63f, 26f, Side.END))
@@ -639,7 +647,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val framed = if (design.markers == Markers.NONE) listOf(Box(0f, 0f, 163f, 91f, 14f, accent), Box(0f, 0f, 160f, 88f, 12.5f, dark)) else emptyList()
         val frame = still(
             *framed.toTypedArray(), Box(0f, 0f, 146f, 74f, 8f, glass), *unlit.toTypedArray(), Label(LabelValue.Time, x, 0f, size, dark, design.font),
-            *(if (digits) arrayOf<Shape>(Label(LabelValue.Seconds, 55f, 6f, 20f / design.font.wide, dark, design.font)) else emptyArray()),
+            *(if (digits) arrayOf<Shape>(Label(LabelValue.Seconds, 55f, 6f, besideSize, dark, design.font)) else emptyArray()),
         )
         if (design.infoStyle == InfoStyle.NONE) return listOf(frame)
         return listOf(frame) + corners.zip(design.infos).flatMap { (corner, info) -> written(info, corner.first, corner.second, 8.5f, dark, side = corner.third) }
@@ -684,7 +692,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val glass = opaque(ink)
         val dark = opaque(palette.dial)
         val digits = seconds == Seconds.DIGITS
-        val size = (if (digits) 39f else 44f) / design.font.wide
+        val size = minOf((if (digits) 39f else 44f) / design.font.wide, (if (digits) 104f else 138f) / design.font.run)
         val x = if (digits) -13f else 0f
         val unlit = if (design.font == FaceFont.SEGMENTS) listOf(Label(UNLIT, x, 27f, size, blend(ink, palette.dial, 0.09f), design.font)) else emptyList()
         val values = written(design.infos[0], 31f, -42f, 12f, dark) + written(design.infos[1], 31f, -24f, 12f, dark)
@@ -692,7 +700,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         return listOf(
             still(
                 Box(0f, 27f, 149f, 47f, 9f, accent), Box(0f, 27f, 146.4f, 44.4f, 7.8f, glass), *unlit.toTypedArray(), Label(LabelValue.Time, x, 27f, size, dark, design.font),
-                *(if (digits) arrayOf<Shape>(Label(LabelValue.Seconds, 55f, 32f, 20f / design.font.wide, dark, design.font)) else emptyArray()),
+                *(if (digits) arrayOf<Shape>(Label(LabelValue.Seconds, 55f, 32f, besideSize, dark, design.font)) else emptyArray()),
                 Disc(CLOCK_X, CLOCK_Y, 28.6f, accent), Disc(CLOCK_X, CLOCK_Y, 27.2f, glass), Box(31f, -33f, 57f, 43f, 9f, accent), Box(31f, -33f, 54.4f, 40.4f, 7.8f, glass),
             ),
             Layer(Turn.NONE, ticks(60, 24.4f, 1.6f, 0.2f, blend(ink, palette.dial, 0.6f), trim = false) + ticks(12, 23.4f, 3.8f, 0.12f, dark, trim = false), x = CLOCK_X, y = CLOCK_Y),
@@ -893,10 +901,12 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 val room = if (at != TimePlace.MIDDLE) 42f else if (sides) minOf(20f, sideRoom * 0.75f) else if (ringed) 24f else if (design.surface == Surface.DAYLIGHT) 34f else if (small) 42f else 50f
                 val free = at != TimePlace.MIDDLE || (!sides && !ringed)
                 // Aside the dial is narrower, and digits beside the time need their room.
-                val wanted = room * if (at != TimePlace.MIDDLE) minOf(timeScale, 1.08f) * inner else (if (free && !small) timeScale else minOf(timeScale, 1f)) * if (sides) 1f else inner
+                val full0 = room * if (at != TimePlace.MIDDLE) minOf(timeScale, 1.08f) * inner else (if (free && !small) timeScale else minOf(timeScale, 1f)) * if (sides) 1f else inner
                 val y = if (moonLow) -48f else if (at == TimePlace.TOP) -40f * inner else if (at == TimePlace.BOTTOM) 40f * inner else if (small && sides) -4f else 0f
                 // Beside the time there is only room for the seconds as long as no field sits there.
                 val beside = small && !sides && at == TimePlace.MIDDLE
+                // Wide digits stay on the dial and clear of the seconds.
+                val wanted = minOf(full0, (if (beside) 104f else 158f) * inner * design.font.wide / design.font.run)
                 val time = line(if (beside) -9f else 0f, y, if (moonLow) minOf(wanted, 32f * design.font.wide) else wanted)
                 val size = wanted / design.font.wide
                 time + listOfNotNull(

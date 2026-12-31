@@ -28,7 +28,7 @@ class WatchRequests : WearableListenerService() {
 
     /** The app may be closed when the watch answers. */
     override fun onMessageReceived(event: MessageEvent) {
-        if (event.path == "/result") FaceSender.answered(applicationContext, String(event.data))
+        if (event.path == "/result") FaceSender.answered(applicationContext, event.sourceNodeId, String(event.data))
     }
 
     /** Sends the watch face once more, now with the look the watch asks for. */
@@ -37,7 +37,7 @@ class WatchRequests : WearableListenerService() {
         thread {
             val result = try {
                 runBlocking {
-                    FaceSender.send(applicationContext, watch) { library ->
+                    FaceSender.send(applicationContext, watch, reset = true) { library ->
                         library.looks.firstOrNull { "${it.id}" == id }?.id ?: throw IOException("No look $id")
                     }
                 }

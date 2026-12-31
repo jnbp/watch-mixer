@@ -76,10 +76,11 @@ fun Preview3d(model: AppModel, draft: Draft, onClose: () -> Unit) {
         ) { _, _ ->
             val yaw = turn.x * 4
             val pitch = turn.y * 3
+            val deep = draft.design.depth
             when (mode) {
-                Solid.TURN -> Pose(pitch = -0.15f + pitch, yaw = 0.28f + yaw)
+                Solid.TURN -> Pose(pitch = -0.15f + pitch, yaw = 0.28f + yaw).deep(deep)
                 Solid.OPEN -> Pose(x = -0.42f, y = -0.25f, pitch = -0.58f + pitch, yaw = 0.6f + yaw, scale = 0.72f, explode = 0.8f)
-                Solid.WRIST -> Pose(y = 0.1f, pitch = -0.85f + pitch, yaw = 0.32f + yaw, scale = 1.05f)
+                Solid.WRIST -> Pose(y = 0.1f, pitch = -0.85f + pitch, yaw = 0.32f + yaw, scale = 1.05f).deep(deep)
             }
         }
         Column(

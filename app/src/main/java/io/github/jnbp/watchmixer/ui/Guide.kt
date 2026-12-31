@@ -136,8 +136,9 @@ fun Guide(model: AppModel, step: GuideStep) {
                 delay(3000)
             }
         }
-        LaunchedEffect(watchApp) {
-            if (watchApp == WatchApp.READY) {
+        LaunchedEffect(watchApp, model.watches.size) {
+            // Several watches leave time to pick one.
+            if (watchApp == WatchApp.READY && model.watches.isEmpty()) {
                 delay(1200)
                 model.guideTo(GuideStep.LOOK)
             }
@@ -317,12 +318,14 @@ private fun Connect(model: AppModel, back: () -> Unit, search: () -> Unit) = whe
     }
     WatchApp.MISSING -> {
         Words(R.string.guide_missing_title, R.string.guide_missing_text)
+        WatchChoice(model)
         OpenedText(model.opened, R.string.install_failed)
         GoOn(model, R.string.install_on_watch, store = true, GuideStep.LOOK)
         Ways(back)
     }
     WatchApp.READY -> {
         Words(R.string.guide_ready_title, R.string.guide_ready_text)
+        WatchChoice(model)
         Go(R.string.guide_next) { model.guideTo(GuideStep.LOOK) }
         Ways(back)
     }
@@ -333,7 +336,6 @@ private fun ChooseLook(model: AppModel, looks: List<SavedLook>, look: Int, back:
     val list = rememberLazyListState()
     LaunchedEffect(look) { list.animateScrollToItem(maxOf(0, look - 1)) }
     Words(R.string.guide_look_title, R.string.guide_look_text)
-    WatchChoice(model)
     LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(looks) { index, saved -> Pill(saved.title(), index == look) { if (!model.sending) onLook(index) } }
     }
@@ -349,8 +351,8 @@ private fun ChooseLook(model: AppModel, looks: List<SavedLook>, look: Int, back:
     // Without a watch the look is kept for later.
     val alone = model.watchApp == WatchApp.NO_WATCH
     Go(if (alone) R.string.guide_keep else R.string.guide_send, busy = model.sending) {
-        model.use(looks[look])
-        if (alone) model.closeGuide(Page.MINE) else model.send()
+        val id = model.use(looks[look])
+        if (alone) model.closeGuide(Page.MINE) else model.send(id)
     }
     Ways(back, R.string.guide_skip) { model.closeGuide(Page.DISCOVER) }
 }

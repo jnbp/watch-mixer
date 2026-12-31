@@ -29,7 +29,7 @@ enum class FieldSource(val system: String, val systemType: String, val service: 
     TEMPERATURE("WATCH_BATTERY", "SHORT_TEXT", "TemperatureService", "SHORT_TEXT"),
 }
 
-/** The complications. They are the same for all looks, because the format allows no others. */
+/** The complications: the usual ones for looks without fields of their own, and what is the same for all. */
 data class Fields(
     val sources: Map<Field, FieldSource> = emptyMap(),
     /** Diameter on a dial 450 wide. */
@@ -50,6 +50,13 @@ data class Fields(
     operator fun contains(field: Field) = field in sources
 
     companion object {
+        /** The format allows so many fields in all looks together. */
+        const val MOST = 8
+
+        /** All different fields of the [looks], those of the [first] one before the others. What is beyond [MOST] finds no room on the watch. */
+        fun together(looks: List<Map<Field, FieldSource>>, first: Int? = null): List<Pair<Field, FieldSource>> =
+            (listOfNotNull(first) + looks.indices).flatMap { looks[it].toSortedMap().toList() }.distinct()
+
         val SIZES = 68..96
         val GAPS = 0..28
     }

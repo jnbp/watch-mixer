@@ -32,6 +32,18 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         }
     }
 
+    /** Every field of any look has a slot of its own, and shows something only while one of its looks is on the dial. */
+    private val slots = Fields.together(drawn.map { it.day.fields.sources }, spec.now).take(Fields.MOST)
+
+    /** Draws the [content] of a field only for the looks it belongs to. */
+    private fun onlyWhere(field: Field, source: FieldSource, content: () -> Unit) {
+        val looks = drawn.indices.filter { drawn[it].day.fields.sources[field] == source }
+        if (looks.size == drawn.size) return content()
+        group("mine", size) {
+            choose { way, look -> group("${way}_$look", size) { if (look in looks) content() } }
+        }
+    }
+
     fun write(): String {
         out.clear()
         out.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
@@ -45,8 +57,8 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 }
             }
             tag("Scene", "backgroundColor" to "#ff000000") {
-                perLook("dial", ::dial)
-                spec.fields.sources.toSortedMap().forEach { (field, source) -> field(field, source) }
+                perLook("dial", ::drawnDial)
+                slots.forEach { (field, source) -> field(field, source) }
                 perLook("hands", ::hands)
             }
         }
@@ -65,6 +77,11 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 tag("Default") { scene("day", look.day) }
             }
         }
+        choose(::lookGroup)
+    }
+
+    /** Calls [lookGroup] once for each way a look can come onto the dial, with a name for that way and the look. */
+    private fun choose(lookGroup: (String, Int) -> Unit) {
         tag("ListConfiguration", "id" to setting) {
             tag("ListOption", "id" to 0) {
                 val (weather, lowBattery) = spec.occasions
@@ -72,7 +89,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 if (now != null) {
                     lookGroup("now", now)
                 } else if (weather == null && lowBattery == null) {
-                    byTime(::lookGroup)
+                    byTime(lookGroup)
                 } else {
                     tag("Condition") {
                         tag("Expressions") {
@@ -82,7 +99,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                         // The first match wins.
                         if (lowBattery != null) tag("Compare", "expression" to "low") { lookGroup("low", lowBattery) }
                         if (weather != null) tag("Compare", "expression" to "wet") { lookGroup("wet", weather) }
-                        tag("Default") { byTime(::lookGroup) }
+                        tag("Default") { byTime(lookGroup) }
                     }
                 }
             }
@@ -104,13 +121,6 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         }
     }
 
-    /** The fields are the same in every look. A look without them covers them with its dial. */
-    private fun covers(scene: Scene) = spec.fields.sources.isNotEmpty() && scene.fields.sources.isEmpty()
-
-    private fun dial(design: Design, scene: Scene) {
-        if (!covers(scene)) drawnDial(design, scene)
-    }
-
     private fun drawnDial(design: Design, scene: Scene) = group("dial") {
         ambientAlpha(0)
         if (design.depth) {
@@ -118,9 +128,15 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             tag("PartDraw", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
                 tag("Rectangle", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to scene.background) }
             }
-            group("dial_shifted") {
-                gyro(-3)
-                layers(scene.dial)
+            // Digits and marks float above the surface, unless they stand exactly on its dots.
+            val ground = if (design.font == FaceFont.DOTS && design.surface == Surface.MATRIX) scene.dial.size else scene.ground
+            group("ground_shifted") {
+                gyro(-4)
+                layers(scene.dial.take(ground))
+            }
+            if (ground < scene.dial.size) group("dial_shifted") {
+                gyro(1)
+                layers(scene.dial.drop(ground))
             }
         } else {
             layers(scene.dial)
@@ -128,14 +144,8 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     }
 
     private fun hands(design: Design, scene: Scene) {
-        if (covers(scene)) drawnDial(design, scene)
-        group("always_on", "alpha" to 0) {
+        group("always_on", SIZE, "alpha" to 0) {
             ambientAlpha(255)
-            if (covers(scene)) {
-                tag("PartDraw", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
-                    tag("Rectangle", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to "#ff000000") }
-                }
-            }
             layers(scene.alwaysOn)
         }
         group("hands") {
@@ -419,7 +429,8 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             tag("DefaultProviderPolicy", "defaultSystemProvider" to source.system, "defaultSystemProviderType" to source.systemType, *own)
             tag("BoundingOval", "x" to 0, "y" to 0, "width" to size, "height" to size)
             ambientAlpha(if (spec.fields.resting) RESTING else 0)
-            tag("Complication", "type" to "RANGED_VALUE") {
+            fun complication(type: String, content: () -> Unit) = tag("Complication", "type" to type) { onlyWhere(field, source, content) }
+            complication("RANGED_VALUE") {
                 bubble()
                 val ring = size - 8
                 tag("PartDraw", "x" to 4, "y" to 4, "width" to ring, "height" to ring) {
@@ -438,12 +449,12 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 }
                 iconAndText()
             }
-            tag("Complication", "type" to "SHORT_TEXT") {
+            complication("SHORT_TEXT") {
                 bubble()
                 iconAndText()
             }
-            tag("Complication", "type" to "SMALL_IMAGE") { image("[COMPLICATION.SMALL_IMAGE]", 0, 0, size) }
-            tag("Complication", "type" to "MONOCHROMATIC_IMAGE") {
+            complication("SMALL_IMAGE") { image("[COMPLICATION.SMALL_IMAGE]", 0, 0, size) }
+            complication("MONOCHROMATIC_IMAGE") {
                 bubble()
                 image("[COMPLICATION.MONOCHROMATIC_IMAGE]", size / 4, size / 4, size / 2, tint = true)
             }
@@ -486,8 +497,8 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
 
     private fun ambientAlpha(value: Int) = tag("Variant", "mode" to "AMBIENT", "target" to "alpha", "value" to value)
 
-    private fun group(name: String, vararg attributes: Pair<String, Any>, content: () -> Unit) =
-        tag("Group", "name" to name, "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE, *attributes, content = content)
+    private fun group(name: String, across: Int = SIZE, vararg attributes: Pair<String, Any>, content: () -> Unit) =
+        tag("Group", "name" to name, "x" to 0, "y" to 0, "width" to across, "height" to across, *attributes, content = content)
 
     // ---- XML ----
 

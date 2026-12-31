@@ -42,6 +42,11 @@ class DeviceNotes(context: Context) {
         get() = preferences.getString("pendingContents", null)
         set(value) = preferences.edit { putString("pendingContents", value) }
 
+    /** The watch it is on its way to. */
+    var pendingWatch: String?
+        get() = preferences.getString("pendingWatch", null)
+        set(value) = preferences.edit { putString("pendingWatch", value) }
+
     /** What was in the last watch face that the watch has installed. */
     var sentContents: String?
         get() = preferences.getString("sentContents", null)

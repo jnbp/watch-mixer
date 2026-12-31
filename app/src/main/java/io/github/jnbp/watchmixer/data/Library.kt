@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import io.github.jnbp.watchmixer.face.ColorSet
 import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.FieldValues
@@ -57,7 +58,7 @@ object LibraryJson {
         .put(
             "fields",
             JSONObject().put("size", library.fields.size).put("gap", library.fields.gap).put("resting", library.fields.resting).put(
-                "sources", JSONObject().apply { library.fields.sources.forEach { (field, source) -> put(field.name, source.name) } },
+                "sources", sources(library.fields.sources),
             ).put(
                 "values",
                 with(library.fields.values) {
@@ -84,9 +85,7 @@ object LibraryJson {
         return Library(
             looks = List(looks.length()) { look(looks.getJSONObject(it)) },
             fields = Fields(
-                sources = Field.entries.mapNotNull { field ->
-                    FieldSource.entries.firstOrNull { it.name == sources.optString(field.name) }?.let { field to it }
-                }.toMap(),
+                sources = sources(sources),
                 size = fields.getInt("size").coerceIn(Fields.SIZES),
                 gap = fields.getInt("gap").coerceIn(Fields.GAPS),
                 resting = fields.optBoolean("resting"),
@@ -114,6 +113,11 @@ object LibraryJson {
     fun writeLook(look: SavedLook): String = look(look).toString()
     fun readLook(text: String): SavedLook = look(JSONObject(text))
 
+    private fun sources(sources: Map<Field, FieldSource>) = JSONObject().apply { sources.toSortedMap().forEach { (field, source) -> put(field.name, source.name) } }
+
+    private fun sources(json: JSONObject): Map<Field, FieldSource> =
+        Field.entries.mapNotNull { field -> FieldSource.entries.firstOrNull { it.name == json.optString(field.name) }?.let { field to it } }.toMap()
+
     private fun look(look: SavedLook) = JSONObject()
         .put("id", look.id).putOpt("template", look.template).putOpt("name", look.name).put("design", design(look.design))
 
@@ -125,7 +129,8 @@ object LibraryJson {
         JSONObject()
             .put("display", display.name).put("numerals", numerals.name).put("font", font.name).put("markers", markers.name)
             .put("hands", hands.name).put("seconds", seconds.name).put("surface", surface.name).put("date", date.name)
-            .put("rim", rim.name).put("extra", extra.name).put("bezel", bezel.name).put("inscription", inscription).put("numeralSize", numeralSize.name).put("handLength", handLength.name).put("handWidth", handWidth.name)
+            .put("rim", rim.name).put("extra", extra.name).put("bezel", bezel.name).put("inscription", inscription).put("inscriptionSize", inscriptionSize.name).putOpt("inscriptionFont", inscriptionFont?.name).putOpt("valuesFont", valuesFont?.name)
+            .putOpt("fields", ownFields?.let(::sources)).put("numeralSize", numeralSize.name).put("handLength", handLength.name).put("handWidth", handWidth.name)
             .put("alwaysOn", alwaysOn.name).put("mode", mode.name)
             .put("colors", colors(colors))
             .put("phoneColors", phoneColors.name).put("black", black).put("glide", glide).put("depth", depth)
@@ -149,6 +154,10 @@ object LibraryJson {
             extra = json.choice("extra", standard.extra),
             bezel = json.choice("bezel", standard.bezel),
             inscription = Design.inscription(json.optString("inscription")),
+            inscriptionSize = json.choice("inscriptionSize", standard.inscriptionSize),
+            inscriptionFont = FaceFont.entries.firstOrNull { it.name == json.optString("inscriptionFont") },
+            valuesFont = FaceFont.entries.firstOrNull { it.name == json.optString("valuesFont") },
+            ownFields = json.optJSONObject("fields")?.let(::sources),
             numeralSize = json.choice("numeralSize", standard.numeralSize),
             handLength = json.choice("handLength", standard.handLength),
             handWidth = json.choice("handWidth", standard.handWidth),

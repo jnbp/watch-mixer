@@ -21,17 +21,21 @@ enum class Numerals { ARABIC, ARABIC_QUARTERS, ROMAN, ROMAN_QUARTERS, MINUTES, H
 
 /**
  * [resource] is the name of the font file, both in the app and in the watch face package, [wide] how much wider the time runs than usual,
- * and [ink] how much the four digits of a time cover at most at the size 1. For a font of the user it is a careful guess.
+ * and [ink] how much the four digits of a time cover at most at the size 1. [run] is the real length of the widest time at the size 1.
+ * For a font of the user they are careful guesses.
  */
-enum class FaceFont(val resource: String, val wide: Float, val ink: Float) {
-    JOST("wm_jost", 1f, 0.77f), OUTFIT("wm_outfit", 1f, 0.77f), BODONI("wm_bodoni", 1f, 0.66f), OSWALD("wm_oswald", 1f, 0.96f), MONO("wm_mono", 1.12f, 0.91f), FREDOKA("wm_fredoka", 1f, 0.83f),
-    SALON("wm_salon", 1.2f, 1.04f), GROTESK("wm_grotesk", 1f, 0.92f), HEADLINE("wm_headline", 1f, 0.72f), FUTURE("wm_future", 1.11f, 1.27f), DISCO("wm_disco", 1f, 1.00f),
-    HANDWRITING("wm_handwriting", 1f, 0.77f), FINE("wm_fine", 1f, 0.58f), BOLD("wm_bold", 1f, 1.04f), ANGULAR("wm_angular", 1f, 0.96f), COCKPIT("wm_cockpit", 1.25f, 1.49f),
-    PIXEL("wm_pixel", 1.09f, 0.63f), ROUND("wm_round", 1.16f, 1.10f), BOOK("wm_book", 1f, 0.38f), LINES("wm_lines", 1f, 0.86f), TALL("wm_tall", 0.78f, 0.57f),
-    DOTS("wm_dots", 1.28f, 0.53f), SEGMENTS("wm_segments", 1.02f, 0.68f),
+enum class FaceFont(val resource: String, val wide: Float, val ink: Float, val run: Float) {
+    JOST("wm_jost", 1f, 0.77f, 2.83f), OUTFIT("wm_outfit", 1f, 0.77f, 2.89f), BODONI("wm_bodoni", 1f, 0.66f, 2.74f), OSWALD("wm_oswald", 1f, 0.96f, 2.38f), MONO("wm_mono", 1.12f, 0.91f, 3.0f), FREDOKA("wm_fredoka", 1f, 0.83f, 2.58f),
+    SALON("wm_salon", 1.2f, 1.04f, 3.66f), GROTESK("wm_grotesk", 1f, 0.92f, 2.95f), HEADLINE("wm_headline", 1f, 0.72f, 1.84f), FUTURE("wm_future", 1.11f, 1.27f, 3.39f), DISCO("wm_disco", 1f, 1.00f, 2.92f),
+    HANDWRITING("wm_handwriting", 1f, 0.77f, 2.68f), FINE("wm_fine", 1f, 0.58f, 2.81f), BOLD("wm_bold", 1f, 1.04f, 3.0f), ANGULAR("wm_angular", 1f, 0.96f, 2.96f), COCKPIT("wm_cockpit", 1.25f, 1.49f, 4.12f),
+    PIXEL("wm_pixel", 1.09f, 0.63f, 2.9f), ROUND("wm_round", 1.16f, 1.10f, 3.5f), BOOK("wm_book", 1f, 0.38f, 2.05f), LINES("wm_lines", 1f, 0.86f, 3.06f), TALL("wm_tall", 0.78f, 0.57f, 1.76f),
+    DOTS("wm_dots", 1.28f, 0.53f, 3.02f), SEGMENTS("wm_segments", 1.02f, 0.68f, 2.56f),
 
     /** The font file the user has loaded. The package holds a stand-in, which the phone exchanges. */
-    OWN("wm_own", 1f, 1.30f),
+    OWN("wm_own", 1f, 1.30f, 3.2f);
+
+    /** Whether it holds letters and not only digits. */
+    val writes: Boolean get() = this != SEGMENTS && this != LINES && this != TALL
 }
 
 enum class Markers { FINE, TRACK, LONG, BLOCK, DOTS, QUARTERS, HOURS, DOUBLE, PEARLS, DASHES, LUME, APPLIED, SECTOR, NONE }
@@ -105,6 +109,10 @@ data class Design(
     val bezel: Bezel = Bezel.NONE,
     /** A few words of the user on the dial, where otherwise a name stands. */
     val inscription: String = "",
+    val inscriptionSize: Scale = Scale.NORMAL,
+    /** The fonts of these words and of the values, or null for the one of the look. */
+    val inscriptionFont: FaceFont? = null,
+    val valuesFont: FaceFont? = null,
     val digitLook: DigitLook = DigitLook.PLAIN,
     val timePlace: TimePlace = TimePlace.MIDDLE,
     val timeSize: Scale = Scale.NORMAL,
@@ -114,6 +122,8 @@ data class Design(
     val infos: List<Info> = INFOS,
     /** Whether the fields of the watch are there in this look. */
     val showFields: Boolean = true,
+    /** The fields that belong to this look, or null for the usual ones. */
+    val ownFields: Map<Field, FieldSource>? = null,
     /** Which of the own photos lies on the dial. */
     val photo: Int = 0,
     /** So many own photos take turns with [Surface.PHOTOS]. */
@@ -153,6 +163,24 @@ data class Design(
     }
 
     val fieldsShown: Boolean get() = showFields && !display.ownsDial && (ring == Around.NONE || ring == Around.HOURS_24)
+
+    /** The field in the place of the time would lie under it. */
+    val timeField: Field? get() = when (timeAt) {
+        TimePlace.MIDDLE -> null
+        TimePlace.LEFT -> Field.LEFT
+        TimePlace.RIGHT -> Field.RIGHT
+        TimePlace.TOP -> Field.TOP
+        TimePlace.BOTTOM -> Field.BOTTOM
+    }
+
+    /** What the user has put into the fields, whether there is room for them or not. */
+    fun chosenFields(usual: Fields): Map<Field, FieldSource> = ownFields ?: usual.sources
+
+    /** The fields this look really shows. */
+    fun fieldsOn(usual: Fields): Map<Field, FieldSource> = if (fieldsShown) chosenFields(usual) - setOfNotNull(timeField) else emptyMap()
+
+    fun withField(usual: Fields, field: Field, source: FieldSource?): Design =
+        copy(ownFields = (if (source == null) chosenFields(usual) - field else chosenFields(usual) + (field to source)).toSortedMap(), showFields = true)
 
     /** So many of the [infos] have a place. */
     val infoPlaces: Int get() = when (display) {

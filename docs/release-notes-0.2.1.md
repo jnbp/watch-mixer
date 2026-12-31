@@ -15,6 +15,9 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - The time can stand on the left, on the right, at the top or at the bottom, in three sizes
 - The look you send is the one the watch shows, whatever was set there before
 - All watches of a subject can be tried on in other colours or on a black dial
+- Every look has fields of its own
+- Words and values can have a font of their own
+- With several watches in reach you pick the one that gets the looks
 - The fields step back while the watch rests, unless you want them there
 - Digits of dots stand exactly in the grid behind them
 - The fields are sorted by subject and look like on the watch

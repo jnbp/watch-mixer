@@ -50,7 +50,7 @@
     <string name="install_failed">Nothing opened. Search for Watch Mixer in the Play Store on the watch.</string>
     <string name="open_failed">Nothing opened. Open Watch Mixer on the watch yourself.</string>
     <string name="fields">Fields</string>
-    <string name="fields_text">Place and size are the same for all looks. What you pick here is the start. On the watch you can fill each field differently, and that stays until you pick something else here.</string>
+    <string name="fields_text">Size, distance and what they do at rest are the same for all looks. On the watch you can fill each field differently, and that stays until you pick something else here.</string>
     <string name="field_top">Top</string>
     <string name="field_left">Left</string>
     <string name="field_right">Right</string>
@@ -261,7 +261,7 @@
     <string name="font_own">Own font</string>
     <string name="font_load">Load a font of your own</string>
     <string name="font_failed">This file cannot be used. It has to be a font as .ttf or .otf with digits, up to 3 MB.</string>
-    <string name="fields_tap">Tap a field on the watch to fill it.</string>
+    <string name="fields_tap">These fields belong to this look alone. Tap one on the watch to fill it.</string>
     <string name="field_state">%1$s: %2$s</string>
     <string name="edit">Change</string>
     <string name="backup_own_font">Your own font</string>
@@ -404,13 +404,11 @@
     <string name="infos_circles">Circles</string>
     <string name="infos_text">Text</string>
     <string name="infos_arc">Along the rim</string>
-    <string name="infos_note">These values belong to this look. The fields under “Watch” are the same in all looks.</string>
+    <string name="infos_note">These values belong to this look, like its fields. The difference: you can fill the fields differently on the watch as well.</string>
     <string name="info_date">Weekday and day</string>
     <string name="info_month">Day and month</string>
     <string name="info_temperature">Temperature</string>
     <string name="weather_sample">Cloudy</string>
-    <string name="show_fields">Fields of the watch</string>
-    <string name="show_fields_text">Turn off to hide them in this look only</string>
     <string name="photo_number">Photo %d</string>
     <string name="photo_more">Add another photo</string>
     <string name="photos_turns">Photos take turns</string>
@@ -441,7 +439,7 @@
     <string name="always_on_time_colors">Time in the colours of the look</string>
     <string name="place_middle">Middle</string>
     <string name="time_size">Size of the time</string>
-    <string name="time_aside_note">The other places show values or your fields. If one of your fields sits where the time stands now, the fields step back in this look.</string>
+    <string name="time_aside_note">The other places show values or your fields. A field that sits where the time stands now steps back in this look.</string>
     <string name="mood_plain">Plain</string>
     <string name="mood_light">Light and pattern</string>
     <string name="mood_values">All at a glance</string>
@@ -586,4 +584,8 @@
     <string name="look_runway">Runway</string>
     <string name="plan_waits">The watch now shows “%1$s”. Your plan goes on as soon as you send all looks.</string>
     <string name="which_watch">Which watch?</string>
+    <string name="font_like_look">Like the look</string>
+    <string name="fields_no_room">This look uses the whole dial and has no room for fields.</string>
+    <string name="fields_for_all">Same fields for all looks</string>
+    <string name="fields_crowded">The watch holds %1$d different fields in all looks together. The looks further back go without some of theirs.</string>
 </resources>

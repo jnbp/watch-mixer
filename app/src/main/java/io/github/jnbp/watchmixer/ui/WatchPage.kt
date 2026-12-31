@@ -115,13 +115,24 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
         Column(Modifier.verticalScroll(scroll).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
             PageTitle(stringResource(R.string.page_watch), onSettings)
             WatchChoice(model)
-            Text(stringResource(if (library.looks.isEmpty()) R.string.fields_first_look else R.string.fields_tap), Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { Spots(library.fields, field) { field = it } }
-            Places(field) { field = it }
-            Sources(
-                library.fields.sources[field], library.fields.values,
-                { source -> model.change { it.copy(fields = it.fields.copy(sources = if (source == null) it.fields.sources - field else it.fields.sources + (field to source))) } },
-            ) { FieldEditor(model, library.fields.sources[field]) }
+            val look = model.shown
+            if (library.looks.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(library.looks, key = { it.id }) { some -> Pill(some.title(), some.id == look?.id) { model.show(some) } }
+            }
+            val roomy = look == null || look.design.copy(showFields = true).fieldsShown
+            Text(
+                stringResource(if (look == null) R.string.fields_first_look else if (roomy) R.string.fields_tap else R.string.fields_no_room),
+                Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val sources = if (look == null) library.fields.sources else if (look.design.showFields) look.design.chosenFields(library.fields) else emptyMap()
+            HeroSpace(Page.WATCH, Modifier.fillMaxWidth().height(room)) { if (roomy) Spots(library.fields.copy(sources = sources), field) { field = it } }
+            if (roomy) {
+                Places(field) { field = it }
+                Sources(sources[field], library.fields.values, { model.setField(field, it) }) { FieldEditor(model, sources[field]) }
+                if (library.looks.size > 1) FilledTonalButton({ model.fieldsForAll(sources) }, Modifier.fillMaxWidth(), enabled = library.looks.any { it.design.chosenFields(library.fields) != sources || !it.design.showFields }) {
+                    Text(stringResource(R.string.fields_for_all))
+                }
+            }
             OtherApp(model, model.sending)
             Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
             Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
@@ -176,7 +187,7 @@ private fun Spots(fields: Fields, chosen: Field, onChoose: (Field) -> Unit) = Bo
 
 /** The places by name, for those who do not tap on the dial. */
 @Composable
-private fun Places(chosen: Field, onChoose: (Field) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+fun Places(chosen: Field, onChoose: (Field) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     for (field in listOf(Field.LEFT, Field.RIGHT, Field.TOP, Field.BOTTOM)) {
         val colors = MaterialTheme.colorScheme
         val back by animateColorAsState(if (field == chosen) colors.primary else colors.surfaceVariant, label = "back")
@@ -190,7 +201,7 @@ private fun Places(chosen: Field, onChoose: (Field) -> Unit) = Row(horizontalArr
 
 /** What the chosen field can show, drawn like on the watch. The [editor] opens below the subject of the chosen source. */
 @Composable
-private fun Sources(current: FieldSource?, values: FieldValues, onPick: (FieldSource?) -> Unit, editor: @Composable () -> Unit) = BoxWithConstraints {
+fun Sources(current: FieldSource?, values: FieldValues, onPick: (FieldSource?) -> Unit, editor: @Composable () -> Unit) = BoxWithConstraints {
     val columns = (maxWidth / 96.dp).toInt().coerceIn(4, 7)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (group in SourceGroup.entries) {
@@ -294,11 +305,12 @@ private fun stateText(state: SendState): Int? = when (state) {
 fun SendBox(model: AppModel) {
     val busy = model.sending
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SendButton(stringResource(R.string.send_all), busy, Modifier.fillMaxWidth()) { model.send() }
+        SendButton(stringResource(R.string.send_all), busy, Modifier.fillMaxWidth()) { model.retry() }
         val shown = model.library.looks.firstOrNull { it.id == model.pinned }
         if (model.library.plan.on && shown != null && !busy) {
             Text(stringResource(R.string.plan_waits, shown.title()), Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
+        if (model.fieldsCrowded) Text(stringResource(R.string.fields_crowded, Fields.MOST), Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         AnimatedContent(stateText(model.sendState), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, label = "state") {
             if (it != null) Text(stringResource(it), Modifier.fillMaxWidth().padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

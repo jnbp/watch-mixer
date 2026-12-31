@@ -50,7 +50,7 @@
     <string name="install_failed">Es hat sich nichts geöffnet. Such auf der Uhr im Play Store nach Watch Mixer.</string>
     <string name="open_failed">Es hat sich nichts geöffnet. Öffne Watch Mixer selbst auf der Uhr.</string>
     <string name="fields">Felder</string>
-    <string name="fields_text">Platz und Größe gelten für alle Looks. Was du hier auswählst, ist der Anfang. Auf der Uhr kannst du jedes Feld anders belegen, und das bleibt, bis du hier etwas anderes auswählst.</string>
+    <string name="fields_text">Größe, Abstand und das Verhalten im Ruhezustand gelten für alle Looks. Auf der Uhr kannst du jedes Feld anders belegen, und das bleibt, bis du hier etwas anderes auswählst.</string>
     <string name="field_top">Oben</string>
     <string name="field_left">Links</string>
     <string name="field_right">Rechts</string>
@@ -261,7 +261,7 @@
     <string name="font_own">Eigene Schrift</string>
     <string name="font_load">Eigene Schrift laden</string>
     <string name="font_failed">Diese Datei passt nicht. Es muss eine Schrift als .ttf oder .otf mit Ziffern sein, höchstens 3 MB.</string>
-    <string name="fields_tap">Tippe auf ein Feld der Uhr und belege es.</string>
+    <string name="fields_tap">Diese Felder gehören nur zu diesem Look. Tippe eins auf der Uhr an und belege es.</string>
     <string name="field_state">%1$s: %2$s</string>
     <string name="edit">Anpassen</string>
     <string name="backup_own_font">Deine eigene Schrift</string>
@@ -404,13 +404,11 @@
     <string name="infos_circles">Kreise</string>
     <string name="infos_text">Text</string>
     <string name="infos_arc">Am Rand entlang</string>
-    <string name="infos_note">Diese Werte gehören zu diesem Look. Die Felder unter „Uhr“ sind in allen Looks gleich.</string>
+    <string name="infos_note">Diese Werte gehören zu diesem Look, genau wie seine Felder. Der Unterschied: Die Felder kannst du auch auf der Uhr anders belegen.</string>
     <string name="info_date">Wochentag und Tag</string>
     <string name="info_month">Tag und Monat</string>
     <string name="info_temperature">Temperatur</string>
     <string name="weather_sample">Wolkig</string>
-    <string name="show_fields">Felder der Uhr</string>
-    <string name="show_fields_text">Ausschalten blendet sie nur in diesem Look aus</string>
     <string name="photo_number">Foto %d</string>
     <string name="photo_more">Weiteres Foto hinzufügen</string>
     <string name="photos_turns">Fotos im Wechsel</string>
@@ -441,7 +439,7 @@
     <string name="always_on_time_colors">Zeit in den Farben des Looks</string>
     <string name="place_middle">Mitte</string>
     <string name="time_size">Größe der Uhrzeit</string>
-    <string name="time_aside_note">An den anderen Stellen stehen Werte oder deine Felder. Liegt eins deiner Felder dort, wo jetzt die Uhrzeit steht, treten die Felder in diesem Look zurück.</string>
+    <string name="time_aside_note">Die anderen Plätze zeigen Werte oder deine Felder. Ein Feld, das dort sitzt, wo jetzt die Uhrzeit steht, tritt in diesem Look zurück.</string>
     <string name="mood_plain">Sachlich</string>
     <string name="mood_light">Licht und Muster</string>
     <string name="mood_values">Alles im Blick</string>
@@ -586,4 +584,8 @@
     <string name="look_runway">Startbahn</string>
     <string name="plan_waits">Die Uhr zeigt jetzt „%1$s“. Dein Zeitplan läuft weiter, sobald du alle Looks sendest.</string>
     <string name="which_watch">Welche Uhr?</string>
+    <string name="font_like_look">Wie der Look</string>
+    <string name="fields_no_room">Dieser Look nutzt das ganze Zifferblatt und hat keinen Platz für Felder.</string>
+    <string name="fields_for_all">Gleiche Felder für alle Looks</string>
+    <string name="fields_crowded">Die Uhr fasst %1$d verschiedene Felder in allen Looks zusammen. Die hinteren Looks kommen ohne einen Teil ihrer Felder aus.</string>
 </resources>

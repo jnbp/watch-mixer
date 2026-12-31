@@ -98,6 +98,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -107,11 +108,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Draft
 import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
+import io.github.jnbp.watchmixer.data.OwnFont
 import io.github.jnbp.watchmixer.face.Around
 import io.github.jnbp.watchmixer.face.ColorSet
 import io.github.jnbp.watchmixer.face.ColorSets
@@ -119,6 +123,7 @@ import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.Extra
 import io.github.jnbp.watchmixer.face.FaceFont
+import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.Fields
 import io.github.jnbp.watchmixer.face.Info
 import io.github.jnbp.watchmixer.face.InfoStyle
@@ -129,6 +134,7 @@ import io.github.jnbp.watchmixer.face.Scale
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.TimePlace
 import kotlin.math.hypot
+import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -242,6 +248,7 @@ private fun TopButton(@DrawableRes icon: Int, name: String, enabled: Boolean = t
 private fun LiveWatch(model: AppModel, design: Design, modifier: Modifier, onSolid: () -> Unit) {
     val name = stringResource(R.string.preview)
     val resting = model.part == "alwaysOn"
+    val rocking = design.depth && model.part == MOTION
     val phone = LocalPhonePalette.current
     val looks by rememberUpdatedState(design)
     val fields by rememberUpdatedState(model.library.fields)
@@ -263,7 +270,13 @@ private fun LiveWatch(model: AppModel, design: Design, modifier: Modifier, onSol
                 if (distance < 1.15f) model.part = if (parts.first { it.id == wanted }.matters(looks) { it.scene(phone, fields, 10) }) wanted else "display"
             }
         },
-        { if (open) apart() else Pose(pitch = -0.05f, screen = if (resting) 1f else 0f) },
+        { seconds ->
+            if (open) apart()
+            // Rocks a little, so that the depth can be seen where it is switched on.
+            else if (rocking) Pose(pitch = 0.2f * sin(seconds * 1.3f), yaw = 0.4f * sin(seconds * 0.9f)).deep(true)
+            else Pose(pitch = -0.05f, screen = if (resting) 1f else 0f)
+        },
+        alive = rocking,
         turnable = true,
         message = message,
     ) {
@@ -447,19 +460,19 @@ private fun Variants(indices: List<Int>, selected: Int, variant: @Composable (In
 
 /** A round variant. Chosen, it grows and gets a ring. */
 @Composable
-private fun Variant(name: String, chosen: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun Variant(name: String, chosen: Boolean, onClick: () -> Unit, across: Dp = OPTION, content: @Composable () -> Unit) {
     val scale by animateFloatAsState(if (chosen) 1f else 0.8f, tween(120), label = "size")
     val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, label = "ring")
     val color = MaterialTheme.colorScheme.primary
     Box(
-        Modifier.size(OPTION).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (chosen) 1f else 0.82f }
+        Modifier.size(across).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (chosen) 1f else 0.82f }
             .drawBehind { if (ring > 0.dp) drawCircle(color, size.minDimension / 2 - ring.toPx() / 2, style = Stroke(ring.toPx())) }
             .clip(CircleShape).selectable(chosen, role = Role.RadioButton, onClick = onClick).semantics { contentDescription = name }.padding(6.dp),
     ) { content() }
 }
 
 @Composable
-private fun Digits(font: FaceFont) {
+private fun Digits(font: FaceFont, sample: String = "12") {
     val painter = LocalFacePainter.current
     val version = LocalOwnFiles.current
     val colors = LocalLookColors.current
@@ -470,7 +483,7 @@ private fun Digits(font: FaceFont) {
         paint.textSize = size.minDimension * 0.46f
         paint.textAlign = android.graphics.Paint.Align.CENTER
         paint.color = android.graphics.Color.argb(255, (colors.ink.red * 255).toInt(), (colors.ink.green * 255).toInt(), (colors.ink.blue * 255).toInt())
-        drawIntoCanvas { it.nativeCanvas.drawText("12", center.x, center.y - (paint.ascent() + paint.descent()) / 2, paint) }
+        drawIntoCanvas { it.nativeCanvas.drawText(sample, center.x, center.y - (paint.ascent() + paint.descent()) / 2, paint) }
     }
 }
 
@@ -530,6 +543,7 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
     "surface" -> Photos(model, design, loaders.photo)
     "inscription" -> Inscription(model, design)
     "infos" -> Infos(model, design)
+    "fields" -> LookFields(model, design)
     else -> Unit
 }
 
@@ -593,9 +607,15 @@ private fun Photos(model: AppModel, design: Design, load: (Int) -> Unit) {
 
 /** The words on the dial. They are written in a window of their own, which the keyboard does not cover. */
 @Composable
-private fun Inscription(model: AppModel, design: Design) {
+private fun Inscription(model: AppModel, design: Design) = Column {
     var writing by rememberSaveable { mutableStateOf(false) }
     MoreButton(R.drawable.ic_inscription, if (design.inscription.isEmpty()) R.string.inscription_add else R.string.inscription_change) { writing = true }
+    AnimatedVisibility(design.inscription.isNotEmpty()) {
+        Column {
+            Fonts(design.inscriptionFont, "Aa") { model.edit(design.copy(inscriptionFont = it)) }
+            Sizes(R.string.numeral_size, design.inscriptionSize, R.string.size_small, R.string.size_large) { model.edit(design.copy(inscriptionSize = it)) }
+        }
+    }
     if (writing) {
         var text by rememberSaveable { mutableStateOf(design.inscription) }
         AlertDialog(
@@ -629,7 +649,36 @@ private fun Infos(model: AppModel, design: Design) = Column {
             }
         }
     }
-    if (design.copy(showFields = true).fieldsShown) Option(stringResource(R.string.show_fields), stringResource(R.string.show_fields_text), design.showFields) { model.edit(design.copy(showFields = it)) }
+    if (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES || design.display == Display.INSTRUMENT) Fonts(design.valuesFont, "12") { model.edit(design.copy(valuesFont = it)) }
+}
+
+/** The fields of this look alone. */
+@Composable
+private fun LookFields(model: AppModel, design: Design) = Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
+    var field by rememberSaveable { mutableStateOf(Field.LEFT) }
+    val usual = model.library.fields
+    val source = design.takeIf { it.showFields }?.chosenFields(usual)?.get(field)
+    Places(field) { field = it }
+    Sources(source, usual.values, { model.edit(design.withField(usual, field, it)) }) { FieldEditor(model, source) }
+}
+
+/** Another font for a few words. The first one leaves them in the font of the look. */
+@Composable
+private fun Fonts(chosen: FaceFont?, sample: String, onPick: (FaceFont?) -> Unit) = Column {
+    val own = LocalOwnFiles.current
+    val context = LocalContext.current
+    val offered = remember(own) { listOf(null) + FaceFont.entries.filter { it.writes && (it != FaceFont.OWN || OwnFont.exists(context)) } }
+    val names = remember { parts.first { it.id == "font" }.choices }
+    Text(stringResource(R.string.part_font), Modifier.padding(start = 24.dp, top = 6.dp), style = MaterialTheme.typography.titleSmall)
+    LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        items(offered) { font ->
+            val name = if (font == null) stringResource(R.string.font_like_look) else if (font == FaceFont.OWN) stringResource(R.string.font_own) else stringResource(names.first { it.isIn(Design(font = font)) }.label)
+            Variant(name, font == chosen, onClick = { onPick(font) }, across = 62.dp) {
+                if (font != null) Digits(font, sample)
+                else Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) { Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(24.dp)) }
+            }
+        }
+    }
 }
 
 /** Leads to something that is easily missed at the start of a long row. */
@@ -646,14 +695,16 @@ private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @S
     // The mark glides from one size to the next.
     val places = remember(shown.size) { mutableStateMapOf<Scale, Rect>() }
     val calm = spring<Float>(dampingRatio = 0.8f, stiffness = 420f)
-    val left = remember(shown.size) { Animatable(-1f) }
+    val left = remember(shown.size) { Animatable(0f) }
+    var placed by remember(shown.size) { mutableStateOf(false) }
     val wide = remember(shown.size) { Animatable(0f) }
     val goal = places[value]
     LaunchedEffect(goal) {
         if (goal == null) return@LaunchedEffect
-        if (left.value < 0) {
+        if (!placed) {
             left.snapTo(goal.left)
             wide.snapTo(goal.width)
+            placed = true
         } else {
             launch { left.animateTo(goal.left, calm) }
             wide.animateTo(goal.width, calm)
@@ -664,7 +715,7 @@ private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @S
         Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
         Row(
             Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).drawBehind {
-                if (left.value >= 0) drawRoundRect(mark, Offset(left.value, 0f), Size(wide.value, size.height), CornerRadius(size.height / 2))
+                if (placed) drawRoundRect(mark, Offset(left.value, 0f), Size(wide.value, size.height), CornerRadius(size.height / 2))
             },
         ) {
             for ((scale, label) in shown) {
@@ -681,8 +732,9 @@ private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @S
 private fun Modifier.fadedEnds(state: LazyListState) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()
     val wide = 36.dp.toPx()
-    if (state.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, wide), size = Size(wide, size.height), blendMode = BlendMode.DstIn)
-    if (state.canScrollForward) {
+    val ltr = layoutDirection == LayoutDirection.Ltr
+    if (if (ltr) state.canScrollBackward else state.canScrollForward) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, wide), size = Size(wide, size.height), blendMode = BlendMode.DstIn)
+    if (if (ltr) state.canScrollForward else state.canScrollBackward) {
         drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - wide, size.width), Offset(size.width - wide, 0f), Size(wide, size.height), blendMode = BlendMode.DstIn)
     }
 }
