@@ -255,7 +255,6 @@
     <string name="guide_repeat_text">App auf die Uhr holen, Look senden, einschalten</string>
     <string name="locked">bleibt beim Mischen</string>
     <string name="create_title">Mix deine eigene Uhr</string>
-    <string name="create_start">Loslegen</string>
     <string name="mood_classic">Klassisch</string>
     <string name="mood_digital">Große Zeit</string>
     <string name="mood_playful">Verspielt</string>
@@ -478,4 +477,5 @@
     <string name="colors_olive">Oliv</string>
     <string name="colors_salmon">Lachs</string>
     <string name="mood_retro">Retro digital</string>
+    <string name="create_short">Loslegen</string>
 </resources>

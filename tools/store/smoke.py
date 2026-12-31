@@ -23,7 +23,7 @@ def main(apk):
     tap(text["guide_without"])
     tap(text["guide_skip"])
     # Mix an own watch, save it and send it. There is no watch here, and the app has to say so.
-    tap(text["create_start"])
+    tap(text["create_short"])
     # Every day begins with another design, and only this part is there for all of them.
     tap(text["part_display"])
     tap(text["display_stacked"])

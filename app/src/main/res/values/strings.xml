@@ -255,7 +255,6 @@
     <string name="guide_repeat_text">Get the app onto the watch, send a look, switch it on</string>
     <string name="locked">stays when shuffling</string>
     <string name="create_title">Mix your own watch</string>
-    <string name="create_start">Start mixing</string>
     <string name="mood_classic">Classic</string>
     <string name="mood_digital">Large time</string>
     <string name="mood_playful">Playful</string>
@@ -478,4 +477,5 @@
     <string name="colors_olive">Olive</string>
     <string name="colors_salmon">Salmon</string>
     <string name="mood_retro">Retro digital</string>
+    <string name="create_short">Start</string>
 </resources>

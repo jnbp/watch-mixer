@@ -109,11 +109,11 @@ private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
     ToTop(model) { scroll.animateScrollTo(0) }
     Column(Modifier.verticalScroll(scroll).padding(padding), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.height(hero)) {
-            Column(Modifier.weight(0.82f).fillMaxHeight().padding(start = 8.dp, top = 8.dp, bottom = 12.dp), Arrangement.SpaceBetween) {
+            Column(Modifier.weight(0.92f).fillMaxHeight().padding(start = 8.dp, top = 8.dp, bottom = 12.dp), Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.create_title), style = MaterialTheme.typography.headlineLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onNew, Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(32.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
-                        Text(stringResource(R.string.create_start), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                    Button(onNew, Modifier.weight(1f).height(64.dp), shape = RoundedCornerShape(32.dp), contentPadding = PaddingValues(horizontal = 6.dp)) {
+                        Text(stringResource(R.string.create_short), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
                     }
                     DiceButton(stringResource(R.string.random), onClick = model::openRandom)
                 }
