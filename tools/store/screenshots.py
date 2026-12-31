@@ -215,10 +215,12 @@ def main(apk, out):
         tap(text["back"])
         tap(text["mood_retro"])
         shot("retro")
-        scroll()
+        for _ in range(3):
+            scroll()
         tap(text["look_ember"])
         shot("retro_ember")
-        shell("input swipe 540 1500 540 2300 300")
+        for _ in range(4):
+            shell("input swipe 540 1400 540 2200 300")
         time.sleep(1)
         tap(text["look_dots"])
         tap(text["adapt"])
