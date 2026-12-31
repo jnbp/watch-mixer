@@ -395,7 +395,7 @@
     <string name="colors_amber">Amber</string>
     <string name="colors_glass">Display</string>
     <string name="seconds_segments">Ring in parts</string>
-    <string name="part_around">Ring</string>
+    <string name="part_around">Inner ring</string>
     <string name="around_hours_24">24 hours</string>
     <string name="around_weather">Weather of the next hours</string>
     <string name="around_apps">Apps</string>
@@ -577,7 +577,7 @@
     <string name="infos_dials_strong">Small dials, inverted</string>
     <string name="info_time">Time</string>
     <string name="mood_elegant">Elegant</string>
-    <string name="mood_sport">Sport and adventure</string>
+    <string name="mood_sport">Sporty</string>
     <string name="mood_special">Unusual</string>
     <string name="bezel_note">The ring needs a display that leaves room at the edge.</string>
     <string name="inscription_add">Add words</string>

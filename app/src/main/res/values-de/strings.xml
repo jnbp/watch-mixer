@@ -395,7 +395,7 @@
     <string name="colors_amber">Bernstein</string>
     <string name="colors_glass">Display</string>
     <string name="seconds_segments">Geteilter Ring</string>
-    <string name="part_around">Ring</string>
+    <string name="part_around">Innenring</string>
     <string name="around_hours_24">24 Stunden</string>
     <string name="around_weather">Wetter der nächsten Stunden</string>
     <string name="around_apps">Apps</string>
@@ -577,7 +577,7 @@
     <string name="infos_dials_strong">Kleine Uhren, invertiert</string>
     <string name="info_time">Uhrzeit</string>
     <string name="mood_elegant">Elegant</string>
-    <string name="mood_sport">Sport und Abenteuer</string>
+    <string name="mood_sport">Sportlich</string>
     <string name="mood_special">Ungewöhnlich</string>
     <string name="bezel_note">Der Ring braucht eine Anzeige, die am Rand Platz lässt.</string>
     <string name="inscription_add">Aufschrift ergänzen</string>
