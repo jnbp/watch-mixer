@@ -37,8 +37,9 @@ def strings(folder):
 def find(text):
     """The middle of the first element with this text or description, or None."""
     for _ in range(5):
-        shell("uiautomator dump /sdcard/ui.xml || true")
         try:
+            # The emulator sometimes loses its connection for a moment.
+            shell("uiautomator dump /sdcard/ui.xml || true")
             root = ET.fromstring(shell("cat /sdcard/ui.xml"))
         except (ET.ParseError, subprocess.CalledProcessError):
             time.sleep(1)
