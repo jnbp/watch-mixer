@@ -2,6 +2,7 @@ package io.github.jnbp.watchmixer
 
 import io.github.jnbp.watchmixer.face.AlwaysOn
 import io.github.jnbp.watchmixer.face.Around
+import io.github.jnbp.watchmixer.face.Bezel
 import io.github.jnbp.watchmixer.face.Box
 import io.github.jnbp.watchmixer.face.Cover
 import io.github.jnbp.watchmixer.face.Design
@@ -12,20 +13,25 @@ import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
 import io.github.jnbp.watchmixer.face.Fields
+import io.github.jnbp.watchmixer.face.Info
 import io.github.jnbp.watchmixer.face.InfoStyle
 import io.github.jnbp.watchmixer.face.Label
 import io.github.jnbp.watchmixer.face.LabelValue
 import io.github.jnbp.watchmixer.face.Look
+import io.github.jnbp.watchmixer.face.Markers
+import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.Scale
 import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.SceneBuilder
 import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Seconds
+import io.github.jnbp.watchmixer.face.Sign
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Templates
 import io.github.jnbp.watchmixer.face.TimePlace
 import io.github.jnbp.watchmixer.face.WatchFaceXml
 import io.github.jnbp.watchmixer.ui.Mood
+import io.github.jnbp.watchmixer.ui.PICTURES
 import io.github.jnbp.watchmixer.ui.SourceGroup
 import io.github.jnbp.watchmixer.ui.different
 import io.github.jnbp.watchmixer.ui.matters
@@ -198,6 +204,24 @@ class WatchFaceXmlTest {
         assertTrue(words.contains("Tom &amp; &lt;Kim"))
         // Where the hours stand above, there is no place for words.
         assertFalse(xml(Design(display = Display.REGULATOR, inscription = "Hello")).contains("Hello"))
+    }
+
+    /** One look that cannot be written would keep all of them from the watch, and a picture without a name stays invisible on the phone. */
+    @Test
+    fun everyValueAndPictureIsKnown() {
+        val b = Design(infos = listOf(Info.TIME, Info.WEATHER, Info.TIME, Info.SECONDS))
+        val designs = Display.entries.flatMap { display -> InfoStyle.entries.flatMap { style -> listOf(b, b.copy(infos = List(4) { Info.TIME })).map { it.copy(display = display, infoStyle = style) } } } +
+            Surface.entries.map { b.copy(surface = it) } + Markers.entries.map { b.copy(markers = it, numerals = Numerals.NONE) } + Numerals.entries.map { b.copy(numerals = it) } + Bezel.entries.map { b.copy(bezel = it) } + Templates.all.map { it.design }
+        for (design in designs) {
+            assertTrue(WatchFaceXml(FaceSpec(listOf(Look("look", design))), "app").write().isNotEmpty())
+            val scene = SceneBuilder(design, design.colors.light).build()
+            for (shape in (scene.dial + scene.hands + scene.alwaysOn).flatMap { it.shapes }) {
+                val name = (shape as? Cover)?.resource ?: (shape as? Sign)?.resource ?: continue
+                assertTrue(name, name in PICTURES || Cover.isPhoto(name))
+            }
+        }
+        assertEquals("a b", Design.inscription("a \n\u0001b"))
+        assertEquals(15, Design.inscription("x".repeat(15) + "\uD83D\uDE00").length)
     }
 
     @Test

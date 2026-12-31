@@ -2,7 +2,7 @@ Such dir ein Zifferblatt aus, ändere jedes Teil davon und schick es auf deine U
 
 • 119 Vorlagen für den Anfang
 • Ziffern, Striche, Zeiger, Sekunden, Datum, Fläche und Farben ändern
-• 22 Schriften, dazu deine eigene als Datei
+• 23 Schriften, dazu deine eigene als Datei
 • Wetter, Mondphase oder Wochentage auf dem Zifferblatt
 • Bögen am Rand für Akku, Schritte oder den Tagesverlauf
 • Landschaften mit Sonne und Mond, Holz, Metall oder bis zu vier eigene Fotos im Wechsel

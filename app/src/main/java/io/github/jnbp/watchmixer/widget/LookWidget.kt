@@ -82,7 +82,7 @@ class LookWidget : AppWidgetProvider() {
                         else -> look.surface
                     },
                 )
-                if (look.display in setOf(Display.SIDE, Display.QUARTET, Display.LINES)) plain.copy(display = Display.DIGITAL) else plain
+                if (look.display in setOf(Display.SIDE, Display.QUARTET, Display.LINES, Display.DISCS, Display.REGULATOR, Display.INSTRUMENT)) plain.copy(display = Display.DIGITAL) else plain
             }
             // The fields know their values only on the watch.
             val scene = design.scene(phonePalette(context), Fields(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
@@ -104,14 +104,15 @@ class LookWidget : AppWidgetProvider() {
         /** Whether a shape looks the same at any time. */
         private fun lasting(shape: Shape) = when (shape) {
             is Label -> shape.value is LabelValue.Fixed
-            is Curved -> false
-            is RimArc -> false
+            is Curved -> shape.value is LabelValue.Fixed
+            // The colours of a wide ring, but no line that shows a value.
+            is RimArc -> shape.end == Turn.FULL && !shape.round
             is Slice -> shape.endTurn == Turn.NONE
             else -> true
         }
 
         private fun dial(painter: FacePainter, scene: Scene): Bitmap {
-            val layers = scene.dial.filter { it.turn == Turn.NONE && it.shown == null }.map { layer -> Layer(layer.turn, layer.shapes.filter(::lasting), layer.y) }
+            val layers = scene.dial.filter { it.turn == Turn.NONE && it.shown == null }.map { layer -> layer.copy(shapes = layer.shapes.filter(::lasting)) }
             return picture(painter, layers, scene.background.toColorInt())
         }
 

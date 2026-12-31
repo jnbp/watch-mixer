@@ -143,6 +143,9 @@ sealed interface LabelValue {
     data object Minutes : LabelValue
     data object Seconds : LabelValue
     data object Time : LabelValue
+
+    /** The time once more, as one of the small values. */
+    data object Clock : LabelValue
     data object Day : LabelValue
     data object WeekdayAndDay : LabelValue
     data object Temperature : LabelValue

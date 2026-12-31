@@ -284,7 +284,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         val letters = when (val value = label.value) {
             is LabelValue.Fixed -> value.text.length
             LabelValue.Hours, LabelValue.Minutes, LabelValue.Seconds, LabelValue.Day, is LabelValue.HourAhead -> 2
-            LabelValue.Time -> 5
+            LabelValue.Time, LabelValue.Clock -> 5
             LabelValue.WeekdayAndDay, LabelValue.DayAndMonth -> 8
             LabelValue.Temperature, is LabelValue.TemperatureAhead, LabelValue.Battery, LabelValue.Weekday -> 4
             LabelValue.Steps -> 6
@@ -332,6 +332,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             is LabelValue.TemperatureAhead -> template("%s°", "[WEATHER.HOURS.${value.hours}.TEMPERATURE]")
             is LabelValue.HourAhead -> template("%s", "[IS_24_HOUR_MODE] ? ([HOUR_0_23] + ${value.hours}) % 24 : ([HOUR_0_23] + ${value.hours + 11}) % 12 + 1")
             LabelValue.Seconds -> template("%s", "[SECOND_Z]")
+            LabelValue.Clock -> template("%s:%s", "[IS_24_HOUR_MODE] ? [HOUR_0_23_Z] : [HOUR_1_12_Z]", "[MINUTE_Z]")
             is LabelValue.Digit -> {
                 fun cut(source: String) = "subText([$source], ${value.place % 2}, ${value.place % 2 + 1})"
                 template("%s", if (value.place < 2) "[IS_24_HOUR_MODE] ? ${cut("HOUR_0_23_Z")} : ${cut("HOUR_1_12_Z")}" else cut("MINUTE_Z"))

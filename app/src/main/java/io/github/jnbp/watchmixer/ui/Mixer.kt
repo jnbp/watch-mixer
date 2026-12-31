@@ -584,7 +584,7 @@ private fun Inscription(model: AppModel, design: Design) {
             confirmButton = { TextButton(onClick = { model.edit(design.copy(inscription = text.trim())); writing = false }) { Text(stringResource(R.string.save)) } },
             dismissButton = { TextButton(onClick = { writing = false }) { Text(stringResource(android.R.string.cancel)) } },
             title = { Text(stringResource(R.string.part_inscription)) },
-            text = { OutlinedTextField(text, onValueChange = { text = it.take(Design.MAX_INSCRIPTION) }, placeholder = { Text(stringResource(R.string.inscription_hint)) }, singleLine = true) },
+            text = { OutlinedTextField(text, onValueChange = { text = Design.inscription(it) }, placeholder = { Text(stringResource(R.string.inscription_hint)) }, singleLine = true) },
         )
     }
 }

@@ -40,7 +40,7 @@
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Mix every part</b><br>Numerals, 22 fonts or one of your own, markers, hands, seconds, date, surface and colours: every part can be changed on its own, and the preview follows at once.</td>
+<td width="33%" valign="top"><b>Mix every part</b><br>Numerals, 23 fonts or one of your own, markers, hands, seconds, date, surface and colours: every part can be changed on its own, and the preview follows at once.</td>
 <td width="33%" valign="top"><b>Shuffle</b><br>Lock what you like and roll the dice for the rest. Undo brings the last mix back.</td>
 <td width="33%" valign="top"><b>Analogue, digital or both</b><br>Classic dials, large digits, lines of text, a digital panel, or a small time beside round values.</td>
 </tr>

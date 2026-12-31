@@ -202,7 +202,7 @@ class FacePainter(private val context: Context) {
         LabelValue.Hours -> time.hourText
         LabelValue.Minutes -> time.minuteText
         LabelValue.Seconds -> time.second.toInt().toString().padStart(2, '0')
-        LabelValue.Time -> "${time.hourText}:${time.minuteText}"
+        LabelValue.Time, LabelValue.Clock -> "${time.hourText}:${time.minuteText}"
         LabelValue.Day -> "${time.day}"
         LabelValue.WeekdayAndDay -> "${time.weekday} ${time.day}"
         LabelValue.Temperature -> "21°"
@@ -326,47 +326,7 @@ class FacePainter(private val context: Context) {
     }
 
     private fun cover(resource: String): Bitmap? = covers.getOrPut(resource) {
-        val id = when (resource) {
-            "wm_gradient" -> R.drawable.wm_gradient
-            "wm_edge" -> R.drawable.wm_edge
-            "wm_brushed" -> R.drawable.wm_brushed
-            "wm_wood" -> R.drawable.wm_wood
-            "wm_hills_1" -> R.drawable.wm_hills_1
-            "wm_hills_2" -> R.drawable.wm_hills_2
-            "wm_hills_3" -> R.drawable.wm_hills_3
-            "wm_mountains_1" -> R.drawable.wm_mountains_1
-            "wm_mountains_2" -> R.drawable.wm_mountains_2
-            "wm_mountains_3" -> R.drawable.wm_mountains_3
-            "wm_sea_1" -> R.drawable.wm_sea_1
-            "wm_sea_2" -> R.drawable.wm_sea_2
-            "wm_sea_3" -> R.drawable.wm_sea_3
-            "wm_city_1" -> R.drawable.wm_city_1
-            "wm_city_2" -> R.drawable.wm_city_2
-            "wm_city_3" -> R.drawable.wm_city_3
-            "wm_matrix" -> R.drawable.wm_matrix
-            "wm_terrain" -> R.drawable.wm_terrain
-            "wm_blossom_1" -> R.drawable.wm_blossom_1
-            "wm_blossom_2" -> R.drawable.wm_blossom_2
-            "wm_sign_message" -> R.drawable.wm_sign_message
-            "wm_sign_call" -> R.drawable.wm_sign_call
-            "wm_sign_heart" -> R.drawable.wm_sign_heart
-            "wm_sign_calendar" -> R.drawable.wm_sign_calendar
-            "wm_sign_music" -> R.drawable.wm_sign_music
-            "wm_sign_alarm" -> R.drawable.wm_sign_alarm
-            "wm_sign_battery" -> R.drawable.wm_sign_battery
-            "wm_sign_settings" -> R.drawable.wm_sign_settings
-            "wm_sign_steps" -> R.drawable.wm_sign_steps
-            "wm_sky_sun" -> R.drawable.wm_sky_sun
-            "wm_sky_moon" -> R.drawable.wm_sky_moon
-            "wm_sky_partly" -> R.drawable.wm_sky_partly
-            "wm_sky_clouds" -> R.drawable.wm_sky_clouds
-            "wm_sky_fog" -> R.drawable.wm_sky_fog
-            "wm_sky_rain" -> R.drawable.wm_sky_rain
-            "wm_sky_snow" -> R.drawable.wm_sky_snow
-            "wm_sky_thunder" -> R.drawable.wm_sky_thunder
-            "wm_sky_wind" -> R.drawable.wm_sky_wind
-            else -> return@getOrPut (0 until Design.MAX_PHOTOS).firstOrNull { Cover.photo(it) == resource }?.let { OwnPhoto.picture(context, it) }
-        }
+        val id = PICTURES[resource] ?: return@getOrPut (0 until Design.MAX_PHOTOS).firstOrNull { Cover.photo(it) == resource }?.let { OwnPhoto.picture(context, it) }
         BitmapFactory.decodeResource(context.resources, id, BitmapFactory.Options().apply { inScaled = false })
     }
 
@@ -414,3 +374,25 @@ class FacePainter(private val context: Context) {
         return paint
     }
 }
+
+/** Every picture a [Scene] can ask for by its name. */
+internal val PICTURES: Map<String, Int> = mapOf(
+    "wm_gradient" to R.drawable.wm_gradient, "wm_edge" to R.drawable.wm_edge, "wm_brushed" to R.drawable.wm_brushed,
+    "wm_wood" to R.drawable.wm_wood, "wm_hills_1" to R.drawable.wm_hills_1, "wm_hills_2" to R.drawable.wm_hills_2,
+    "wm_hills_3" to R.drawable.wm_hills_3, "wm_mountains_1" to R.drawable.wm_mountains_1, "wm_mountains_2" to R.drawable.wm_mountains_2,
+    "wm_mountains_3" to R.drawable.wm_mountains_3, "wm_sea_1" to R.drawable.wm_sea_1, "wm_sea_2" to R.drawable.wm_sea_2,
+    "wm_sea_3" to R.drawable.wm_sea_3, "wm_city_1" to R.drawable.wm_city_1, "wm_city_2" to R.drawable.wm_city_2,
+    "wm_city_3" to R.drawable.wm_city_3, "wm_matrix" to R.drawable.wm_matrix, "wm_terrain" to R.drawable.wm_terrain,
+    "wm_blossom_1" to R.drawable.wm_blossom_1, "wm_blossom_2" to R.drawable.wm_blossom_2, "wm_sign_message" to R.drawable.wm_sign_message,
+    "wm_sign_call" to R.drawable.wm_sign_call, "wm_sign_heart" to R.drawable.wm_sign_heart, "wm_sign_calendar" to R.drawable.wm_sign_calendar,
+    "wm_sign_music" to R.drawable.wm_sign_music, "wm_sign_alarm" to R.drawable.wm_sign_alarm, "wm_sign_battery" to R.drawable.wm_sign_battery,
+    "wm_sign_settings" to R.drawable.wm_sign_settings, "wm_sign_steps" to R.drawable.wm_sign_steps, "wm_sky_sun" to R.drawable.wm_sky_sun,
+    "wm_sky_moon" to R.drawable.wm_sky_moon, "wm_sky_partly" to R.drawable.wm_sky_partly, "wm_sky_clouds" to R.drawable.wm_sky_clouds,
+    "wm_sky_fog" to R.drawable.wm_sky_fog, "wm_sky_rain" to R.drawable.wm_sky_rain, "wm_sky_snow" to R.drawable.wm_sky_snow,
+    "wm_sky_thunder" to R.drawable.wm_sky_thunder, "wm_sky_wind" to R.drawable.wm_sky_wind, "wm_fan_1" to R.drawable.wm_fan_1,
+    "wm_fan_2" to R.drawable.wm_fan_2, "wm_swirl" to R.drawable.wm_swirl, "wm_bubbles_1" to R.drawable.wm_bubbles_1,
+    "wm_bubbles_2" to R.drawable.wm_bubbles_2, "wm_spray" to R.drawable.wm_spray, "wm_waves" to R.drawable.wm_waves,
+    "wm_stripes" to R.drawable.wm_stripes, "wm_hammered" to R.drawable.wm_hammered, "wm_stars" to R.drawable.wm_stars,
+    "wm_flower_1" to R.drawable.wm_flower_1, "wm_flower_2" to R.drawable.wm_flower_2, "wm_smoke" to R.drawable.wm_smoke,
+    "wm_gear" to R.drawable.wm_gear, "wm_triangle" to R.drawable.wm_triangle,
+)

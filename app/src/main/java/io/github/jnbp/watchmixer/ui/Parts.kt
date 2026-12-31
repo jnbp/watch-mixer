@@ -36,7 +36,7 @@ import java.time.ZonedDateTime
 class Choice(@param:StringRes val label: Int, val isIn: (Design) -> Boolean, val apply: (Design) -> Design) {
     /** Without hands the resting watch has other things to show. */
     @StringRes
-    fun labelFor(design: Design): Int = if (design.display == Display.ANALOG || design.display == Display.BOTH) label else when (label) {
+    fun labelFor(design: Design): Int = if (design.display in setOf(Display.ANALOG, Display.BOTH, Display.REGULATOR)) label else when (label) {
         R.string.always_on_outline -> R.string.always_on_whole
         R.string.always_on_hands -> R.string.always_on_time
         R.string.always_on_markers, R.string.always_on_numerals -> R.string.always_on_time_colors
@@ -496,7 +496,7 @@ enum class Mood(@param:StringRes val title: Int, private vararg val ids: String)
 
 /** What the page with all looks can be narrowed down to. */
 enum class Filter(@param:StringRes val title: Int, val fits: (Design) -> Boolean) {
-    HANDS(R.string.filter_hands, { it.display == Display.ANALOG || it.display == Display.BOTH }),
+    HANDS(R.string.filter_hands, { it.display in setOf(Display.ANALOG, Display.BOTH, Display.REGULATOR) }),
     DIGITS(R.string.filter_digits, { it.display != Display.ANALOG }),
     BRIGHT(R.string.mode_light, { it.mode != Mode.DARK }),
     DARK(R.string.mode_dark, { it.mode == Mode.DARK }),

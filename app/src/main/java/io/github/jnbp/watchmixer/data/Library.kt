@@ -148,7 +148,7 @@ object LibraryJson {
             rim = json.choice("rim", standard.rim),
             extra = json.choice("extra", standard.extra),
             bezel = json.choice("bezel", standard.bezel),
-            inscription = json.optString("inscription").take(Design.MAX_INSCRIPTION),
+            inscription = Design.inscription(json.optString("inscription")),
             numeralSize = json.choice("numeralSize", standard.numeralSize),
             handLength = json.choice("handLength", standard.handLength),
             handWidth = json.choice("handWidth", standard.handWidth),

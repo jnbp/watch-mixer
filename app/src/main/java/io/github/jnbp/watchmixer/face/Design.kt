@@ -173,6 +173,20 @@ data class Design(
         /** The package holds stand-ins for this many photos. */
         const val MAX_PHOTOS = 4
         const val MAX_INSCRIPTION = 16
+
+        /** Without signs that no document can hold, and without cutting one that takes two characters. */
+        fun inscription(text: String): String = buildString {
+            val plain = text.replace(Regex("\\s+"), " ")
+            var index = 0
+            while (index < plain.length) {
+                val point = Character.codePointAt(plain, index)
+                val signs = Character.charCount(point)
+                index += signs
+                if (Character.isISOControl(point) || point in 0xD800..0xDFFF || point in 0xFFFE..0xFFFF) continue
+                if (length + signs > MAX_INSCRIPTION) break
+                append(plain, index - signs, index)
+            }
+        }
         val INFOS = listOf(Info.DATE, Info.BATTERY, Info.STEPS, Info.TEMPERATURE)
     }
 }
