@@ -128,7 +128,7 @@ fun OwnColors(model: AppModel, design: Design, onPhoto: () -> Unit) {
             // Kept colours stand in the row above, for every look.
             FilledTonalButton(onClick = { if (kept) model.forgetColors(design.colors) else model.keepColors() }) {
                 Icon(painterResource(if (kept) R.drawable.ic_check else R.drawable.ic_plus), null, Modifier.size(20.dp))
-                Text(stringResource(if (kept) R.string.own_forget else R.string.own_keep), Modifier.padding(start = 8.dp))
+                Text(stringResource(if (kept) R.string.own_forget else if (model.mixingTrial) R.string.own_for_all else R.string.own_keep), Modifier.padding(start = 8.dp))
             }
             FilledTonalButton(onPhoto) {
                 Icon(painterResource(R.drawable.ic_photo), null, Modifier.size(20.dp))

@@ -359,6 +359,7 @@
     <string name="guide_next">Weiter</string>
     <string name="guide_retry">Noch einmal versuchen</string>
     <string name="starts">Start</string>
+    <string name="own_for_all">Für alle Uhren</string>
     <string name="own_keep">Für andere Looks merken</string>
     <string name="own_forget">Gemerkt, antippen zum Vergessen</string>
     <string name="colors_kept">Gemerkte Farben</string>
@@ -580,7 +581,8 @@
     <string name="inscription_add">Aufschrift ergänzen</string>
     <string name="inscription_change">Aufschrift ändern</string>
     <string name="trial">Farbe</string>
-    <string name="trial_none">So wie sie ist</string>
+    <string name="trial_none">Original</string>
+    <string name="black">Schwarz</string>
     <string name="look_runway">Startbahn</string>
     <string name="plan_waits">Die Uhr zeigt jetzt „%1$s“. Dein Zeitplan läuft weiter, sobald du alle Looks sendest.</string>
     <string name="which_watch">Welche Uhr?</string>

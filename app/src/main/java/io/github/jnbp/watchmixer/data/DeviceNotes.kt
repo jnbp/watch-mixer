@@ -12,6 +12,16 @@ class DeviceNotes(context: Context) {
         get() = preferences.getBoolean("guideSeen", false)
         set(value) = preferences.edit { putBoolean("guideSeen", value) }
 
+    /** Whether all ready-made watches are shown in "black" or in the "colors" below, or null for their own ones. */
+    var trial: String?
+        get() = preferences.getString("trial", null)
+        set(value) = preferences.edit { putString("trial", value) }
+
+    /** The id of the set of colours that was chosen last for it. */
+    var trialColors: String?
+        get() = preferences.getString("trialColors", null)
+        set(value) = preferences.edit { putString("trialColors", value) }
+
     /** The look that was sent or chosen last, and which "Automatic" shows since then, by its id. */
     var nowLook: Long?
         get() = preferences.getLong("nowLook", 0).takeIf { it != 0L }

@@ -71,6 +71,9 @@ fun Design.tried(trial: Trial?): Design = when {
     else -> copy(colors = trial.colors, phoneColors = PhoneColors.OFF)
 }
 
+private const val TRIAL_BLACK = "black"
+private const val TRIAL_COLORS = "colors"
+
 /** What became of opening something on the watch. */
 enum class Opened { NO, YES, FAILED }
 
@@ -95,7 +98,6 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         get() = categoryState.value
         set(value) {
             categoryState.value = value
-            trial = null
             handle["category"] = value?.ordinal ?: -1
         }
 
@@ -223,8 +225,41 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         }
     }
 
-    /** The colours all watches of a subject are tried on in. Another subject begins without. */
-    var trial by mutableStateOf<Trial?>(null)
+    /** The set of colours that comes back when the user goes from the original ones to a colour. */
+    var trialColors by mutableStateOf(colorsOf(device.trialColors) ?: ColorSets.petrol)
+        private set
+
+    private val trialState = mutableStateOf(when (device.trial) {
+        TRIAL_BLACK -> Trial(null)
+        TRIAL_COLORS -> colorsOf(device.trialColors)?.let(::Trial)
+        else -> null
+    })
+
+    /** The colours all ready-made watches show themselves in, until the user goes back to their own ones. */
+    var trial: Trial?
+        get() = trialState.value
+        set(value) {
+            trialState.value = value
+            value?.colors?.let {
+                trialColors = it
+                device.trialColors = it.id
+            }
+            device.trial = if (value == null) null else if (value.colors == null) TRIAL_BLACK else TRIAL_COLORS
+        }
+
+    private fun colorsOf(id: String?): ColorSet? = id?.let { ColorSets.byId(it) ?: library.colors.firstOrNull { own -> own.id == it } }
+
+    /** Colours are being mixed for all watches, not only for the look in the mixer. */
+    var mixingTrial by mutableStateOf(false)
+        private set
+
+    /** Leads to the mixing of own colours. Once they are kept, the first page shows all watches in them. */
+    fun mixTrial(design: Design) {
+        openNew(design)
+        fresh = false
+        part = "colors"
+        mixingTrial = true
+    }
 
     /** What stands large on the first page once something was picked. */
     val onStage: Design? get() = (picked ?: category?.face)?.design?.tried(trial)
@@ -236,6 +271,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         draft = new
         changed = false
         fresh = false
+        mixingTrial = false
         // Without hands there would be nothing to see in their choices.
         part = if (new.design.display == Display.ANALOG || new.design.display == Display.BOTH) "hands" else "display"
         ownFontFailed = false
@@ -276,11 +312,17 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         val kept = design.colors.copy(id = "${ColorSets.OWN}_${System.currentTimeMillis()}")
         change { it.copy(colors = listOf(kept) + it.colors) }
         edit(design.copy(colors = kept))
+        if (mixingTrial) {
+            trial = Trial(kept)
+            close()
+        }
     }
 
     /** The looks that use them keep their colours. */
     fun forgetColors(colors: ColorSet) {
         change { it.copy(colors = it.colors - colors) }
+        if (trial?.colors == colors) trial = null
+        if (trialColors == colors) trialColors = ColorSets.petrol
         draft?.let { edit(it.design.copy(colors = it.design.colors.copy(id = ColorSets.OWN))) }
     }
 
@@ -328,7 +370,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     }
 
     fun openRandom() {
-        open(Draft(null, null, null, shuffle(Design(), emptySet())))
+        open(Draft(null, null, null, shuffle(Design(), emptySet()).tried(trial)))
         changed = true
     }
 

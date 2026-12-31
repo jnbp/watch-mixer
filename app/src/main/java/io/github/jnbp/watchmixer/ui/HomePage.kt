@@ -42,6 +42,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -60,6 +61,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -76,8 +78,11 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -128,7 +133,7 @@ private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
     // Large letters need higher tiles.
     val large = LocalDensity.current.fontScale.coerceIn(1f, 2f)
     val hero = (room * 0.38f).coerceIn(230.dp, 340.dp).coerceAtLeast(200.dp * large)
-    val tile = ((room - hero - ALL_HEIGHT - 8.dp * (rows + 1)) / rows).coerceIn(98.dp * large, 150.dp * large)
+    val tile = ((room - hero - TINT_HEIGHT - ALL_HEIGHT - 8.dp * (rows + 2)) / rows).coerceIn(98.dp * large, 150.dp * large)
     val scroll = rememberScrollState()
     ToTop(model) { scroll.animateScrollTo(0) }
     Column(Modifier.verticalScroll(scroll).padding(padding), Arrangement.spacedBy(8.dp)) {
@@ -144,6 +149,7 @@ private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
             }
             Openable(Page.DISCOVER, Modifier.weight(1f).fillMaxHeight(), Pose(pitch = -0.22f, yaw = 0.2f))
         }
+        Tint(model)
         fun enter(mood: Mood) {
             model.picked = mood.face
             model.category = mood
@@ -164,6 +170,52 @@ private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
 }
 
 private val ALL_HEIGHT = 56.dp
+private val TINT_HEIGHT = 56.dp
+
+/** The colours of all watches: their own ones, black, or one set for all. It applies until it is changed here again. */
+@Composable
+private fun Tint(model: AppModel) {
+    val trial = model.trial
+    val colors = MaterialTheme.colorScheme
+    val options = listOf(R.string.trial_none to null, R.string.black to Trial(null), R.string.trial to Trial(model.trialColors))
+    val at = if (trial == null) 0 else if (trial.colors == null) 1 else 2
+    val mark by animateFloatAsState(at.toFloat(), spring(dampingRatio = 0.8f, stiffness = 420f), label = "mark")
+    val touch = LocalHapticFeedback.current
+    val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(TINT_HEIGHT / 2)).background(colors.surfaceVariant)) {
+        Row(
+            Modifier.fillMaxWidth().padding(4.dp).drawBehind {
+                val wide = size.width / options.size
+                drawRoundRect(colors.primary, Offset((if (ltr) mark else options.size - 1 - mark) * wide, 0f), Size(wide, size.height), CornerRadius(24.dp.toPx()))
+            },
+        ) {
+            options.forEachIndexed { index, (name, option) ->
+                val ink by animateColorAsState(if (index == at) colors.onPrimary else colors.onSurface, label = "ink")
+                CompositionLocalProvider(LocalContentColor provides ink) {
+                    Row(
+                        Modifier.weight(1f).clip(CircleShape).selectable(index == at, role = Role.RadioButton) {
+                            touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            model.trial = option
+                        }.heightIn(min = TINT_HEIGHT - 8.dp).padding(horizontal = 6.dp),
+                        Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(20.dp)) { TrialSwatch(option) }
+                        Text(stringResource(name), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(at == 2) {
+            val phone = LocalPhonePalette.current
+            val hour = sampleTime().hour
+            val hero = LocalHero.current
+            Row(Modifier.padding(start = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ model.mixTrial(hero.design.asOwnColors(phone, hour)) }, Modifier.size(52.dp)) { Icon(painterResource(R.drawable.ic_plus), stringResource(R.string.colors_mix)) }
+                Trials(trial, remember(model.library.colors) { (model.library.colors + ColorSets.all).map(::Trial) }, Modifier.weight(1f)) { model.trial = it }
+            }
+        }
+    }
+}
 
 /** The large watch. A tap opens it for a moment, so that its layers can be seen. */
 @Composable
@@ -187,7 +239,7 @@ private fun Openable(page: Any, modifier: Modifier, rest: Pose) {
 private fun MoodTile(model: AppModel, mood: Mood, modifier: Modifier, onClick: () -> Unit) {
     val phone = LocalPhonePalette.current
     val time = sampleTime()
-    val design = mood.face.design
+    val design = remember(mood, model.trial) { mood.face.design.tried(model.trial) }
     val colors = remember(design, phone) { design.lookColors(phone, time.hour) }
     Surface(onClick, modifier, shape = RoundedCornerShape(28.dp), color = colors.card, contentColor = colors.ink) {
         Box {
@@ -227,7 +279,7 @@ private fun CategoryPage(model: AppModel, mood: Mood) {
                 Text(stringResource(mood.title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 TrialButton(model.trial, trying) { trying = !trying }
             }
-            AnimatedVisibility(trying) { Trials(model.trial) { model.trial = it } }
+            AnimatedVisibility(trying) { Trials(model.trial, remember(model.library.colors) { listOf(null, Trial(null)) + (model.library.colors + ColorSets.all).map(::Trial) }, Modifier.padding(top = 8.dp)) { model.trial = it } }
             Openable(CATEGORY, Modifier.weight(1f).fillMaxWidth().leaf(::turn), Pose(pitch = -0.18f, yaw = 0.14f))
             val at = templates.indexOfFirst { it.id == picked.id }
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -321,16 +373,17 @@ private fun TrialButton(trial: Trial?, open: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** One row of colours. The first one leaves every watch as it is. */
+/** One row of colours. */
 @Composable
-private fun Trials(chosen: Trial?, onPick: (Trial?) -> Unit) {
+private fun Trials(chosen: Trial?, offered: List<Trial?>, modifier: Modifier, onPick: (Trial?) -> Unit) {
     val named = remember { parts.first { it.id == "colors" }.choices }
-    val offered = remember { listOf(null, Trial(null)) + ColorSets.all.map(::Trial) }
     val touch = LocalHapticFeedback.current
-    LazyRow(Modifier.fillMaxWidth().padding(top = 8.dp), contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // The chosen colours are in sight from the start.
+    val state = rememberLazyListState(maxOf(0, offered.indexOf(chosen) - 2))
+    LazyRow(modifier.fillMaxWidth(), state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items(offered) { trial ->
             val set = trial?.colors
-            val name = stringResource(if (trial == null) R.string.trial_none else if (set == null) R.string.black_dial else named.first { it.isIn(Design(colors = set)) }.label)
+            val name = stringResource(if (trial == null) R.string.trial_none else if (set == null) R.string.black_dial else if (set.isOwn) R.string.colors_kept else named.first { it.isIn(Design(colors = set)) }.label)
             val ring by animateDpAsState(if (trial == chosen) 3.dp else 0.dp, label = "ring")
             val scale by animateFloatAsState(if (trial == chosen) 1f else 0.84f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "size")
             Box(

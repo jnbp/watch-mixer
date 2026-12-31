@@ -14,7 +14,7 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - All ready-made looks sorted by subject, with one of them large on every page and a swipe to the next
 - The time can stand on the left, on the right, at the top or at the bottom, in three sizes
 - The look you send is the one the watch shows, whatever was set there before
-- All watches of a subject can be tried on in other colours or on a black dial
+- The first page has a switch for the colours of all watches: original, black, or a colour of your choice
 - Every look has fields of its own
 - Words and values can have a font of their own
 - With several watches in reach you pick the one that gets the looks
