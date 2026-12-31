@@ -67,6 +67,7 @@ def dismiss_hanging():
 
 
 def tap(text):
+    print(f"tap {text}", flush=True)
     spot = find(text)
     if spot is None and dismiss_hanging():
         spot = find(text)
