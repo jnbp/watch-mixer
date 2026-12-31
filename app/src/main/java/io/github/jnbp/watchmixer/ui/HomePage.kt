@@ -133,7 +133,7 @@ private fun Overview(model: AppModel, onNew: () -> Unit) = BoxWithConstraints {
     val room = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
     // Large letters need higher tiles.
     val large = LocalDensity.current.fontScale.coerceIn(1f, 2f)
-    val hero = (room * 0.38f).coerceIn(230.dp, 340.dp).coerceAtLeast(200.dp * large)
+    val hero = (room * 0.31f).coerceIn(210.dp, 340.dp).coerceAtLeast(200.dp * large)
     val tile = ((room - hero - TINT_HEIGHT - ALL_HEIGHT - 8.dp * (rows + 2)) / rows).coerceIn(98.dp * large, 150.dp * large)
     val scroll = rememberScrollState()
     ToTop(model) { scroll.animateScrollTo(0) }

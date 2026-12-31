@@ -239,7 +239,7 @@ def main(apk, out):
         time.sleep(3)
         tap(text["back"])
         shot("overview_picked")
-        tap(text["mood_all"])
+        seek(text["mood_all"])
         tap(text["filter_digits"])
         shot("all_digits")
         tap(text["back"])
