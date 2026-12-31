@@ -5,6 +5,7 @@ import io.github.jnbp.watchmixer.face.Around
 import io.github.jnbp.watchmixer.face.Box
 import io.github.jnbp.watchmixer.face.Cover
 import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.DigitLook
 import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
@@ -15,13 +16,16 @@ import io.github.jnbp.watchmixer.face.InfoStyle
 import io.github.jnbp.watchmixer.face.Label
 import io.github.jnbp.watchmixer.face.LabelValue
 import io.github.jnbp.watchmixer.face.Look
+import io.github.jnbp.watchmixer.face.Scale
 import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.SceneBuilder
 import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Templates
+import io.github.jnbp.watchmixer.face.TimePlace
 import io.github.jnbp.watchmixer.face.WatchFaceXml
+import io.github.jnbp.watchmixer.ui.Mood
 import io.github.jnbp.watchmixer.ui.SourceGroup
 import io.github.jnbp.watchmixer.ui.different
 import io.github.jnbp.watchmixer.ui.matters
@@ -32,6 +36,7 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.PI
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -138,6 +143,48 @@ class WatchFaceXmlTest {
                 assertTrue("$font $display $rest ${lit / screen}", lit / screen < 0.12)
             }
         }
+    }
+
+    @Test
+    fun everyLookBelongsToOneSubject() {
+        val sorted = Mood.entries.filter { it != Mood.ALL }.flatMap { mood -> mood.templates.map { it.id } }
+        assertEquals(Templates.all.map { it.id }.sorted(), sorted.sorted())
+        assertEquals(sorted, Mood.ALL.templates.map { it.id })
+    }
+
+    /** The dots of the digits lie exactly on dots of the surface, wherever the time stands and however large it is. */
+    @Test
+    fun digitsOfDotsStandInTheGrid() {
+        for (display in listOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET)) for (place in TimePlace.entries) for (size in Scale.entries) for (look in DigitLook.entries) {
+            val design = Design(display = display, font = FaceFont.DOTS, surface = Surface.MATRIX, timePlace = place, timeSize = size, digitLook = look, infoStyle = InfoStyle.NONE)
+            val shapes = SceneBuilder(design, design.colors.dark).build().let { it.dial + it.hands }.flatMap { it.shapes }
+            val grid = 2 * Scene.RADIUS / 60 * shapes.filterIsInstance<Cover>().single().scale
+            val digits = shapes.filterIsInstance<Label>().filter { it.value in listOf(LabelValue.Time, LabelValue.Hours, LabelValue.Minutes) || it.value is LabelValue.Digit }
+            assertTrue("$design", digits.isNotEmpty() && grid >= 2 * Scene.RADIUS / 60 - 0.001f)
+            val step = digits.first().size * 0.116f
+            assertEquals("whole pixels", 0f, (step * 225 / Scene.RADIUS).let { it - it.roundToInt() }, 0.01f)
+            assertEquals("a dot for every dot", 0f, (grid / step).let { it - it.roundToInt() }, 0.01f)
+            // The shadow lies beside the digits on purpose.
+            for (label in digits.filter { look != DigitLook.SHADOW || digits.indexOf(it) % 2 == 1 }) for (at in listOf(label.x, label.y)) assertEquals("$design", 0f, (at / step).let { it - it.roundToInt() }, 0.01f)
+        }
+    }
+
+    @Test
+    fun theTimeCanStandOnEverySide() {
+        fun middle(design: Design) = SceneBuilder(design, design.colors.dark).build().dial.flatMap { it.shapes }.filterIsInstance<Label>().filter { it.value in listOf(LabelValue.Time, LabelValue.Hours, LabelValue.Minutes) }
+            .let { labels -> labels.map { it.x }.average() to labels.map { it.y }.average() }
+        for (display in listOf(Display.STACKED, Display.SIDE)) {
+            val design = Design(display = display)
+            assertTrue(middle(design.copy(timePlace = TimePlace.LEFT)).first < -20)
+            assertTrue(middle(design.copy(timePlace = TimePlace.RIGHT)).first > 20)
+            assertTrue(middle(design.copy(timePlace = TimePlace.TOP)).second < -20)
+            assertTrue(middle(design.copy(timePlace = TimePlace.BOTTOM)).second > 20)
+        }
+        // The fields stay as long as none of them is in the way.
+        val fields = Fields(mapOf(Field.RIGHT to FieldSource.STEPS))
+        val stacked = Design(display = Display.STACKED)
+        assertEquals(1, SceneBuilder(stacked.copy(timePlace = TimePlace.LEFT), stacked.colors.dark, fields).build().fields.sources.size)
+        assertEquals(0, SceneBuilder(stacked.copy(timePlace = TimePlace.RIGHT), stacked.colors.dark, fields).build().fields.sources.size)
     }
 
     @Test

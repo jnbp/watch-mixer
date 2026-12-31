@@ -102,8 +102,8 @@ fun LooksPage(model: AppModel, onSettings: () -> Unit, onNew: () -> Unit) {
                 HeroSpace(
                     Page.MINE, Modifier.fillMaxWidth().height(room),
                     { seconds ->
-                        // On its way to the watch it leans back, and once there it turns away and back for joy.
-                        if (sending) Pose(pitch = -0.6f, yaw = 0.4f + 0.3f * sin(seconds * 2), scale = 0.78f)
+                        // On its way to the watch its layers hang apart. Once there they come together, and it turns away and back for joy.
+                        if (sending) apart(0.55f + 0.12f * sin(seconds * 1.4f))
                         else Pose(pitch = -0.18f, yaw = (if (joy) 0.9f * PI.toFloat() else 0f) + 0.32f * sin(seconds * 0.5f))
                     },
                     alive = true, turnable = false,

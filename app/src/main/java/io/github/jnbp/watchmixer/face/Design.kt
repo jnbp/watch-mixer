@@ -10,6 +10,9 @@ enum class Display {
     val ownsDial: Boolean get() = this >= SIDE
 }
 
+/** Where the digits of the time stand. A display that cannot use a place keeps the middle. */
+enum class TimePlace { MIDDLE, LEFT, RIGHT, TOP, BOTTOM }
+
 /** What becomes of the digits of the time: as they are, with a shadow, or each in a colour of its own. */
 enum class DigitLook { PLAIN, SHADOW, COLORFUL }
 
@@ -24,7 +27,7 @@ enum class FaceFont(val resource: String, val wide: Float, val ink: Float) {
     SALON("wm_salon", 1.2f, 1.04f), GROTESK("wm_grotesk", 1f, 0.92f), HEADLINE("wm_headline", 1f, 0.72f), FUTURE("wm_future", 1.11f, 1.27f), DISCO("wm_disco", 1f, 1.00f),
     HANDWRITING("wm_handwriting", 1f, 0.77f), FINE("wm_fine", 1f, 0.58f), BOLD("wm_bold", 1f, 1.04f), ANGULAR("wm_angular", 1f, 0.96f), COCKPIT("wm_cockpit", 1.25f, 1.49f),
     PIXEL("wm_pixel", 1.09f, 0.63f), ROUND("wm_round", 1.16f, 1.10f), BOOK("wm_book", 1f, 0.38f), LINES("wm_lines", 1f, 0.86f),
-    DOTS("wm_dots", 1.17f, 0.53f), SEGMENTS("wm_segments", 1.02f, 0.68f),
+    DOTS("wm_dots", 1.28f, 0.53f), SEGMENTS("wm_segments", 1.02f, 0.68f),
 
     /** The font file the user has loaded. The package holds a stand-in, which the phone exchanges. */
     OWN("wm_own", 1f, 1.30f),
@@ -96,6 +99,8 @@ data class Design(
     val rim: Rim = Rim.NONE,
     val extra: Extra = Extra.NONE,
     val digitLook: DigitLook = DigitLook.PLAIN,
+    val timePlace: TimePlace = TimePlace.MIDDLE,
+    val timeSize: Scale = Scale.NORMAL,
     val around: Around = Around.NONE,
     val infoStyle: InfoStyle = InfoStyle.NONE,
     /** At the top, on the right, at the bottom and on the left. Displays of their own use them in this order. */
@@ -127,6 +132,15 @@ data class Design(
 
     /** The ring that there is room for: large times leave none. */
     val ring: Around get() = if (display == Display.HUB || !display.ownsDial) around else Around.NONE
+
+    /** The place the time really has on this display. */
+    val timeAt: TimePlace get() = when {
+        display == Display.SIDE -> if (timePlace == TimePlace.MIDDLE) TimePlace.LEFT else timePlace
+        ring == Around.WEATHER || ring == Around.APPS || ring == Around.APPS_COLORFUL || surface == Surface.FULL_MOON -> TimePlace.MIDDLE
+        display == Display.STACKED -> timePlace
+        display == Display.DIGITAL && (timePlace == TimePlace.TOP || timePlace == TimePlace.BOTTOM) -> timePlace
+        else -> TimePlace.MIDDLE
+    }
 
     val fieldsShown: Boolean get() = showFields && !display.ownsDial && (ring == Around.NONE || ring == Around.HOURS_24)
 

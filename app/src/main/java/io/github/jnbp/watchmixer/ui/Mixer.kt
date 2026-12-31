@@ -1,5 +1,6 @@
 package io.github.jnbp.watchmixer.ui
 
+import android.animation.ValueAnimator
 import android.graphics.Canvas
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -111,8 +112,10 @@ import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Rim
 import io.github.jnbp.watchmixer.face.Scale
 import io.github.jnbp.watchmixer.face.Surface
+import io.github.jnbp.watchmixer.face.TimePlace
 import kotlin.math.hypot
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Names the mixer as the page of the large watch. */
@@ -227,6 +230,13 @@ private fun LiveWatch(model: AppModel, design: Design, modifier: Modifier, onSol
     val looks by rememberUpdatedState(design)
     val fields by rememberUpdatedState(model.library.fields)
     val message = restingFace(design, model.library.fields)
+    // Only an own look begins like this, and only once.
+    var open by remember { mutableStateOf(model.fresh && ValueAnimator.areAnimatorsEnabled()) }
+    LaunchedEffect(Unit) {
+        model.fresh = false
+        delay(850)
+        open = false
+    }
     HeroSpace(
         MIXER,
         modifier.semantics { contentDescription = name }.pointerInput(Unit) {
@@ -237,7 +247,7 @@ private fun LiveWatch(model: AppModel, design: Design, modifier: Modifier, onSol
                 if (distance < 1.15f) model.part = if (parts.first { it.id == wanted }.matters(looks) { it.scene(phone, fields, 10) }) wanted else "display"
             }
         },
-        { Pose(pitch = -0.05f, screen = if (resting) 1f else 0f) },
+        { if (open) apart() else Pose(pitch = -0.05f, screen = if (resting) 1f else 0f) },
         turnable = true,
         message = message,
     ) {
@@ -325,7 +335,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
         val note = when (part?.id) {
             "font" -> if (model.ownFontFailed) R.string.font_failed else null
             "surface", "colors" -> if (model.ownPhotoFailed) R.string.photo_failed else null
-            "display" -> if (design.display.ownsDial) R.string.whole_dial_note else R.string.no_hands_note.takeIf { design.display != Display.ANALOG && design.display != Display.BOTH }
+            "display" -> if (design.display.ownsDial) R.string.whole_dial_note else if (design.timeAt != TimePlace.MIDDLE) R.string.time_aside_note else R.string.no_hands_note.takeIf { design.display != Display.ANALOG && design.display != Display.BOTH }
             "digitLook" -> R.string.digits_note.takeIf { design.display !in setOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET) }
             "around" -> if (design.ring != design.around) R.string.ring_note else when (design.around) {
                 Around.APPS, Around.APPS_COLORFUL -> R.string.apps_note
@@ -494,9 +504,33 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
         }
         Option(stringResource(R.string.black_dial), stringResource(R.string.black_text), design.black) { model.edit(design.copy(black = it)) }
     }
+    "display" -> TimeSettings(model, design)
     "surface" -> Photos(model, design, loaders.photo)
     "infos" -> Infos(model, design)
     else -> Unit
+}
+
+/** Where the time stands, and how large it is. */
+@Composable
+private fun TimeSettings(model: AppModel, design: Design) = Column {
+    val phone = LocalPhonePalette.current
+    val fields = model.library.fields
+    val places = design.timePlaces
+    if (places.isNotEmpty()) {
+        val at = if (design.display == Display.BOTH) (if (design.timePlace == TimePlace.BOTTOM) TimePlace.BOTTOM else TimePlace.TOP) else design.timeAt
+        LazyRow(Modifier.padding(bottom = 8.dp), contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(places) { (place, name) ->
+                Pill(stringResource(name), place == at) {
+                    // Aside, the time leaves room for values.
+                    val aside = place != TimePlace.MIDDLE && design.display != Display.BOTH && design.infoStyle == InfoStyle.NONE && design.timeAt == TimePlace.MIDDLE
+                    model.edit(design.copy(timePlace = place, infoStyle = if (aside) InfoStyle.CIRCLES else design.infoStyle))
+                }
+            }
+        }
+    }
+    // Only sizes that differ on this dial are worth a choice.
+    val sizes = remember(design, phone, fields) { Scale.entries.distinctBy { design.copy(timeSize = it).scene(phone, fields, 10) } }
+    if (sizes.size == Scale.entries.size || design.display == Display.QUARTET) Sizes(R.string.time_size, design.timeSize, R.string.size_small, R.string.size_large, sizes) { model.edit(design.copy(timeSize = it)) }
 }
 
 /** The photos of the user. A tap puts one on the dial, and all together they can take turns. */
@@ -567,11 +601,11 @@ private fun MoreButton(@DrawableRes icon: Int, @StringRes text: Int, onClick: ()
     }
 
 @Composable
-private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @StringRes large: Int, onPick: (Scale) -> Unit) {
+private fun Sizes(@StringRes title: Int, value: Scale, @StringRes small: Int, @StringRes large: Int, offered: List<Scale> = Scale.entries, onPick: (Scale) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
         Row(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            for ((scale, label) in listOf(Scale.SMALL to small, Scale.NORMAL to R.string.size_normal, Scale.LARGE to large)) {
+            for ((scale, label) in listOf(Scale.SMALL to small, Scale.NORMAL to R.string.size_normal, Scale.LARGE to large).filter { it.first in offered || it.first == value }) {
                 val back by animateColorAsState(if (scale == value) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent, label = "back")
                 Box(
                     Modifier.clip(CircleShape).background(back).selectable(scale == value, role = Role.RadioButton) { onPick(scale) }.heightIn(min = 44.dp).padding(horizontal = 14.dp),

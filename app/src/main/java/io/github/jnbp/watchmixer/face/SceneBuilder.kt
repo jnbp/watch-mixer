@@ -5,6 +5,8 @@ import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -16,7 +18,16 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private val ink = palette.ink
     private val accent = opaque(palette.accent)
     private val handColor = opaque(palette.hands ?: palette.ink)
-    private val fields = if (design.fieldsShown) allFields else allFields.copy(sources = emptyMap())
+
+    /** The field in the place of the time would lie under it. The fields are the same in every look, so all of them step back together. */
+    private val timeField = when (design.timeAt) {
+        TimePlace.MIDDLE -> null
+        TimePlace.LEFT -> Field.LEFT
+        TimePlace.RIGHT -> Field.RIGHT
+        TimePlace.TOP -> Field.TOP
+        TimePlace.BOTTOM -> Field.BOTTOM
+    }
+    private val fields = if (design.fieldsShown && timeField !in allFields.sources) allFields else allFields.copy(sources = emptyMap())
     private val display = design.display
     private val analog = display == Display.ANALOG || display == Display.BOTH
 
@@ -26,7 +37,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     /** The values of the look in the four places. Along the rim they leave these free. */
     private val infos: Map<Field, Info> =
         if (display.ownsDial || ringed || design.infoStyle == InfoStyle.NONE) emptyMap()
-        else PLACES.zip(design.infos).filter { (place, info) -> info != Info.NONE && (design.infoStyle == InfoStyle.ARC || place !in fields) }.toMap()
+        else PLACES.zip(design.infos).filter { (place, info) -> info != Info.NONE && place != timeField && (design.infoStyle == InfoStyle.ARC || place !in fields) }.toMap()
 
     /** The four places that hold a field or a value of the look. */
     private val taken: Set<Field> = fields.sources.keys + if (design.infoStyle == InfoStyle.ARC) emptySet() else infos.keys
@@ -56,9 +67,9 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
     // Above and below the centre there is room for one thing each: a field, the small seconds, the
     // small digital time or the date. What finds no place is left out.
-    private val lowerFree = Field.BOTTOM !in taken && seconds != Seconds.SMALL_DIAL && !(analog && seconds == Seconds.DIGITS)
-    private val upperFree = Field.TOP !in taken
-    private val smallTimeY: Float? = if (display != Display.BOTH) null else if (upperFree) -34f else if (lowerFree) 34f else null
+    private val lowerFree = Field.BOTTOM !in taken && timeField != Field.BOTTOM && seconds != Seconds.SMALL_DIAL && !(analog && seconds == Seconds.DIGITS)
+    private val upperFree = Field.TOP !in taken && timeField != Field.TOP
+    private val smallTimeY: Float? = if (display != Display.BOTH) null else if (lowerFree && design.timePlace == TimePlace.BOTTOM) 34f else if (upperFree) -34f else if (lowerFree) 34f else null
     private val dateRight = design.date == DateStyle.WINDOW_RIGHT && analog && Field.RIGHT !in taken
     private val belowTaken = design.date != DateStyle.NONE && !dateRight
     private val extraY: Float? = when {
@@ -135,7 +146,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Surface.MOUNTAINS -> landscape("wm_mountains")
             Surface.SEA -> landscape("wm_sea")
             Surface.CITY -> landscape("wm_city")
-            Surface.MATRIX -> listOf(still(Cover("wm_matrix", blend(palette.dial, ink, 0.11f))))
+            Surface.MATRIX -> listOf(still(Cover("wm_matrix", blend(palette.dial, ink, 0.11f), matrixScale)))
             Surface.TERRAIN -> blend(palette.dial, palette.accent, if (bold) 1f else 0.36f).let { land ->
                 listOf(still(Box(0f, 50f, 200f, 100f, 0f, land), Cover("wm_terrain", blend(land.removeRange(1, 3), if (bold) palette.dial else palette.accent, 0.32f))))
             }
@@ -166,7 +177,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private val darkDial get() = Colors.contrast(palette.dial, "#ffffff") > Colors.contrast(palette.dial, "#000000")
 
     /** The accent fills half of the dial only where nothing else in that colour crosses it. */
-    private val bold get() = (display == Display.STACKED || display == Display.SIDE) && design.rim == Rim.NONE && (seconds == Seconds.DIGITS || seconds == Seconds.NONE)
+    private val bold get() = design.timeAt != TimePlace.TOP && design.timeAt != TimePlace.BOTTOM && (display == Display.STACKED || display == Display.SIDE) && design.rim == Rim.NONE && (seconds == Seconds.DIGITS || seconds == Seconds.NONE)
 
     /** The second hand or digits lie over the petals. */
     private val crossed get() = !analog || seconds == Seconds.HAND || seconds == Seconds.LOOP
@@ -369,27 +380,80 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         else -> hub()
     }
 
-    /** The time on the left, and three values below each other on the right. */
+    /** The time on one side, and three values on the other. */
     private fun side(): List<Layer> {
-        val size = 47f / design.font.wide
-        val time = still(*(two(0, -34f, -size * STACK, size, opaque(ink)) + two(2, -34f, size * STACK, size, minutes())).toTypedArray())
+        val at = design.timeAt
+        val time = still(*if (at == TimePlace.TOP || at == TimePlace.BOTTOM) line(0f, (if (at == TimePlace.TOP) -28f else 28f) * room, 46f * timeScale * room).toTypedArray()
+            else pile(if (at == TimePlace.LEFT) -34f else 34f, 0f, 47f / design.font.wide * timeScale * room, opaque(ink)).toTypedArray())
         if (design.infoStyle == InfoStyle.NONE) return listOf(time)
-        val places = listOf(26f to -53f, 51f to 0f, 26f to 53f).map { (x, y) -> x * room to y * room }
+        val places = listOf(26f to -53f, 51f to 0f, 26f to 53f).map { (x, y) ->
+            when (at) {
+                TimePlace.RIGHT -> -x to y
+                TimePlace.TOP -> y to x
+                TimePlace.BOTTOM -> y to -x
+                else -> x to y
+            }
+        }.map { (x, y) -> x * room to y * room }
         val values = places.zip(design.infos).flatMap { (place, info) ->
             val (x, y) = place
-            when (design.infoStyle) {
-                InfoStyle.CIRCLES -> circle(info, x, y, 22.5f * room)
-                else -> written(info, x + if (x > 40) 0f else 6f, y * 0.7f, 13f)
-            }
+            if (design.infoStyle == InfoStyle.CIRCLES) return@flatMap circle(info, x, y, 22.5f * room)
+            if (at == TimePlace.TOP || at == TimePlace.BOTTOM) return@flatMap written(info, x * 0.9f, y, 13f)
+            val inner = if (abs(x) > 40) x else if (x > 0) x + 6 else x - 6
+            written(info, inner, y * 0.7f, 13f)
         }
-        return listOf(time) + values + (if (design.infoStyle == InfoStyle.ARC) arc(Field.LEFT, design.infos[3]) else emptyList())
+        return listOf(time) + values + (if (design.infoStyle == InfoStyle.ARC) arc(timeField!!, design.infos[3]) else emptyList())
+    }
+
+    private val timeScale = when (design.timeSize) {
+        Scale.SMALL -> 0.8f
+        Scale.NORMAL -> 1f
+        Scale.LARGE -> 1.18f
+    }
+
+    // ---- digits of dots ----
+
+    /** Digits of dots stand exactly on the dots of the surface. */
+    private val matched = design.font == FaceFont.DOTS && design.surface == Surface.MATRIX
+
+    /** The distance of two dots of the surface. Set by the time, which comes in whole pixels. */
+    private val matrixScale: Float get() {
+        val step = if (matched) time().firstNotNullOfOrNull { (it as? Label)?.takeIf { label -> label.value in TIME || label.value is LabelValue.Digit }?.size?.times(DOT) } else null
+        // Too fine for the picture, only every second or third dot of it meets one of a digit.
+        val pitch = if (step == null) COARSE else step * ceil(FINEST / step - 0.001f)
+        return pitch / FINEST
+    }
+
+    private fun time(): List<Shape> = if (display.ownsDial) (if (display == Display.QUARTET) quartet() else if (display == Display.SIDE) side().first().shapes else emptyList()) else digits()
+
+    /** The size next to [size] whose dots are whole pixels apart. */
+    private fun fitting(size: Float) = if (design.font == FaceFont.DOTS) max(2f, (size * DOT * PIXELS).roundToInt().toFloat()) / PIXELS / DOT else size
+
+    /** Moves a middle onto the nearest dot of the surface. */
+    private fun snapped(value: Float, size: Float) = if (matched) (value / (size * DOT)).roundToInt() * size * DOT else value
+
+    /** Hours above minutes. */
+    private fun pile(x: Float, y: Float, wanted: Float, hours: String): List<Shape> {
+        val size = fitting(wanted)
+        // One row of dots stays free between the two.
+        val half = if (design.font == FaceFont.DOTS) 4 * DOT * size else size * STACK
+        val middle = snapped(x, size)
+        val center = snapped(y, size)
+        return two(0, middle, center - half, size, hours) + two(2, middle, center + half, size, minutes())
+    }
+
+    /** The time in one line. */
+    private fun line(x: Float, y: Float, wanted: Float): List<Shape> {
+        val size = fitting(wanted / design.font.wide)
+        val label = Label(LabelValue.Time, snapped(x, size), snapped(y, size), size, opaque(ink), design.font)
+        return if (design.digitLook == DigitLook.COLORFUL) single(label) else shadowed(label)
     }
 
     /** Four digits so large that they touch. */
     private fun quartet(): List<Shape> {
-        val size = (if (arched) 90f else 98f) / design.font.wide * room
-        val x = size * 0.245f
-        val y = size * 0.36f
+        val dotted = design.font == FaceFont.DOTS
+        val size = fitting((if (arched) 90f else 98f) / design.font.wide * room * minOf(timeScale, 1f))
+        val x = if (dotted) size * DOT * 3 else size * 0.245f
+        val y = if (dotted) size * DOT * 4 else size * 0.36f
         val hours = opaque(ink)
         val colors = if (design.digitLook == DigitLook.COLORFUL) MANY.take(4) else listOf(hours, blend(ink, palette.dial, 0.18f), blend(palette.accent, palette.dial, 0.18f), accent)
         return listOf(-x to -y, x to -y, -x to y, x to y).flatMapIndexed { index, (dx, dy) -> shadowed(Label(LabelValue.Digit(index), dx, dy, size, colors[index], design.font)) }
@@ -444,14 +508,14 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     private fun hub(): List<Layer> {
         val values = design.infoStyle != InfoStyle.NONE
         val soft = blend(palette.dial, ink, 0.7f)
-        return listOf(still(Disc(0f, 0f, 38f, blend(palette.dial, ink, 0.09f)), Label(LabelValue.Time, 0f, 0f, 25f / design.font.wide, opaque(ink), design.font))) +
+        return listOf(still(Disc(0f, 0f, 38f, blend(palette.dial, ink, 0.09f)), Label(LabelValue.Time, 0f, 0f, 25f * timeScale / design.font.wide, opaque(ink), design.font))) +
             if (values) written(design.infos[0], 0f, -20f, 9.5f, soft) + written(design.infos[1], 0f, 20f, 9.5f, soft) else emptyList()
     }
 
     /** Two digits of the time: the hours from [first] 0, the minutes from 2. */
     private fun two(first: Int, x: Float, y: Float, size: Float, color: String): List<Shape> {
         if (design.digitLook != DigitLook.COLORFUL) return shadowed(Label(if (first == 0) LabelValue.Hours else LabelValue.Minutes, x, y, size, color, design.font))
-        val half = size * 0.3f * design.font.wide
+        val half = if (design.font == FaceFont.DOTS) size * DOT * 3 else size * 0.3f * design.font.wide
         return listOf(-half, half).mapIndexed { index, dx -> Label(LabelValue.Digit(first + index), x + dx, y, size, MANY[first + index], design.font) }
     }
 
@@ -608,28 +672,41 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             Display.ANALOG -> if (seconds == Seconds.DIGITS) listOf(Label(LabelValue.Seconds, 0f, if (crowded) 38f else 46f, 15f, accent, design.font)) else emptyList()
             Display.DIGITAL -> {
                 val small = seconds == Seconds.DIGITS
-                val size = (if (sides) minOf(20f, sideRoom * 0.75f) else if (ringed) 24f else if (design.surface == Surface.DAYLIGHT) 34f else if (small) 42f else 50f) / design.font.wide
+                val at = design.timeAt
+                val room = if (at != TimePlace.MIDDLE) 42f else if (sides) minOf(20f, sideRoom * 0.75f) else if (ringed) 24f else if (design.surface == Surface.DAYLIGHT) 34f else if (small) 42f else 50f
+                val free = at != TimePlace.MIDDLE || (!sides && !ringed)
+                val wanted = room * if (free) timeScale else minOf(timeScale, 1f)
+                val y = if (moonLow) -48f else if (at == TimePlace.TOP) -40f else if (at == TimePlace.BOTTOM) 40f else if (small && sides) -4f else 0f
                 // Beside the time there is only room for the seconds as long as no field sits there.
-                val time = Label(LabelValue.Time, if (small && !sides) -9f else 0f, if (moonLow) -48f else if (small && sides) -4f else 0f, if (moonLow) minOf(size, 32f) else size, color, design.font)
-                (if (design.digitLook == DigitLook.COLORFUL) single(time) else shadowed(time)) + listOfNotNull(
+                val beside = small && !sides && at == TimePlace.MIDDLE
+                val time = line(if (beside) -9f else 0f, y, if (moonLow) minOf(wanted, 32f * design.font.wide) else wanted)
+                val size = wanted / design.font.wide
+                time + listOfNotNull(
                     if (!small || moonLow) null
-                    else if (sides) Label(LabelValue.Seconds, 0f, 12f, 11f, accent, design.font)
-                    else Label(LabelValue.Seconds, 60f, size * 0.17f, size * 0.42f, accent, design.font),
+                    else if (beside) Label(LabelValue.Seconds, 60f, size * 0.17f, size * 0.42f, accent, design.font)
+                    else if (at != TimePlace.MIDDLE) Label(LabelValue.Seconds, 0f, y * 0.25f, 15f, accent, design.font)
+                    else Label(LabelValue.Seconds, 0f, 12f, 11f, accent, design.font),
                 )
             }
             Display.STACKED -> {
-                val size = if (ringed) 31f else minOf(if (ends) 34f else if (sides) 50f else 70f, if (sides) sideRoom * 1.45f else 70f)
-                two(0, 0f, -size * STACK, size, if (design.surface == Surface.TERRAIN && bold) accent else color) + two(2, 0f, size * STACK, size, minutes()) + if (seconds == Seconds.DIGITS && !sides) listOf(Label(LabelValue.Seconds, size * 0.62f + 14f, size * (STACK + 0.12f), size * 0.27f, color, design.font)) else emptyList()
+                val at = design.timeAt
+                val size = if (at != TimePlace.MIDDLE) (if (at == TimePlace.TOP || at == TimePlace.BOTTOM) 45f else 41f) * timeScale / design.font.wide else if (ringed) 31f * minOf(timeScale, 1f)
+                    else minOf(if (ends) 34f else if (sides) 50f else 70f, if (sides) sideRoom * 1.45f else 70f) * if (ends || sides) minOf(timeScale, 1f) else timeScale
+                val x = if (at == TimePlace.LEFT) -42f else if (at == TimePlace.RIGHT) 42f else 0f
+                val y = if (at == TimePlace.TOP) -31f else if (at == TimePlace.BOTTOM) 31f else 0f
+                pile(x, y, size, if (design.surface == Surface.TERRAIN && bold) accent else color) + if (seconds == Seconds.DIGITS && !sides)
+                    listOf(Label(LabelValue.Seconds, x + (size * 0.62f + 14f) * if (at == TimePlace.RIGHT) -1 else 1, y + size * (STACK + 0.12f), size * 0.27f, color, design.font)) else emptyList()
             }
-            Display.BOTH -> listOfNotNull(smallTimeY?.let { Label(LabelValue.Time, 0f, it, 17f, accent, design.font) })
+            Display.BOTH -> listOfNotNull(smallTimeY?.let { Label(LabelValue.Time, 0f, it, 17f * timeScale, accent, design.font) })
             else -> emptyList()
         }
     }
 
     /** The time in one line, with each digit in its colour. */
     private fun single(time: Label): List<Shape> {
-        val width = time.size * 0.58f * time.font.wide
-        return listOf(-1.75f, -0.75f, 0.75f, 1.75f).mapIndexed { index, step -> time.copy(value = LabelValue.Digit(index), x = time.x + step * width, color = MANY[index]) } +
+        val dotted = time.font == FaceFont.DOTS
+        val width = if (dotted) time.size * DOT * 6 else time.size * 0.58f * time.font.wide
+        return (if (dotted) listOf(-10 / 6f, -4 / 6f, 4 / 6f, 10 / 6f) else listOf(-1.75f, -0.75f, 0.75f, 1.75f)).mapIndexed { index, step -> time.copy(value = LabelValue.Digit(index), x = time.x + step * width, color = MANY[index]) } +
             time.copy(value = COLON)
     }
 
@@ -739,7 +816,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                 // The marks of the look itself, in grey.
                 AlwaysOn.MARKERS, AlwaysOn.OUTLINE -> if (!ringed && !(dayRing && !dayRingInside)) add(Layer(Turn.NONE, marks(design.markers, "#8b918f")))
             }
-            if (display == Display.BOTH) smallTimeY?.let { add(still(Label(LabelValue.Time, 0f, it, 17f, grey, design.font))) }
+            if (display == Display.BOTH) smallTimeY?.let { add(still(Label(LabelValue.Time, 0f, it, 17f * timeScale, grey, design.font))) }
             addAll(if (design.alwaysOn == AlwaysOn.OUTLINE || design.alwaysOn == AlwaysOn.COLOR) pair(design.hands, color, outline = 1.6f) else thin(color))
         }
     }.filter { it.shapes.isNotEmpty() }
@@ -847,6 +924,14 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
         /** The part of the screen that the resting time may light up. Google Play allows 15 percent for everything together. */
         private const val LIT = 0.115
+
+        /** The distance of two dots of a digit at the size 1, see tools/drawn_fonts.py. */
+        private const val DOT = 0.116f
+
+        /** The distance of the dots of the surface: at least, where the picture just fills the dial, and beside other fonts. */
+        private const val FINEST = 2 * Scene.RADIUS / 60
+        private const val COARSE = 2 * Scene.RADIUS / 26
+        private val TIME = setOf(LabelValue.Time, LabelValue.Hours, LabelValue.Minutes)
 
         /** Half the distance between stacked hours and minutes, for a size of 1. */
         private const val STACK = 0.44f

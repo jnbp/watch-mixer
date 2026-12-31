@@ -5,7 +5,6 @@
     <string name="page_mine">Meine Looks</string>
     <string name="page_watch">Uhr</string>
     <string name="random">Zufall</string>
-    <string name="filter_all">Alle</string>
     <string name="own_look">Eigener Look</string>
     <string name="mine_empty">Noch leer. Such dir etwas aus und passe es an, oder lass den Zufall mischen.</string>
     <string name="mine_count">%1$d von %2$d. Mit dem ersten startet die Uhr. Halte einen Look gedrückt, um ihn zu verschieben.</string>
@@ -257,11 +256,8 @@
     <string name="locked">bleibt beim Mischen</string>
     <string name="create_title">Mix deine eigene Uhr</string>
     <string name="create_start">Loslegen</string>
-    <string name="templates_title">Oder starte mit einer Vorlage</string>
-    <string name="mood_start">Für den Anfang</string>
-    <string name="mood_calm">Ruhig</string>
     <string name="mood_classic">Klassisch</string>
-    <string name="mood_digital">Digital</string>
+    <string name="mood_digital">Große Zeit</string>
     <string name="mood_playful">Verspielt</string>
     <string name="part_motion">Bewegung</string>
     <string name="font_own">Eigene Schrift</string>
@@ -378,7 +374,7 @@
     <string name="scan">Look scannen</string>
     <string name="scan_nothing">Kein Look gefunden.</string>
     <string name="widget_text">Dein erster Look als Uhr</string>
-    <string name="display_side">Zeit links</string>
+    <string name="display_side">Zeit neben Werten</string>
     <string name="display_quartet">Vier große Ziffern</string>
     <string name="display_lines">Textzeilen</string>
     <string name="display_panel">Digitalanzeige</string>
@@ -446,4 +442,16 @@
     <string name="always_on_whole">Wie der Look</string>
     <string name="always_on_time">Nur die Zeit</string>
     <string name="always_on_time_colors">Zeit in den Farben des Looks</string>
+    <string name="place_middle">Mitte</string>
+    <string name="time_size">Größe der Uhrzeit</string>
+    <string name="time_aside_note">An den anderen Stellen stehen Werte oder deine Felder. Liegt eins deiner Felder dort, wo jetzt die Uhrzeit steht, treten die Felder in diesem Look zurück.</string>
+    <string name="mood_plain">Sachlich</string>
+    <string name="mood_light">Licht und Schatten</string>
+    <string name="mood_values">Alles im Blick</string>
+    <string name="mood_all">Alle Uhren</string>
+    <string name="filter_hands">Zeiger</string>
+    <string name="filter_digits">Digital</string>
+    <string name="filter_values">Mit Werten</string>
+    <string name="watches">%1$d Uhren</string>
+    <string name="adapt">Anpassen</string>
 </resources>

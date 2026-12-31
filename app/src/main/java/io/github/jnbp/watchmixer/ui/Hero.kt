@@ -69,6 +69,12 @@ val LocalHero = staticCompositionLocalOf<Hero> { error("No hero") }
 /** Whether the surrounding page is the one on screen, and not just fading out. */
 val LocalPageShown = staticCompositionLocalOf { true }
 
+/** The name of a page with the looks of one subject, as a place of the large watch. */
+const val CATEGORY = "category"
+
+/** The layers of the watch hang apart. They come together by themselves as soon as another pose is asked for. */
+fun apart(yaw: Float = 0.55f) = Pose(x = -0.28f, y = -0.2f, pitch = -0.52f, yaw = yaw, scale = 0.68f, explode = 0.7f)
+
 /** The dial takes this part of the height, so that case and strap fit around it. */
 const val HERO_FILL = 0.365f
 

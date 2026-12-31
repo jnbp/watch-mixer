@@ -28,6 +28,7 @@ import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
 import io.github.jnbp.watchmixer.face.Templates
+import io.github.jnbp.watchmixer.face.TimePlace
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
@@ -50,7 +51,15 @@ private fun <T> part(id: String, @DrawableRes icon: Int, @StringRes title: Int, 
 
 val parts: List<Part> = listOf(
     part(
-        "display", R.drawable.ic_display, R.string.part_display, Design::display, { copy(display = it) },
+        "display", R.drawable.ic_display, R.string.part_display, Design::display,
+        // Beside the time there would be nothing without values. They go again with the display.
+        {
+            copy(
+                display = it,
+                infoStyle = if (it == Display.SIDE && infoStyle == InfoStyle.NONE) InfoStyle.CIRCLES
+                else if (display == Display.SIDE && it != Display.SIDE && infoStyle == InfoStyle.CIRCLES && infos == Design.INFOS) InfoStyle.NONE else infoStyle,
+            )
+        },
         Display.ANALOG to R.string.display_analog, Display.DIGITAL to R.string.display_digital,
         Display.STACKED to R.string.display_stacked, Display.BOTH to R.string.display_both,
         Display.SIDE to R.string.display_side, Display.QUARTET to R.string.display_quartet, Display.LINES to R.string.display_lines,
@@ -153,6 +162,14 @@ val parts: List<Part> = listOf(
         AlwaysOn.NUMERALS to R.string.always_on_numerals, AlwaysOn.DIGITAL to R.string.display_digital, AlwaysOn.COLOR to R.string.always_on_color,
     ),
 )
+
+/** The places the time can take on this display, with their names. */
+val Design.timePlaces: List<Pair<TimePlace, Int>> get() = listOf(
+    TimePlace.MIDDLE to R.string.place_middle, TimePlace.LEFT to R.string.field_left, TimePlace.RIGHT to R.string.field_right,
+    TimePlace.TOP to R.string.field_top, TimePlace.BOTTOM to R.string.field_bottom,
+).filter { (place, _) ->
+    if (display == Display.BOTH) place == TimePlace.TOP || place == TimePlace.BOTTOM else copy(timePlace = place).timeAt == place
+}.takeIf { it.size > 1 }.orEmpty()
 
 /** Whether any choice of this part would change what [draw] makes of [design]. A dial without hands has no use for their shapes. */
 fun Part.matters(design: Design, draw: (Design) -> Scene): Boolean {
@@ -352,16 +369,29 @@ fun templateName(id: String?): Int = when (id) {
     else -> R.string.own_look
 }
 
-/** The shelf is sorted by mood. A look can be in several. */
+/** The ready-made looks by subject. Each belongs to exactly one, and the last holds all of them. */
 enum class Mood(@param:StringRes val title: Int, private vararg val ids: String) {
-    START(R.string.mood_start, "dome", "ink", "modules", "sunrise", "dots", "evening_hills", "digits", "terrain", "playground", "app_ring", "moonlight", "energy"),
-    NATURE(R.string.mood_nature, "evening_hills", "summit", "coast", "skyline", "moonlight", "dawn", "cabin", "terrain", "blossom", "daylight", "full_moon", "forecast"),
-    CALM(R.string.mood_calm, "panorama", "morning_light", "shadow", "night_line", "ink", "time_slice", "norm", "dawn", "full_moon"),
-    CLASSIC(R.string.mood_classic, "forum", "dome", "aviator", "small_time", "daily", "plain_text", "sunburst", "moonlight", "espresso", "regatta", "window", "tool"),
-    DIGITAL(R.string.mood_digital, "modules", "dots", "sprint", "terrain", "four", "crystal", "console", "app_ring", "stack", "digits", "poster", "terminal", "duet", "dots_hands", "week", "coast", "skyline"),
-    PLAYFUL(R.string.mood_playful, "candy", "playground", "sunrise", "vinyl", "grid", "gauge", "four", "blossom", "app_ring", "dots_hands"),
-    ALL(R.string.filter_all),
+    PLAIN(R.string.mood_plain, "plain_text", "night_line", "workbench", "norm", "daily", "grid", "energy", "gauge", "dots_hands"),
+    LIGHT(R.string.mood_light, "ink", "shadow", "morning_light", "panorama", "twilight", "time_slice", "hover"),
+    CLASSIC(R.string.mood_classic, "dome", "forum", "sunburst", "moonlight", "aviator", "small_time", "espresso", "regatta", "cabin", "workshop", "tool", "window"),
+    DIGITAL(R.string.mood_digital, "dots", "digits", "four", "stack", "poster", "sprint", "terminal", "crystal", "week", "duet"),
+    NATURE(R.string.mood_nature, "terrain", "summit", "full_moon", "evening_hills", "coast", "skyline", "blossom", "daylight", "sunrise", "dawn"),
+    VALUES(R.string.mood_values, "modules", "app_ring", "forecast", "console"),
+    PLAYFUL(R.string.mood_playful, "playground", "candy", "vinyl"),
+    ALL(R.string.mood_all),
     ;
 
-    val templates: List<Template> get() = if (ids.isEmpty()) Templates.all else ids.mapNotNull { Templates.byId(it) }
+    val templates: List<Template> get() = if (this == ALL) entries.flatMap { mood -> mood.ids.mapNotNull { Templates.byId(it) } } else ids.mapNotNull { Templates.byId(it) }
+
+    /** The look that stands for the subject. */
+    val face: Template get() = if (this == ALL) Templates.byId("candy")!! else templates.first()
+}
+
+/** What the page with all looks can be narrowed down to. */
+enum class Filter(@param:StringRes val title: Int, val fits: (Design) -> Boolean) {
+    HANDS(R.string.filter_hands, { it.display == Display.ANALOG || it.display == Display.BOTH }),
+    DIGITS(R.string.filter_digits, { it.display != Display.ANALOG }),
+    BRIGHT(R.string.mode_light, { it.mode != Mode.DARK }),
+    DARK(R.string.mode_dark, { it.mode == Mode.DARK }),
+    VALUES(R.string.filter_values, { it.infoStyle != InfoStyle.NONE || it.rim in setOf(Rim.BATTERY, Rim.STEPS, Rim.BOTH) || it.extra == Extra.WEATHER || it.around == Around.WEATHER }),
 }

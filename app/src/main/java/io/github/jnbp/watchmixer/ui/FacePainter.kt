@@ -182,7 +182,8 @@ class FacePainter(private val context: Context) {
                 paint.color = 0xffffffff.toInt()
                 paint.isFilterBitmap = true
                 if (!Cover.isPhoto(shape.resource)) paint.colorFilter = tints.getOrPut(shape.color) { PorterDuffColorFilter(shape.color.toColorInt(), PorterDuff.Mode.SRC_IN) }
-                canvas.drawBitmap(it, null, whole, paint)
+                val r = Scene.RADIUS * shape.scale
+                canvas.drawBitmap(it, null, if (shape.scale == 1f) whole else RectF(-r, -r, r, r), paint)
                 paint.colorFilter = null
             }
         }

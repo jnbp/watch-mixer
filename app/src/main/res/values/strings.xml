@@ -5,7 +5,6 @@
     <string name="page_mine">My looks</string>
     <string name="page_watch">Watch</string>
     <string name="random">Random</string>
-    <string name="filter_all">All</string>
     <string name="own_look">Own look</string>
     <string name="mine_empty">Still empty. Pick something and customize it, or let chance do the mixing.</string>
     <string name="mine_count">%1$d of %2$d. The watch starts with the first one. Hold a look to move it.</string>
@@ -173,7 +172,7 @@
     <string name="source_sunrise_sunset">Sunrise and sunset</string>
     <string name="source_notifications">Notifications</string>
     <string name="source_world_clock">World clock</string>
-    <string name="look_plain_text">Plain text</string>
+    <string name="look_plain_text">Clear Dial</string>
     <string name="look_shadow">Shadow</string>
     <string name="look_night_line">Night line</string>
     <string name="look_forum">Forum</string>
@@ -257,11 +256,8 @@
     <string name="locked">stays when shuffling</string>
     <string name="create_title">Mix your own watch</string>
     <string name="create_start">Start mixing</string>
-    <string name="templates_title">Or start from a template</string>
-    <string name="mood_start">To begin with</string>
-    <string name="mood_calm">Calm</string>
     <string name="mood_classic">Classic</string>
-    <string name="mood_digital">Digital</string>
+    <string name="mood_digital">Large time</string>
     <string name="mood_playful">Playful</string>
     <string name="part_motion">Motion</string>
     <string name="font_own">Own font</string>
@@ -378,7 +374,7 @@
     <string name="scan">Scan a look</string>
     <string name="scan_nothing">No look found.</string>
     <string name="widget_text">Your first look as a clock</string>
-    <string name="display_side">Time on the left</string>
+    <string name="display_side">Time beside values</string>
     <string name="display_quartet">Four large digits</string>
     <string name="display_lines">Lines of text</string>
     <string name="display_panel">Digital panel</string>
@@ -446,4 +442,16 @@
     <string name="always_on_whole">Like the look</string>
     <string name="always_on_time">Time only</string>
     <string name="always_on_time_colors">Time in the colours of the look</string>
+    <string name="place_middle">Middle</string>
+    <string name="time_size">Size of the time</string>
+    <string name="time_aside_note">The other places show values or your fields. If one of your fields sits where the time stands now, the fields step back in this look.</string>
+    <string name="mood_plain">Plain</string>
+    <string name="mood_light">Light and shadow</string>
+    <string name="mood_values">All at a glance</string>
+    <string name="mood_all">All watches</string>
+    <string name="filter_hands">Hands</string>
+    <string name="filter_digits">Digital</string>
+    <string name="filter_values">With values</string>
+    <string name="watches">%1$d watches</string>
+    <string name="adapt">Adapt</string>
 </resources>

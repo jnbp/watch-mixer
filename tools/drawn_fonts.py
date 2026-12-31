@@ -50,6 +50,7 @@ def polygon(pen, points):
 
 
 def dots():
+    # All dots of a line stand in one grid, also those of neighbouring digits, with the fourth row in the middle of the line.
     step = 116
     result = {}
     for letter, rows in DOTS.items():
@@ -58,8 +59,8 @@ def dots():
         for row, bits in enumerate(rows):
             for column in range(columns):
                 if bits >> (columns - 1 - column) & 1:
-                    circle(pen, (column + 0.75) * step, 52 + (6 - row) * step, 49)
-        result[letter] = (pen.glyph(), round((columns + 0.5) * step))
+                    circle(pen, (column + 1) * step, 22 + (6 - row) * step, 49)
+        result[letter] = (pen.glyph(), (columns + 1) * step)
     result[" "] = (TTGlyphPen(None).glyph(), step * 3)
     return result
 

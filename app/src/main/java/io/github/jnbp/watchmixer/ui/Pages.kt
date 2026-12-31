@@ -152,7 +152,7 @@ private fun Rooms(model: AppModel) {
     val mix = (model.today.toEpochDay() % mixing.size).toInt()
     val first = model.library.looks.firstOrNull()?.design ?: Design()
     val wanted = when (screen) {
-        Screen.DISCOVER -> model.beginning(mixing[mix])
+        Screen.DISCOVER -> model.beginning(model.picked?.design ?: mixing[mix])
         Screen.MIXER -> draft?.design ?: first
         Screen.MINE -> model.shown?.design ?: first
         else -> first
@@ -161,9 +161,10 @@ private fun Rooms(model: AppModel) {
     hero.screen = when (screen) {
         Screen.MIXER -> MIXER
         Screen.SETTINGS -> null
+        Screen.DISCOVER -> if (model.category != null) CATEGORY else Page.DISCOVER
         else -> model.page
     }
-    LaunchedEffect(screen) {
+    LaunchedEffect(screen, model.category) {
         // A page that comes back scrolled down has no room for the watch on screen, so nobody claims it.
         repeat(3) { withFrameMillis { } }
         if (hero.page != hero.screen) hero.place = null
@@ -187,6 +188,7 @@ private fun Rooms(model: AppModel) {
                     val fields = if (screen == Screen.DISCOVER) Fields() else model.library.fields
                     HeroStage(hero, wanted, fields, time, Modifier.fillMaxSize())
                     GestureBack(enabled = screen == Screen.MINE || screen == Screen.WATCH) { model.page = Page.DISCOVER }
+                    GestureBack(enabled = screen == Screen.DISCOVER && model.category != null) { model.category = null }
                     AnimatedContent(
                         screen,
                         Modifier.fillMaxSize().then(if (screen.isPage) Modifier.swipe(model, hero) else Modifier),
@@ -323,7 +325,7 @@ private fun PageButton(model: AppModel, page: Page, @DrawableRes icon: Int, @Str
     val back by animateColorAsState(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, label = "back")
     Row(
         modifier.clip(CircleShape).background(back)
-            .selectable(selected, role = Role.Tab) { if (selected) model.toTop++ else model.page = page }
+            .selectable(selected, role = Role.Tab) { if (!selected) model.page = page else if (page == Page.DISCOVER && model.category != null) model.category = null else model.toTop++ }
             .semantics { contentDescription = name }
             .height(54.dp).padding(horizontal = 16.dp).animateContentSize(spring(dampingRatio = 0.75f, stiffness = 400f)),
         Arrangement.spacedBy(8.dp),

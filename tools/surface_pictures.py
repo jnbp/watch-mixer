@@ -18,7 +18,7 @@ PHOTO = Path("watchface/src/main/res/drawable-nodpi/wm_photo.png")
 def save(name, strength):
     """Few steps of strength keep the files small."""
     alpha = np.clip(strength, 0, 1) * 255
-    picture = np.full((HEIGHT, WIDTH, 2), 255, np.uint8)
+    picture = np.full((*alpha.shape, 2), 255, np.uint8)
     picture[..., 1] = np.rint(alpha)
     Image.fromarray(picture, "LA").save(TARGET / f"wm_{name}.png", optimize=True)
 
@@ -94,9 +94,10 @@ def main():
     save("terrain", np.where(y > 0, np.clip(1.5 - (0.5 - line) / np.maximum(steep, 1e-6), 0, 1), 0))
 
     # Points all over, like on a display that shows nothing.
-    pitch = 1 / 26
-    near = np.hypot((x / pitch + 0.5) % 1 - 0.5, (y / pitch + 0.5) % 1 - 0.5) * pitch * WIDTH
-    save("matrix", np.clip(5.2 - near, 0, 1) * (distance < 0.49))
+    # Finer than the others and up to every edge, because the app draws it larger to match the digits of dots.
+    fine = (np.arange(1200) + 0.5) - 600
+    near = np.hypot(*np.meshgrid((fine / 20 + 0.5) % 1 - 0.5, (fine / 20 + 0.5) % 1 - 0.5)) * 20
+    save("matrix", np.clip(8.4 - near, 0, 1))
 
     # Two rounds of four petals each.
     for row, start in ((1, 0), (2, np.pi / 4)):

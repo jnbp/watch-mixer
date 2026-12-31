@@ -363,7 +363,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
 
     private fun cover(cover: Cover, turn: Turn) {
         val tint = if (Cover.isPhoto(cover.resource)) emptyArray() else arrayOf<Pair<String, Any>>("tintColor" to cover.color)
-        tag("PartImage", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE, "pivotX" to 0.5f, "pivotY" to 0.5f, *tint) {
+        val size = (SIZE * cover.scale).roundToInt()
+        val corner = (SIZE - size) / 2
+        tag("PartImage", "x" to corner, "y" to corner, "width" to size, "height" to size, "pivotX" to 0.5f, "pivotY" to 0.5f, *tint) {
             turn(turn)
             tag("Image", "resource" to cover.resource)
         }

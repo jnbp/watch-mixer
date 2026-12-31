@@ -102,8 +102,8 @@ enum class App(val sign: String) {
 /** A hand that is no plain bar. The package holds it as a white picture, see tools/hand_pictures.py. */
 data class Picture(val hand: PictureHand, override val color: String, val length: Float = 1f, val width: Float = 1f) : Shape
 
-/** A picture over the whole dial: a surface in one [color], or the photo as it is. */
-data class Cover(val resource: String, override val color: String) : Shape {
+/** A picture over the whole dial: a surface in one [color], or the photo as it is. With a [scale] above 1 it reaches beyond the dial. */
+data class Cover(val resource: String, override val color: String, val scale: Float = 1f) : Shape {
     companion object {
         private const val PHOTO = "wm_photo"
 

@@ -35,6 +35,7 @@ import io.github.jnbp.watchmixer.link.ColorWatch
 import io.github.jnbp.watchmixer.link.FaceSender
 import io.github.jnbp.watchmixer.link.WatchLink
 import io.github.jnbp.watchmixer.ui.shuffle
+import io.github.jnbp.watchmixer.ui.Mood
 import io.github.jnbp.watchmixer.widget.LookWidget
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -74,6 +75,22 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             pageState.value = value
             handle["page"] = value.ordinal
         }
+
+    private val categoryState = mutableStateOf(handle.get<Int>("category")?.let { Mood.entries.getOrNull(it) })
+
+    /** The subject whose looks the first page shows, or null for the overview. */
+    var category: Mood?
+        get() = categoryState.value
+        set(value) {
+            categoryState.value = value
+            handle["category"] = value?.ordinal ?: -1
+        }
+
+    /** The ready-made look the first page shows large. The app takes its colours. */
+    var picked by mutableStateOf<Template?>(null)
+
+    /** An own look has just begun, so its parts come together once. */
+    var fresh by mutableStateOf(false)
 
     /** Rises with every tap on the page that is already open, which then scrolls to its top. */
     var toTop by mutableIntStateOf(0)
@@ -209,6 +226,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     private fun open(new: Draft) {
         draft = new
         changed = false
+        fresh = false
         // Without hands there would be nothing to see in their choices.
         part = if (new.design.display == Display.ANALOG || new.design.display == Display.BOTH) "hands" else "display"
         ownFontFailed = false
@@ -267,7 +285,21 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     }
 
     /** An own look from scratch, beginning with [design]. */
-    fun openNew(design: Design) = open(Draft(null, null, null, design))
+    fun openNew(design: Design) {
+        open(Draft(null, null, null, design))
+        fresh = true
+    }
+
+    /** Keeps a ready-made look as it is and sends it. False if there is no room for it. */
+    fun take(template: Template): Boolean {
+        open(template)
+        val kept = save()
+        close()
+        if (!kept) return false
+        page = Page.MINE
+        send()
+        return true
+    }
 
     /** A look from somebody else. It is only kept when the user saves it. False if unsaved changes have no room. */
     fun openShared(look: SavedLook): Boolean {

@@ -128,7 +128,7 @@ object LibraryJson {
             .put("alwaysOn", alwaysOn.name).put("mode", mode.name)
             .put("colors", colors(colors))
             .put("phoneColors", phoneColors.name).put("black", black).put("glide", glide).put("depth", depth)
-            .put("digitLook", digitLook.name).put("around", around.name).put("infoStyle", infoStyle.name).put("infos", JSONArray(infos.map { it.name })).put("showFields", showFields)
+            .put("digitLook", digitLook.name).put("timePlace", timePlace.name).put("timeSize", timeSize.name).put("around", around.name).put("infoStyle", infoStyle.name).put("infos", JSONArray(infos.map { it.name })).put("showFields", showFields)
             .put("photo", photo).put("photos", photos)
     }
 
@@ -157,6 +157,8 @@ object LibraryJson {
             glide = json.optBoolean("glide"),
             depth = json.optBoolean("depth"),
             digitLook = json.choice("digitLook", standard.digitLook),
+            timePlace = json.choice("timePlace", standard.timePlace),
+            timeSize = json.choice("timeSize", standard.timeSize),
             around = json.choice("around", standard.around),
             infoStyle = json.choice("infoStyle", standard.infoStyle),
             infos = json.optJSONArray("infos")?.takeIf { it.length() == Design.INFOS.size }?.let { list -> List(list.length()) { index -> Info.entries.firstOrNull { it.name == list.optString(index) } ?: Info.NONE } } ?: standard.infos,
