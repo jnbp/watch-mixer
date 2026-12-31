@@ -400,7 +400,8 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         }
     }
 
-    fun loadOwnFont(uri: Uri) {
+    /** The part "font", "inscription" or "infos" of the look in the mixer takes the new font. */
+    fun loadOwnFont(uri: Uri, part: String = "font") {
         viewModelScope.launch {
             val loaded = withContext(Dispatchers.IO) {
                 try {
@@ -414,7 +415,15 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
             if (!loaded) return@launch
             hasOwnFont = true
             ownFilesVersion = ownFiles()
-            draft?.let { edit(it.design.copy(font = FaceFont.OWN)) }
+            draft?.design?.let { design ->
+                edit(
+                    when (part) {
+                        "inscription" -> design.copy(inscriptionFont = FaceFont.OWN)
+                        "infos" -> design.copy(valuesFont = FaceFont.OWN)
+                        else -> design.copy(font = FaceFont.OWN)
+                    },
+                )
+            }
         }
     }
 

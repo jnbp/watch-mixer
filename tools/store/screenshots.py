@@ -87,7 +87,9 @@ def scroll():
 def seek(text):
     """Looks for a look further down the list."""
     for _ in range(12):
-        if find(text, tries=1):
+        spot = find(text, tries=1)
+        # Further down it lies under the page bar, which would take the tap.
+        if spot and spot[1] < 1950:
             break
         shell("input swipe 540 1750 540 1250 400")
         time.sleep(1)

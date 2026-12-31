@@ -150,7 +150,7 @@ private const val MOTION = "motion"
 private val OPTION = 74.dp
 
 /** What the user can bring along. */
-private class Loaders(val font: () -> Unit, val photo: (Int) -> Unit, val colors: () -> Unit)
+private class Loaders(val font: (String) -> Unit, val photo: (Int) -> Unit, val colors: () -> Unit)
 
 /** The live watch above, and below it one part after the other with all its variants. */
 @Composable
@@ -159,8 +159,10 @@ fun Mixer(model: AppModel, draft: Draft) {
     var leaving by remember { mutableStateOf(false) }
     var solid by rememberSaveable { mutableStateOf(false) }
     // Up here it survives a turn of the phone while the file picker is open.
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(model::loadOwnFont) }
-    val load = {
+    var lettered by rememberSaveable { mutableStateOf("font") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { model.loadOwnFont(it, lettered) } }
+    val load = { part: String ->
+        lettered = part
         model.ownFontFailed = false
         picker.launch(arrayOf("font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype", "application/octet-stream"))
     }
@@ -364,6 +366,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
         }
         val note = when (part?.id) {
             "font" -> if (model.ownFontFailed) R.string.font_failed else null
+            "inscription" -> if (model.ownFontFailed) R.string.font_failed else R.string.inscription_note
             "surface", "colors" -> if (model.ownPhotoFailed) R.string.photo_failed else null
             "display" -> if (design.display.ownsDial) R.string.whole_dial_note else if (design.timeAt != TimePlace.MIDDLE) R.string.time_aside_note else R.string.no_hands_note.takeIf { design.display != Display.ANALOG && design.display != Display.BOTH }
             "digitLook" -> R.string.digits_note.takeIf { design.display !in setOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET) }
@@ -373,8 +376,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
                 else -> null
             }
             "bezel" -> R.string.bezel_note.takeIf { design.bezel != design.bezelShown }
-            "inscription" -> R.string.inscription_note
-            "infos" -> if (design.infoPlaces == 0) R.string.infos_ring_note else R.string.infos_note
+            "infos" -> if (model.ownFontFailed) R.string.font_failed else if (design.infoPlaces == 0) R.string.infos_ring_note else R.string.infos_note
             "rim" -> R.string.rim_note.takeIf { design.rim == Rim.STEPS || design.rim == Rim.BOTH }
             "extra" -> if (design.extra == Extra.WEATHER) R.string.weather_note else null
             "date" -> R.string.date_note
@@ -414,7 +416,7 @@ private fun Reel(model: AppModel, part: Part, design: Design, loaders: Loaders) 
             when (part.id) {
                 "font" -> OwnOption(
                     stringResource(if (model.hasOwnFont && !own) R.string.font_own else R.string.font_load), own, model.hasOwnFont,
-                    onClick = { if (model.hasOwnFont && !own) model.edit(design.copy(font = FaceFont.OWN)) else loaders.font() },
+                    onClick = { if (model.hasOwnFont && !own) model.edit(design.copy(font = FaceFont.OWN)) else loaders.font("font") },
                 ) { Digits(FaceFont.OWN) }
                 "surface" -> OwnOption(
                     stringResource(if (model.hasOwnPhoto) R.string.surface_photo else R.string.photo_load), own, model.hasOwnPhoto,
@@ -507,15 +509,20 @@ private fun OwnOption(name: String, chosen: Boolean, there: Boolean, onClick: ()
         if (there) {
             content()
         } else {
-            val ink = MaterialTheme.colorScheme.onBackground
-            Box(
-                Modifier.fillMaxSize().drawBehind {
-                    drawCircle(ink, size.minDimension / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
-                },
-                Alignment.Center,
-            ) { Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(28.dp)) }
+            Plus()
         }
     }
+}
+
+@Composable
+private fun Plus() {
+    val ink = MaterialTheme.colorScheme.onBackground
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            drawCircle(ink, size.minDimension / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
+        },
+        Alignment.Center,
+    ) { Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(28.dp)) }
 }
 
 /** What else can be set for a part, below its variants. */
@@ -541,8 +548,8 @@ private fun More(model: AppModel, part: String, design: Design, loaders: Loaders
     }
     "display" -> TimeSettings(model, design)
     "surface" -> Photos(model, design, loaders.photo)
-    "inscription" -> Inscription(model, design)
-    "infos" -> Infos(model, design)
+    "inscription" -> Inscription(model, design) { loaders.font("inscription") }
+    "infos" -> Infos(model, design) { loaders.font("infos") }
     "fields" -> LookFields(model, design)
     else -> Unit
 }
@@ -607,12 +614,12 @@ private fun Photos(model: AppModel, design: Design, load: (Int) -> Unit) {
 
 /** The words on the dial. They are written in a window of their own, which the keyboard does not cover. */
 @Composable
-private fun Inscription(model: AppModel, design: Design) = Column {
+private fun Inscription(model: AppModel, design: Design, onLoad: () -> Unit) = Column {
     var writing by rememberSaveable { mutableStateOf(false) }
     MoreButton(R.drawable.ic_inscription, if (design.inscription.isEmpty()) R.string.inscription_add else R.string.inscription_change) { writing = true }
     AnimatedVisibility(design.inscription.isNotEmpty()) {
         Column {
-            Fonts(design.inscriptionFont, "Aa") { model.edit(design.copy(inscriptionFont = it)) }
+            Fonts(design.inscriptionFont, "Aa", onLoad) { model.edit(design.copy(inscriptionFont = it)) }
             Sizes(R.string.numeral_size, design.inscriptionSize, R.string.size_small, R.string.size_large) { model.edit(design.copy(inscriptionSize = it)) }
         }
     }
@@ -630,7 +637,7 @@ private fun Inscription(model: AppModel, design: Design) = Column {
 
 /** What the four places of a look show. */
 @Composable
-private fun Infos(model: AppModel, design: Design) = Column {
+private fun Infos(model: AppModel, design: Design, onLoad: () -> Unit) = Column {
     var place by rememberSaveable { mutableIntStateOf(0) }
     val places = design.infoPlaces
     if (places > 0 && (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES || design.display == Display.INSTRUMENT)) {
@@ -649,7 +656,7 @@ private fun Infos(model: AppModel, design: Design) = Column {
             }
         }
     }
-    if (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES || design.display == Display.INSTRUMENT) Fonts(design.valuesFont, "12") { model.edit(design.copy(valuesFont = it)) }
+    if (design.infoStyle != InfoStyle.NONE || design.display == Display.LINES || design.display == Display.INSTRUMENT) Fonts(design.valuesFont, "12", onLoad) { model.edit(design.copy(valuesFont = it)) }
 }
 
 /** The fields of this look alone. */
@@ -663,19 +670,22 @@ private fun LookFields(model: AppModel, design: Design) = Column(Modifier.paddin
     Sources(source, usual.values, { model.edit(design.withField(usual, field, it)) }) { FieldEditor(model, source) }
 }
 
-/** Another font for a few words. The first one leaves them in the font of the look. */
+/** Another font for a few words. The first one leaves them in the font of the look, and the second one is a file of the user. */
 @Composable
-private fun Fonts(chosen: FaceFont?, sample: String, onPick: (FaceFont?) -> Unit) = Column {
+private fun Fonts(chosen: FaceFont?, sample: String, onLoad: () -> Unit, onPick: (FaceFont?) -> Unit) = Column {
     val own = LocalOwnFiles.current
     val context = LocalContext.current
-    val offered = remember(own) { listOf(null) + FaceFont.entries.filter { it.writes && (it != FaceFont.OWN || OwnFont.exists(context)) } }
+    val (there, offered) = remember(own) { OwnFont.exists(context) to listOf(null, FaceFont.OWN) + FaceFont.entries.filter { it.writes && it != FaceFont.OWN } }
     val names = remember { parts.first { it.id == "font" }.choices }
     Text(stringResource(R.string.part_font), Modifier.padding(start = 24.dp, top = 6.dp), style = MaterialTheme.typography.titleSmall)
     LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         items(offered) { font ->
-            val name = if (font == null) stringResource(R.string.font_like_look) else if (font == FaceFont.OWN) stringResource(R.string.font_own) else stringResource(names.first { it.isIn(Design(font = font)) }.label)
-            Variant(name, font == chosen, onClick = { onPick(font) }, across = 62.dp) {
-                if (font != null) Digits(font, sample)
+            // The chosen one can be exchanged with another tap.
+            val load = font == FaceFont.OWN && (!there || chosen == font)
+            val name = if (font == null) stringResource(R.string.font_like_look) else if (font == FaceFont.OWN) stringResource(if (load) R.string.font_load else R.string.font_own) else stringResource(names.first { it.isIn(Design(font = font)) }.label)
+            Variant(name, font == chosen, onClick = { if (load) onLoad() else onPick(font) }, across = 62.dp) {
+                if (font == FaceFont.OWN && !there) Plus()
+                else if (font != null) Digits(font, sample)
                 else Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) { Icon(painterResource(R.drawable.ic_watch), null, Modifier.size(24.dp)) }
             }
         }
