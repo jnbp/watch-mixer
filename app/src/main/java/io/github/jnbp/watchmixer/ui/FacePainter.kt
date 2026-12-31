@@ -111,7 +111,7 @@ class FacePainter(private val context: Context) {
             scale(size / 2 / Scene.RADIUS, size / 2 / Scene.RADIUS)
             drawColor((if (ambient) "#ff000000" else scene.background).toColorInt())
             if (!ambient) scene.dial.forEach { layer(this, it, time) }
-            fields(this, scene.fields)
+            fields(this, scene.fields, ambient)
             (if (ambient) scene.alwaysOn else scene.hands).forEach { layer(this, it, time) }
         }
     }
@@ -129,7 +129,13 @@ class FacePainter(private val context: Context) {
         this@FacePainter.shadow = null
     }
 
-    fun fields(canvas: Canvas, fields: Fields) = fields.sources.forEach { (field, source) -> complication(canvas, field, source, fields) }
+    /** At rest they step back, or stay as thin light signs if the user wants them. */
+    fun fields(canvas: Canvas, fields: Fields, resting: Boolean = false) {
+        if (resting && !fields.resting) return
+        val layer = if (resting) canvas.saveLayerAlpha(-Scene.RADIUS, -Scene.RADIUS, Scene.RADIUS, Scene.RADIUS, 150) else null
+        fields.sources.forEach { (field, source) -> complication(canvas, field, source, fields, !resting) }
+        if (layer != null) canvas.restoreToCount(layer)
+    }
 
     private fun shape(canvas: Canvas, shape: Shape, time: FaceTime) {
         fill(shape.color)
@@ -222,7 +228,7 @@ class FacePainter(private val context: Context) {
 
     // ---- complications, with sample values ----
 
-    private fun complication(canvas: Canvas, field: Field, source: FieldSource, fields: Fields) = canvas.withSave {
+    private fun complication(canvas: Canvas, field: Field, source: FieldSource, fields: Fields, bubble: Boolean) = canvas.withSave {
         val r = fields.size / SceneBuilder.PIXELS / 2
         val distance = fields.edge / SceneBuilder.PIXELS - r
         when (field) {
@@ -232,13 +238,13 @@ class FacePainter(private val context: Context) {
             Field.BOTTOM -> translate(0f, distance)
         }
         scale(r / 44, r / 44)
-        complication(this, source, fields.values)
+        complication(this, source, fields.values, bubble)
     }
 
     /** One field around the origin. It is 88 wide, like in WatchFaceXml. */
-    fun complication(canvas: Canvas, source: FieldSource, values: FieldValues) = canvas.withSave {
+    fun complication(canvas: Canvas, source: FieldSource, values: FieldValues, bubble: Boolean = true) = canvas.withSave {
         fill("#ff15191c")
-        drawCircle(0f, 0f, 44f, paint)
+        if (bubble) drawCircle(0f, 0f, 44f, paint)
         when (source) {
             FieldSource.BOTH_BATTERIES -> {
                 halfRing(this, 99f, 1f, 0.64f)

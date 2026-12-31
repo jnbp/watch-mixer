@@ -403,6 +403,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             )
             tag("DefaultProviderPolicy", "defaultSystemProvider" to source.system, "defaultSystemProviderType" to source.systemType, *own)
             tag("BoundingOval", "x" to 0, "y" to 0, "width" to size, "height" to size)
+            ambientAlpha(if (spec.fields.resting) RESTING else 0)
             tag("Complication", "type" to "RANGED_VALUE") {
                 bubble()
                 val ring = size - 8
@@ -435,6 +436,8 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     }
 
     private fun bubble() = tag("PartDraw", "x" to 0, "y" to 0, "width" to size, "height" to size) {
+        // On the resting watch every pixel that is not black counts.
+        ambientAlpha(0)
         tag("Ellipse", "x" to 0, "y" to 0, "width" to size, "height" to size) { tag("Fill", "color" to "#ff15191c") }
     }
 
@@ -502,6 +505,8 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     }
 
     private companion object {
+        /** How bright the fields stay at rest. */
+        const val RESTING = 150
         const val SIZE = 450
         const val CENTER = 225f
         const val PX = SceneBuilder.PIXELS

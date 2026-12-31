@@ -13,6 +13,7 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - Both apps are much smaller
 - All ready-made looks in eight subjects, with one of them large on every page
 - The time can stand on the left, on the right, at the top or at the bottom, in three sizes
+- The fields step back while the watch rests, unless you want them there
 - Digits of dots stand exactly in the grid behind them
 - The fields are sorted by subject and look like on the watch
 - Thirty more templates, now 70, and twelve more sets of colours

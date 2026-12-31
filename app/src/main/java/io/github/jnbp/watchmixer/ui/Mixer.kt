@@ -264,7 +264,7 @@ private fun restingFace(design: Design, fields: Fields): (Canvas) -> Unit {
     return remember(design, fields, phone, painter) {
         val scene = design.scene(phone, fields, time.hour)
         val draw: (Canvas) -> Unit = { canvas ->
-            painter.fields(canvas, scene.fields)
+            painter.fields(canvas, scene.fields, resting = true)
             scene.alwaysOn.forEach { painter.layer(canvas, it, time) }
         }
         draw

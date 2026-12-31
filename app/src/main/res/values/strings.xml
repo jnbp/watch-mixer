@@ -479,4 +479,7 @@
     <string name="mood_retro">Retro digital</string>
     <string name="create_short">Start</string>
     <string name="filter_nothing">Nothing fits all of these.</string>
+    <string name="fields_resting">Show at rest</string>
+    <string name="fields_resting_text">Always-on with the fields. Needs a little more battery.</string>
+    <string name="place_of">%1$d of %2$d</string>
 </resources>

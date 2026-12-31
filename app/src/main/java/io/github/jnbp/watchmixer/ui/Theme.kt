@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -101,7 +102,7 @@ private val typography = Typography().run {
 data class LookColors(val dial: Color, val ink: Color, val accent: Color, val dark: Boolean) {
     /** The room around the watch. The dial has to stand out from it. */
     val back: Color get() = if (dark) lerp(dial, Color.Black, 0.45f) else lerp(lerp(dial, ink, 0.1f), accent, 0.07f)
-    val glow: Color get() = if (dark) lerp(dial, ink, 0.2f) else lerp(dial, Color.White, 0.55f)
+    val glow: Color get() = if (dark) lerp(dial, ink, 0.15f) else lerp(dial, Color.White, 0.55f)
 
     /** A calm colour for a card that shows this look. */
     val card: Color get() = if (dark) lerp(dial, ink, 0.17f) else lerp(lerp(dial, accent, 0.26f), ink, 0.07f)
@@ -109,11 +110,16 @@ data class LookColors(val dial: Color, val ink: Color, val accent: Color, val da
 
 fun Design.lookColors(phone: PhonePalette, hour: Int): LookColors {
     val dark = isDark(hour)
-    val palette = colorsWith(phone).let { if (dark) it.dark else it.light }
+    // A black dial does not turn the whole app black. It keeps the colours the look has otherwise.
+    val palette = copy(black = false).colorsWith(phone).let { if (dark) it.dark else it.light }
     fun color(text: String) = Color(text.toColorInt())
     // Own colours can lie close together. The app stays readable all the same.
     val ink = if (Colors.contrast(palette.dial, palette.ink) < 4.5f) Colors.readable(palette.dial) else palette.ink
-    return LookColors(color(palette.dial), color(ink), color(palette.accent), dark)
+    // Digits may glow in a strong colour, whole pages of text may not.
+    val calm = color(ink).let { if (dark && maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) > 0.4f) lerp(it, Color.White, 0.6f) else it }
+    // Out of pure black nothing would stand out.
+    val dial = color(palette.dial).let { if (dark && it.luminance() < 0.008f) lerp(it, calm, 0.05f) else it }
+    return LookColors(dial, calm, color(palette.accent), dark)
 }
 
 val LocalLookColors = staticCompositionLocalOf<LookColors> { error("No look") }
@@ -129,14 +135,16 @@ fun LookTheme(look: LookColors, flowing: Boolean = true, content: @Composable ()
     val back by animateColorAsState(look.back, flow, label = "back")
     val scheme = remember(now, back) {
         fun on(part: Float) = lerp(back, ink, part)
+        // Buttons and bars lie on a glow, so in the dark they have to be brighter than that.
+        val raised = if (now.dark) 0.09f else 0f
         fun light(part: Float) = lerp(back, if (now.dark) lerp(dial, ink, 0.12f) else dial, part)
         (if (look.dark) dark else light).copy(
             primary = ink, onPrimary = dial, primaryContainer = light(1f), onPrimaryContainer = ink,
-            secondary = ink, onSecondary = dial, secondaryContainer = on(0.12f), onSecondaryContainer = ink,
+            secondary = ink, onSecondary = dial, secondaryContainer = on(0.12f + raised), onSecondaryContainer = ink,
             tertiary = accent,
             background = back, onBackground = ink, surface = light(0.7f), onSurface = ink,
-            surfaceVariant = on(0.1f), onSurfaceVariant = lerp(ink, back, 0.2f),
-            surfaceContainerLow = light(0.4f), surfaceContainer = light(0.6f), surfaceContainerHigh = light(0.8f), surfaceContainerHighest = light(1f),
+            surfaceVariant = on(0.1f + raised), onSurfaceVariant = lerp(ink, back, 0.2f),
+            surfaceContainerLow = light(0.4f), surfaceContainer = light(0.6f), surfaceContainerHigh = if (now.dark) on(0.15f) else light(0.8f), surfaceContainerHighest = if (now.dark) on(0.24f) else light(1f),
             outline = on(0.6f), outlineVariant = on(0.28f),
         )
     }

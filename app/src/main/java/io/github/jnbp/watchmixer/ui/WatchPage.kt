@@ -342,6 +342,7 @@ private fun FieldSettings(fields: Fields, onChange: (Fields) -> Unit) {
     if (fields.sources.isNotEmpty()) {
         Amount(stringResource(R.string.field_size), fields.size, Fields.SIZES) { onChange(fields.copy(size = it)) }
         Amount(stringResource(R.string.field_gap), fields.gap, Fields.GAPS) { onChange(fields.copy(gap = it)) }
+        Option(stringResource(R.string.fields_resting), stringResource(R.string.fields_resting_text), fields.resting) { onChange(fields.copy(resting = it)) }
         val standard = Fields()
         TextButton(
             onClick = { onChange(fields.copy(size = standard.size, gap = standard.gap)) },

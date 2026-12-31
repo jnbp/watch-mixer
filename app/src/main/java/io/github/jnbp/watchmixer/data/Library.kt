@@ -56,7 +56,7 @@ object LibraryJson {
         .put("looks", JSONArray().apply { library.looks.forEach { put(look(it)) } })
         .put(
             "fields",
-            JSONObject().put("size", library.fields.size).put("gap", library.fields.gap).put(
+            JSONObject().put("size", library.fields.size).put("gap", library.fields.gap).put("resting", library.fields.resting).put(
                 "sources", JSONObject().apply { library.fields.sources.forEach { (field, source) -> put(field.name, source.name) } },
             ).put(
                 "values",
@@ -89,6 +89,7 @@ object LibraryJson {
                 }.toMap(),
                 size = fields.getInt("size").coerceIn(Fields.SIZES),
                 gap = fields.getInt("gap").coerceIn(Fields.GAPS),
+                resting = fields.optBoolean("resting"),
                 values = fields.optJSONObject("values")?.let(::values) ?: FieldValues(),
             ),
             plan = TimePlan(

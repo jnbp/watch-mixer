@@ -496,8 +496,10 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         val x = if (digits) -11f else 0f
         val unlit = if (design.font == FaceFont.SEGMENTS) listOf(Label(UNLIT, x, 0f, size, blend(ink, palette.dial, 0.09f), design.font)) else emptyList()
         val corners = listOf(Triple(-63f, -26f, Side.START), Triple(63f, -26f, Side.END), Triple(-63f, 26f, Side.START), Triple(63f, 26f, Side.END))
+        // Without marks around it the panel gets a frame, like the glass of such watches.
+        val framed = if (design.markers == Markers.NONE) listOf(Box(0f, 0f, 163f, 91f, 14f, accent), Box(0f, 0f, 160f, 88f, 12.5f, dark)) else emptyList()
         val frame = still(
-            Box(0f, 0f, 146f, 74f, 8f, glass), *unlit.toTypedArray(), Label(LabelValue.Time, x, 0f, size, dark, design.font),
+            *framed.toTypedArray(), Box(0f, 0f, 146f, 74f, 8f, glass), *unlit.toTypedArray(), Label(LabelValue.Time, x, 0f, size, dark, design.font),
             *(if (digits) arrayOf<Shape>(Label(LabelValue.Seconds, 55f, 6f, 20f / design.font.wide, dark, design.font)) else emptyArray()),
         )
         if (design.infoStyle == InfoStyle.NONE) return listOf(frame)

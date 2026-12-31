@@ -83,6 +83,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         get() = categoryState.value
         set(value) {
             categoryState.value = value
+            pickedBlack = false
             handle["category"] = value?.ordinal ?: -1
         }
 
@@ -207,20 +208,13 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         }
     }
 
-    private val blackState = mutableStateOf(device.black)
+    /** The large watch of a subject is tried on with a black dial. Another subject begins without. */
+    var pickedBlack by mutableStateOf(false)
 
-    /** Templates and new looks start on a black dial. */
-    var black: Boolean
-        get() = blackState.value
-        set(value) {
-            blackState.value = value
-            device.black = value
-        }
+    /** What stands large on the first page once something was picked. */
+    val onStage: Design? get() = (picked ?: category?.face)?.design?.let { if (pickedBlack) it.copy(black = true) else it }
 
-    /** How a design begins, with the dial the user prefers. */
-    fun beginning(design: Design): Design = if (black) design.copy(black = true) else design
-
-    fun open(template: Template) = open(Draft(null, template.id, null, beginning(template.design)))
+    fun open(template: Template, black: Boolean = false) = open(Draft(null, template.id, null, if (black) template.design.copy(black = true) else template.design))
     fun open(look: SavedLook) = open(Draft(look.id, look.template, look.name, look.design))
 
     private fun open(new: Draft) {
@@ -292,7 +286,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     /** Keeps a ready-made look as it is and sends it. False if there is no room for it. */
     fun take(template: Template): Boolean {
-        open(template)
+        open(template, pickedBlack)
         val kept = save()
         val id = draft?.id
         close()
@@ -319,7 +313,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     }
 
     fun openRandom() {
-        open(Draft(null, null, null, shuffle(beginning(Design()), emptySet())))
+        open(Draft(null, null, null, shuffle(Design(), emptySet())))
         changed = true
     }
 

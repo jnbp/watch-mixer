@@ -152,7 +152,7 @@ private fun Rooms(model: AppModel) {
     val mix = (model.today.toEpochDay() % mixing.size).toInt()
     val first = model.library.looks.firstOrNull()?.design ?: Design()
     val wanted = when (screen) {
-        Screen.DISCOVER -> model.beginning((model.picked ?: model.category?.face)?.design ?: mixing[mix])
+        Screen.DISCOVER -> model.onStage ?: mixing[mix]
         Screen.MIXER -> draft?.design ?: first
         Screen.MINE -> model.shown?.design ?: first
         else -> first
@@ -200,7 +200,7 @@ private fun Rooms(model: AppModel) {
                             pages.SaveableStateProvider(shown.name) {
                                 when (shown) {
                                     Screen.DISCOVER -> HomePage(model) { model.openNew(hero.design) }
-                                    Screen.MINE -> LooksPage(model, onSettings = { settings = true }, onNew = { model.openNew(model.beginning(mixing[mix])) })
+                                    Screen.MINE -> LooksPage(model, onSettings = { settings = true }, onNew = { model.openNew(mixing[mix]) })
                                     Screen.WATCH -> WatchPage(model, onSettings = { settings = true })
                                     Screen.MIXER -> lastDraft?.let { Mixer(model, draft ?: it) }
                                     Screen.SETTINGS -> SettingsPage(model, onBack = { settings = false })
@@ -220,7 +220,7 @@ private fun Rooms(model: AppModel) {
                     Modifier.align(Alignment.BottomCenter),
                     enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 300f)) { it } + fadeIn(),
                     exit = slideOutVertically(tween(260)) { it } + fadeOut(tween(200)),
-                ) { PageBar(model) { model.openNew(if (screen == Screen.DISCOVER) hero.design else model.beginning(mixing[mix])) } }
+                ) { PageBar(model) { model.openNew(if (screen == Screen.DISCOVER) hero.design else mixing[mix]) } }
             }
         }
     }

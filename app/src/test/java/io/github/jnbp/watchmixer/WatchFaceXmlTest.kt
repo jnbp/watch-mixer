@@ -38,6 +38,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Document
@@ -185,6 +186,13 @@ class WatchFaceXmlTest {
         val stacked = Design(display = Display.STACKED)
         assertEquals(1, SceneBuilder(stacked.copy(timePlace = TimePlace.LEFT), stacked.colors.dark, fields).build().fields.sources.size)
         assertEquals(0, SceneBuilder(stacked.copy(timePlace = TimePlace.RIGHT), stacked.colors.dark, fields).build().fields.sources.size)
+    }
+
+    @Test
+    fun theFieldsStepBackAtRest() {
+        fun slot(resting: Boolean) = WatchFaceXml(FaceSpec(listOf(Look("look", Design())), Fields(mapOf(Field.LEFT to FieldSource.STEPS), resting = resting)), "app").write().substringAfter("<ComplicationSlot").substringBefore("<Complication ")
+        assertTrue(slot(false).contains("target=\"alpha\" value=\"0\""))
+        assertFalse(slot(true).contains("target=\"alpha\" value=\"0\""))
     }
 
     @Test

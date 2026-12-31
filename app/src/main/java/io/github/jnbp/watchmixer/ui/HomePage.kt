@@ -8,6 +8,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -57,9 +60,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -69,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -84,15 +91,17 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.jnbp.watchmixer.AppModel
 import io.github.jnbp.watchmixer.Page
 import io.github.jnbp.watchmixer.R
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.Fields
+import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The first page: the own watch comes first, and below it all subjects of ready-made looks are in sight at once. */
 @Composable
@@ -170,7 +179,7 @@ private fun Openable(page: Any, modifier: Modifier, rest: Pose) {
 private fun MoodTile(model: AppModel, mood: Mood, modifier: Modifier, onClick: () -> Unit) {
     val phone = LocalPhonePalette.current
     val time = sampleTime()
-    val design = model.beginning(mood.face.design)
+    val design = mood.face.design
     val colors = remember(design, phone) { design.lookColors(phone, time.hour) }
     Surface(onClick, modifier, shape = RoundedCornerShape(28.dp), color = colors.card, contentColor = colors.ink) {
         Box {
@@ -193,27 +202,37 @@ private fun CategoryPage(model: AppModel, mood: Mood) {
     val system = WindowInsets.safeDrawing.asPaddingValues()
     val grid = rememberLazyGridState()
     ToTop(model) { grid.animateScrollToItem(0) }
+    val scope = rememberCoroutineScope()
+
+    /** The next or the previous watch, and its card below. */
+    fun turn(step: Int) {
+        val next = templates.indexOfFirst { it.id == picked.id } + step
+        if (next !in templates.indices) return
+        model.picked = templates[next]
+        scope.launch { grid.animateScrollToItem(next + if (mood == Mood.ALL) 1 else 0) }
+    }
     val stage: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier) {
             Row(Modifier.padding(start = 4.dp, end = 14.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
                 IconButton({ model.category = null }) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
                 Text(stringResource(mood.title), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BlackSwitch(model.black) { model.black = it }
+                BlackSwitch(model.pickedBlack) { model.pickedBlack = it }
             }
-            Openable(CATEGORY, Modifier.weight(1f).fillMaxWidth(), Pose(pitch = -0.18f, yaw = 0.14f))
-            Text(
-                stringResource(templateName(picked.id)), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            Openable(CATEGORY, Modifier.weight(1f).fillMaxWidth().leaf(::turn), Pose(pitch = -0.18f, yaw = 0.14f))
+            val at = templates.indexOfFirst { it.id == picked.id }
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(templateName(picked.id)), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (at >= 0) Text(stringResource(R.string.place_of, at + 1, templates.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+            }
             Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton({ model.open(picked) }, Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.adapt), style = MaterialTheme.typography.titleMedium) }
+                FilledTonalButton({ model.open(picked, model.pickedBlack) }, Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.adapt), style = MaterialTheme.typography.titleMedium) }
                 Button({ if (!model.take(picked)) full = true }, Modifier.weight(1.3f).height(56.dp)) { Text(stringResource(R.string.to_watch), style = MaterialTheme.typography.titleMedium) }
             }
         }
     }
     val choices: @Composable (Modifier) -> Unit = { modifier ->
         LazyVerticalGrid(
-            GridCells.Adaptive(104.dp), modifier, grid, contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 2.dp, bottom = system.calculateBottomPadding() + 112.dp),
+            GridCells.Adaptive(150.dp), modifier, grid, contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 2.dp, bottom = system.calculateBottomPadding() + 112.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (mood == Mood.ALL) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -229,14 +248,14 @@ private fun CategoryPage(model: AppModel, mood: Mood) {
                 val name = stringResource(templateName(template.id))
                 val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, label = "ring")
                 Box(Modifier.animateItem().border(ring, if (ring > 0.dp) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(34.dp))) {
-                    LookTile(null, model.beginning(template.design), Fields(), 1f, Modifier.semantics { contentDescription = name; selected = chosen }) { model.picked = template }
+                    LookTile(name, template.design, Fields(), 0.98f, Modifier.semantics { selected = chosen }) { model.picked = template }
                 }
             }
         }
     }
     val direction = LocalLayoutDirection.current
     BoxWithConstraints(Modifier.padding(start = system.calculateStartPadding(direction), top = system.calculateTopPadding(), end = system.calculateEndPadding(direction))) {
-        val high = (maxHeight * 0.52f).coerceAtLeast(300.dp)
+        val high = (maxHeight * 0.5f).coerceAtLeast(300.dp)
         if (maxWidth > maxHeight || maxHeight < 520.dp) Row { stage(Modifier.weight(1f).padding(bottom = system.calculateBottomPadding() + 90.dp)); choices(Modifier.weight(1f)) }
         else Column { stage(Modifier.height(high)); choices(Modifier.weight(1f)) }
     }
@@ -245,6 +264,28 @@ private fun CategoryPage(model: AppModel, mood: Mood) {
         confirmButton = { TextButton(onClick = { full = false }) { Text(stringResource(android.R.string.ok)) } },
         title = { Text(stringResource(R.string.full_title)) },
         text = { Text(stringResource(R.string.full_text)) },
+    )
+}
+
+/** A swipe over the large watch leads to the next one. It turns along with the finger. */
+@Composable
+private fun Modifier.leaf(turn: (Int) -> Unit): Modifier {
+    val hero = LocalHero.current
+    val enough = with(LocalDensity.current) { 56.dp.toPx() }
+    val left = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val go by rememberUpdatedState(turn)
+    var way by remember { mutableFloatStateOf(0f) }
+    return draggable(
+        rememberDraggableState { step ->
+            way += step
+            hero.held = Offset(way / (enough * 6), 0f)
+        },
+        Orientation.Horizontal,
+        onDragStarted = { way = 0f },
+        onDragStopped = { speed ->
+            hero.held = null
+            if (abs(way) > enough || abs(speed) > enough * 8) go(if ((way + speed / 10 < 0) == left) 1 else -1)
+        },
     )
 }
 

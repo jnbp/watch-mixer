@@ -22,11 +22,6 @@ class DeviceNotes(context: Context) {
         get() = preferences.getInt("colorTries", 0)
         set(value) = preferences.edit { putInt("colorTries", value) }
 
-    /** Templates and new looks start on a black dial. */
-    var black: Boolean
-        get() = preferences.getBoolean("black", false)
-        set(value) = preferences.edit { putBoolean("black", value) }
-
     /** The colours of the phone in the watch face that was sent last. */
     var sentColors: String?
         get() = preferences.getString("sentColors", null)

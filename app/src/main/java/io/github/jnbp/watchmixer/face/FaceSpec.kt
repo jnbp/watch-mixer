@@ -36,6 +36,8 @@ data class Fields(
     val size: Int = 84,
     /** Free space to the marks. */
     val gap: Int = 10,
+    /** Whether they stay while the watch rests. */
+    val resting: Boolean = false,
     val values: FieldValues = FieldValues(),
 ) {
     init {

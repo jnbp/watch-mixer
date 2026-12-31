@@ -479,4 +479,7 @@
     <string name="mood_retro">Retro digital</string>
     <string name="create_short">Loslegen</string>
     <string name="filter_nothing">Dazu passt keine Uhr.</string>
+    <string name="fields_resting">Im Ruhezustand zeigen</string>
+    <string name="fields_resting_text">Always-on mit den Feldern. Braucht etwas mehr Akku.</string>
+    <string name="place_of">%1$d von %2$d</string>
 </resources>
