@@ -214,7 +214,7 @@ def main(apk, out):
         tap(text["back"])
         tap(text["colors_mix"])
         shot("mix_for_all")
-        tap(text["own_for_all"])
+        tap(text["save"])
         shot("mixed_for_all")
         tap(text["trial_none"])
         tap(text["mood_nature"])

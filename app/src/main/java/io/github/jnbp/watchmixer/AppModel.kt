@@ -34,6 +34,7 @@ import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.PhoneColors
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Template
+import io.github.jnbp.watchmixer.ui.isDark
 import io.github.jnbp.watchmixer.link.ColorWatch
 import io.github.jnbp.watchmixer.link.FaceSender
 import io.github.jnbp.watchmixer.link.WatchLink
@@ -68,6 +69,10 @@ data class Trial(val colors: ColorSet?)
 fun Design.tried(trial: Trial?): Design = when {
     trial == null -> this
     trial.colors == null -> copy(black = true)
+    // Colours that are the same by day and night bring their own brightness along.
+    trial.colors.light == trial.colors.dark -> copy(
+        colors = trial.colors, phoneColors = PhoneColors.OFF, mode = if (Colors.readable(trial.colors.dark.dial) == "#ffffff") Mode.DARK else Mode.LIGHT,
+    )
     else -> copy(colors = trial.colors, phoneColors = PhoneColors.OFF)
 }
 
@@ -250,8 +255,26 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     private fun colorsOf(id: String?): ColorSet? = id?.let { ColorSets.byId(it) ?: library.colors.firstOrNull { own -> own.id == it } }
 
     /** Colours are being mixed for all watches, not only for the look in the mixer. */
-    var mixingTrial by mutableStateOf(false)
-        private set
+    private val mixingState = mutableStateOf(handle.get<Boolean>("mixingTrial") ?: false)
+    var mixingTrial: Boolean
+        get() = mixingState.value
+        private set(value) {
+            mixingState.value = value
+            handle["mixingTrial"] = value
+        }
+
+    /** Takes the colours of the draft for all watches and leads back to them. Every dial gets just what was mixed. */
+    fun keepForAll(hour: Int) {
+        val design = draft?.design ?: return
+        var colors = design.colors
+        if (colors.isOwn && colors !in library.colors) {
+            val seen = if (design.isDark(hour)) colors.dark else colors.light
+            colors = ColorSet("${ColorSets.OWN}_${System.currentTimeMillis()}", seen, seen)
+            change { it.copy(colors = listOf(colors) + it.colors) }
+        }
+        trial = if (design.black) Trial(null) else Trial(colors)
+        close()
+    }
 
     /** Leads to the mixing of own colours. Once they are kept, the first page shows all watches in them. */
     fun mixTrial(design: Design) {
@@ -312,10 +335,6 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         val kept = design.colors.copy(id = "${ColorSets.OWN}_${System.currentTimeMillis()}")
         change { it.copy(colors = listOf(kept) + it.colors) }
         edit(design.copy(colors = kept))
-        if (mixingTrial) {
-            trial = Trial(kept)
-            close()
-        }
     }
 
     /** The looks that use them keep their colours. */
@@ -476,6 +495,7 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
 
     fun close() {
         draft = null
+        mixingTrial = false
         changed = false
     }
 

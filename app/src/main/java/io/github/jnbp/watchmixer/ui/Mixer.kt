@@ -177,7 +177,8 @@ fun Mixer(model: AppModel, draft: Draft) {
     if (solid) return Preview3d(model, draft) { solid = false }
     fun save(then: () -> Unit) = if (model.save()) then() else full = true
     val leave = { if (model.changed) leaving = true else model.close() }
-    val keep = { save { model.close(); model.page = Page.MINE } }
+    val hour = sampleTime().hour
+    val keep = { if (model.mixingTrial) model.keepForAll(hour) else save { model.close(); model.page = Page.MINE } }
     val send = { if (!model.sendDraft()) full = true }
     // While the page fades out there is no draft to leave.
     GestureBack(enabled = model.draft != null, onBack = leave)
@@ -221,10 +222,10 @@ fun Mixer(model: AppModel, draft: Draft) {
 @Composable
 private fun MixerTop(model: AppModel, draft: Draft, onBack: () -> Unit, onSave: () -> Unit) {
     var naming by rememberSaveable { mutableStateOf(false) }
-    val title = draft.name ?: stringResource(templateName(draft.template))
+    val title = if (model.mixingTrial) stringResource(R.string.own_for_all) else draft.name ?: stringResource(templateName(draft.template))
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         TopButton(R.drawable.ic_back, stringResource(R.string.back), onClick = onBack)
-        TextButton(onClick = { naming = true }, Modifier.weight(1f)) {
+        TextButton(onClick = { naming = true }, Modifier.weight(1f), enabled = !model.mixingTrial) {
             Text(title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         TopButton(R.drawable.ic_undo, stringResource(R.string.undo), enabled = model.canUndo, onClick = model::undo)

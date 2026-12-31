@@ -150,10 +150,10 @@ private fun Rooms(model: AppModel) {
         else -> Screen.valueOf(model.page.name)
     }
 
-    val today = mixing[(model.today.toEpochDay() % mixing.size).toInt()].tried(model.trial)
+    val today = mixing[(model.today.toEpochDay() % mixing.size).toInt()]
     val own = model.shown?.design ?: Design()
     val wanted = when (screen) {
-        Screen.DISCOVER -> model.onStage ?: today
+        Screen.DISCOVER -> model.onStage ?: today.tried(model.trial)
         Screen.MIXER -> draft?.design ?: own
         else -> own
     }

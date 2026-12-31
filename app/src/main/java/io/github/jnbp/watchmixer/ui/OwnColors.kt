@@ -21,6 +21,7 @@ import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -124,11 +125,13 @@ fun OwnColors(model: AppModel, design: Design, onPhoto: () -> Unit) {
             Text(stringResource(R.string.own_contrast), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         val kept = design.colors in model.library.colors
+        val hour = sampleTime().hour
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (model.mixingTrial) Button({ model.keepForAll(hour) }) { Text(stringResource(R.string.own_for_all)) }
             // Kept colours stand in the row above, for every look.
-            FilledTonalButton(onClick = { if (kept) model.forgetColors(design.colors) else model.keepColors() }) {
+            else FilledTonalButton(onClick = { if (kept) model.forgetColors(design.colors) else model.keepColors() }) {
                 Icon(painterResource(if (kept) R.drawable.ic_check else R.drawable.ic_plus), null, Modifier.size(20.dp))
-                Text(stringResource(if (kept) R.string.own_forget else if (model.mixingTrial) R.string.own_for_all else R.string.own_keep), Modifier.padding(start = 8.dp))
+                Text(stringResource(if (kept) R.string.own_forget else R.string.own_keep), Modifier.padding(start = 8.dp))
             }
             FilledTonalButton(onPhoto) {
                 Icon(painterResource(R.drawable.ic_photo), null, Modifier.size(20.dp))

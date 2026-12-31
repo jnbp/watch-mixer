@@ -1,7 +1,11 @@
 package io.github.jnbp.watchmixer
 
+import io.github.jnbp.watchmixer.face.ColorSet
 import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Colors
+import io.github.jnbp.watchmixer.face.Design
+import io.github.jnbp.watchmixer.face.Mode
+import io.github.jnbp.watchmixer.face.Palette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +18,18 @@ class ColorsTest {
             val (hue, saturation, brightness) = Colors.toHsv(color)
             assertEquals(color, Colors.fromHsv(hue, saturation, brightness))
         }
+    }
+
+    @Test
+    fun coloursForAllWatchesStayAsTheyWereMixed() {
+        val mixed = Palette(dial = "#7a1420", ink = "#ffffff", accent = "#e0b060")
+        for (mode in Mode.entries) {
+            val design = Design(mode = mode).tried(Trial(ColorSet("own_1", mixed, mixed)))
+            assertEquals(Mode.DARK, design.mode)
+            assertEquals(mixed, design.colors.dark)
+        }
+        assertEquals(Design(), Design().tried(null))
+        assertTrue(Design().tried(Trial(null)).black)
     }
 
     @Test

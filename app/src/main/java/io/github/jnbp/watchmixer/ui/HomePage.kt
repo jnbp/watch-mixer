@@ -45,6 +45,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -182,9 +183,10 @@ private fun Tint(model: AppModel) {
     val mark by animateFloatAsState(at.toFloat(), spring(dampingRatio = 0.8f, stiffness = 420f), label = "mark")
     val touch = LocalHapticFeedback.current
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val roomy = LocalDensity.current.fontScale < 1.25f
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(TINT_HEIGHT / 2)).background(colors.surfaceVariant)) {
         Row(
-            Modifier.fillMaxWidth().padding(4.dp).drawBehind {
+            Modifier.fillMaxWidth().padding(4.dp).selectableGroup().drawBehind {
                 val wide = size.width / options.size
                 drawRoundRect(colors.primary, Offset((if (ltr) mark else options.size - 1 - mark) * wide, 0f), Size(wide, size.height), CornerRadius(24.dp.toPx()))
             },
@@ -199,7 +201,8 @@ private fun Tint(model: AppModel) {
                         }.heightIn(min = TINT_HEIGHT - 8.dp).padding(horizontal = 6.dp),
                         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(20.dp)) { TrialSwatch(option) }
+                        // Large letters need the room.
+                        if (roomy) Box(Modifier.size(20.dp)) { TrialSwatch(option) }
                         Text(stringResource(name), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -380,10 +383,16 @@ private fun Trials(chosen: Trial?, offered: List<Trial?>, modifier: Modifier, on
     val touch = LocalHapticFeedback.current
     // The chosen colours are in sight from the start.
     val state = rememberLazyListState(maxOf(0, offered.indexOf(chosen) - 2))
-    LazyRow(modifier.fillMaxWidth(), state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // A new one stands in front of the others.
+    LaunchedEffect(offered.size) {
+        val at = offered.indexOf(chosen)
+        if (at >= 0 && state.layoutInfo.visibleItemsInfo.none { it.index == at }) state.scrollToItem(maxOf(0, at - 2))
+    }
+    val kept = offered.mapNotNull { it?.colors }.filter { it.isOwn }
+    LazyRow(modifier.fillMaxWidth().selectableGroup(), state, contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items(offered) { trial ->
             val set = trial?.colors
-            val name = stringResource(if (trial == null) R.string.trial_none else if (set == null) R.string.black_dial else if (set.isOwn) R.string.colors_kept else named.first { it.isIn(Design(colors = set)) }.label)
+            val name = if (set != null && set.isOwn) "${stringResource(R.string.colors_kept)} ${kept.indexOf(set) + 1}" else stringResource(if (trial == null) R.string.trial_none else if (set == null) R.string.black_dial else named.first { it.isIn(Design(colors = set)) }.label)
             val ring by animateDpAsState(if (trial == chosen) 3.dp else 0.dp, label = "ring")
             val scale by animateFloatAsState(if (trial == chosen) 1f else 0.84f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "size")
             Box(
