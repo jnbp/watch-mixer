@@ -346,6 +346,7 @@
     <string name="short_phone_battery">Handy</string>
     <string name="short_both_batteries">Beide</string>
     <string name="short_temperature">Temperatur</string>
+    <string name="short_own_date">Eigenes Datum</string>
     <string name="short_sun">Sonne</string>
     <string name="short_notifications">Mitteilungen</string>
     <string name="own_text_note">Bis zu %1$d Zeichen. Der Text ändert sich auf der Uhr, ohne dass du das Zifferblatt neu sendest.</string>

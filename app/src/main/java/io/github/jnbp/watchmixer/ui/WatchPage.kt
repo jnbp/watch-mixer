@@ -194,7 +194,6 @@ private fun Sources(current: FieldSource?, values: FieldValues, onPick: (FieldSo
 @Composable
 private fun SourceChoice(source: FieldSource?, values: FieldValues, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
     val painter = LocalFacePainter.current
-    // Read, so that another photo is drawn at once.
     val files = LocalOwnFiles.current
     val ink = MaterialTheme.colorScheme.onBackground
     val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, spring(dampingRatio = 0.5f, stiffness = 400f), label = "ring")
@@ -204,11 +203,13 @@ private fun SourceChoice(source: FieldSource?, values: FieldValues, chosen: Bool
         Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
     ) {
         Canvas(Modifier.size(74.dp)) {
+            // Another own photo has to be drawn anew.
+            files
             val width = 64.dp.toPx()
             if (ring > 0.dp) drawCircle(ink, (size.minDimension - ring.toPx()) / 2, style = Stroke(ring.toPx()))
             if (source == null) {
                 drawCircle(ink, width / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
-            } else if (files >= 0) {
+            } else {
                 drawIntoCanvas {
                     it.nativeCanvas.withTranslation(size.width / 2, size.height / 2) {
                         scale(width / 88, width / 88)

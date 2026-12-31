@@ -346,6 +346,7 @@
     <string name="short_phone_battery">Phone</string>
     <string name="short_both_batteries">Both</string>
     <string name="short_temperature">Temperature</string>
+    <string name="short_own_date">Own date</string>
     <string name="short_sun">Sun</string>
     <string name="short_notifications">Notifications</string>
     <string name="own_text_note">Up to %1$d characters. It changes on the watch without sending the face again.</string>

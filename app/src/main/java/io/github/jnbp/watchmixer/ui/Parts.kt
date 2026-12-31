@@ -225,6 +225,7 @@ val FieldSource.shortLabel: Int
         FieldSource.PHONE_BATTERY -> R.string.short_phone_battery
         FieldSource.BOTH_BATTERIES -> R.string.short_both_batteries
         FieldSource.TEMPERATURE -> R.string.short_temperature
+        FieldSource.OWN_DATE -> R.string.short_own_date
         FieldSource.SUNRISE_SUNSET -> R.string.short_sun
         FieldSource.NOTIFICATIONS -> R.string.short_notifications
         else -> label
