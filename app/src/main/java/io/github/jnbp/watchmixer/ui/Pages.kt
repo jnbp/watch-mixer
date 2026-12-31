@@ -150,12 +150,11 @@ private fun Rooms(model: AppModel) {
     }
 
     val mix = (model.today.toEpochDay() % mixing.size).toInt()
-    val first = model.library.looks.firstOrNull()?.design ?: Design()
+    val own = model.shown?.design ?: Design()
     val wanted = when (screen) {
         Screen.DISCOVER -> model.onStage ?: mixing[mix]
-        Screen.MIXER -> draft?.design ?: first
-        Screen.MINE -> model.shown?.design ?: first
-        else -> first
+        Screen.MIXER -> draft?.design ?: own
+        else -> own
     }
     val hero = remember { Hero(wanted) }
     hero.screen = when (screen) {
