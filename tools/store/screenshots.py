@@ -185,13 +185,13 @@ def main(apk, out):
         tap(text["surface_photo"])
         shot("own_photo")
         # The bar only shows the neighbours of the chosen part, so it goes step by step.
-        for part in ("colors", "seconds", "rim", "bezel", "inscription", "around"):
+        for part in ("colors", "seconds", "rim", "bezel", "around"):
             tap(text[f"part_{part}"])
         shot("rings")
         tap(text["part_infos"])
         tap(text["infos_circles"])
         shot("values")
-        for part in ("around", "inscription", "bezel", "rim", "seconds", "phone_colors"):
+        for part in ("around", "bezel", "rim", "seconds", "phone_colors"):
             tap(text[f"part_{part}"])
         tap(text["part_colors"])
         tap(text["colors_mix"])
@@ -234,6 +234,23 @@ def main(apk, out):
             seek(text[f"look_{look}"])
             shot(look)
             tap(text["back"])
+        # Depth has a ring already, and room for a few words.
+        tap(text["mood_sport"])
+        tap(text["adapt"])
+        for part in ("display", "numerals", "markers", "surface", "colors", "seconds", "rim", "bezel"):
+            tap(text[f"part_{part}"])
+        shot("ring")
+        tap(text["bezel_month"])
+        tap(text["part_inscription"])
+        tap(text["inscription_add"])
+        shell("input text Hello")
+        time.sleep(1)
+        shot("words")
+        tap(text["save"])
+        shot("words_done")
+        tap(text["back"])
+        tap(text["discard"])
+        tap(text["back"])
         tap(text["mood_retro"])
         seek(text["look_dots"])
         tap(text["adapt"])
