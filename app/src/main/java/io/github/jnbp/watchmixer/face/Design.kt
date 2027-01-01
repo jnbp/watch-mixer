@@ -191,7 +191,7 @@ data class Design(
     }
 
     /** So many of the [infos] have a place. */
-    val infoPlaces: Int get() = when (display) {
+    val infoPlaces: Int get() = if (display in setOf(Display.BITS, Display.STEP, Display.BANNER, Display.ARCH) && (infoStyle == InfoStyle.ARC || infoStyle == InfoStyle.RIMS)) 4 else when (display) {
         Display.HUB, Display.DISCS, Display.INSTRUMENT, Display.STEP -> 2
         Display.BITS, Display.BANNER, Display.ARCH -> 3
         Display.REGULATOR -> 0

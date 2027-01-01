@@ -8,6 +8,7 @@ import io.github.jnbp.watchmixer.face.Change
 import io.github.jnbp.watchmixer.face.Cover
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.DigitLook
+import io.github.jnbp.watchmixer.face.Disc
 import io.github.jnbp.watchmixer.face.Display
 import io.github.jnbp.watchmixer.face.FaceFont
 import io.github.jnbp.watchmixer.face.FaceSpec
@@ -23,17 +24,21 @@ import io.github.jnbp.watchmixer.face.Markers
 import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.Numerals
 import io.github.jnbp.watchmixer.face.Palette
+import io.github.jnbp.watchmixer.face.Rim
+import io.github.jnbp.watchmixer.face.RimArc
 import io.github.jnbp.watchmixer.face.Scale
 import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.SceneBuilder
 import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Seconds
 import io.github.jnbp.watchmixer.face.Sheet
+import io.github.jnbp.watchmixer.face.Shown
 import io.github.jnbp.watchmixer.face.Sign
 import io.github.jnbp.watchmixer.face.Surface
 import io.github.jnbp.watchmixer.face.Target
 import io.github.jnbp.watchmixer.face.Templates
 import io.github.jnbp.watchmixer.face.TimePlace
+import io.github.jnbp.watchmixer.face.Turn
 import io.github.jnbp.watchmixer.face.WatchFaceXml
 import io.github.jnbp.watchmixer.ui.Mood
 import io.github.jnbp.watchmixer.ui.PICTURES
@@ -42,6 +47,7 @@ import io.github.jnbp.watchmixer.ui.different
 import io.github.jnbp.watchmixer.ui.matters
 import io.github.jnbp.watchmixer.ui.parts
 import io.github.jnbp.watchmixer.ui.shuffle
+import io.github.jnbp.watchmixer.ui.templateName
 import java.awt.Font
 import java.awt.image.BufferedImage
 import java.io.File
@@ -157,6 +163,38 @@ class WatchFaceXmlTest {
         }
     }
 
+    /** With all values and lines the resting watch stays below the 15 percent of Google Play. */
+    @Test
+    fun valuesTakeTheirShareOfTheLight() {
+        for (font in FaceFont.entries) for (display in Display.entries - setOf(Display.ANALOG, Display.BOTH, Display.REGULATOR)) for (style in InfoStyle.entries) for (rim in Rim.entries) {
+            val design = Design(display = display, font = font, infoStyle = style, rim = rim, infos = listOf(Info.BATTERY, Info.STEPS, Info.BATTERY, Info.STEPS))
+            val lit = SceneBuilder(design, design.colors.dark).build().alwaysOn.flatMap { it.shapes }.sumOf { shape ->
+                when (shape) {
+                    is Label -> shape.size * shape.size * shape.font.ink * (if (shape.value in listOf(LabelValue.Hours, LabelValue.Minutes)) 0.5 else if (shape.value is LabelValue.Digit) 0.25 else 1.0)
+                    is RimArc -> shape.sweep * PI / 180 * shape.r * shape.width
+                    is Disc -> PI * shape.r * shape.r
+                    is Sign -> 0.35 * shape.size * shape.size
+                    else -> 0.0
+                }
+            }
+            assertTrue("$font $display $style $rim ${lit / PI / Scene.RADIUS / Scene.RADIUS}", lit / PI / Scene.RADIUS / Scene.RADIUS < 0.15)
+        }
+    }
+
+    @Test
+    fun hiddenSecondsLeaveNothingBehind() {
+        for (style in InfoStyle.entries) for (display in Display.entries) {
+            val design = Design(display = display, seconds = Seconds.DIGITS, infoStyle = style, infos = List(4) { Info.SECONDS })
+            val resting = SceneBuilder(design, design.colors.dark).build().alwaysOn
+            assertTrue("$style $display", resting.none { layer -> layer.turn == Turn.SECOND || layer.shapes.any { it is RimArc && it.end == Turn.SECOND } || (layer.shown as? Shown.Bit)?.let { it.place > 3 } == true })
+        }
+    }
+
+    @Test
+    fun everyTemplateHasAName() {
+        for (template in Templates.all) assertTrue(template.id, templateName(template.id) != R.string.own_look)
+    }
+
     @Test
     fun everyLookBelongsToOneSubject() {
         val sorted = Mood.entries.filter { it != Mood.ALL }.flatMap { mood -> mood.templates.map { it.id } }
@@ -167,7 +205,7 @@ class WatchFaceXmlTest {
     /** The dots of the digits lie exactly on dots of the surface, wherever the time stands and however large it is. */
     @Test
     fun digitsOfDotsStandInTheGrid() {
-        for (display in listOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET, Display.BOTH)) for (place in TimePlace.entries) for (size in Scale.entries) for (look in DigitLook.entries) {
+        for (display in listOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET, Display.BOTH, Display.STEP, Display.BANNER, Display.CARDS)) for (place in TimePlace.entries) for (size in Scale.entries) for (look in DigitLook.entries) {
             val design = Design(display = display, font = FaceFont.DOTS, surface = Surface.MATRIX, timePlace = place, timeSize = size, digitLook = look, infoStyle = InfoStyle.NONE)
             val shapes = SceneBuilder(design, design.colors.dark).build().let { it.dial + it.hands }.flatMap { it.shapes }
             val grid = 2 * Scene.RADIUS / 60 * shapes.filterIsInstance<Cover>().single().scale

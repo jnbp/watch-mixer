@@ -158,7 +158,7 @@ object Templates {
         Template("punch_card", Design(display = Display.BITS, numerals = Numerals.NONE, font = FaceFont.MONO, markers = Markers.NONE, seconds = Seconds.DIGITS, colors = ColorSets.paper)),
         Template("moons", Design(numerals = Numerals.NONE, markers = Markers.NONE, hands = Hands.ORBIT, seconds = Seconds.NONE, surface = Surface.STARS, mode = dark, colors = ColorSets.midnight)),
         Template("satellites", Design(numerals = Numerals.NONE, markers = Markers.DOTS, hands = Hands.ORBIT, seconds = Seconds.DOT, surface = Surface.GLOW, mode = dark, colors = ColorSets.violet)),
-        Template("interference", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.NONE, seconds = Seconds.NONE, surface = Surface.SHIMMER, date = DateStyle.TEXT, mode = dark, colors = ColorSets.mono)),
+        Template("interference", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.OUTFIT, markers = Markers.NONE, seconds = Seconds.DOT, surface = Surface.SHIMMER, date = DateStyle.TEXT, mode = dark, colors = ColorSets.mono)),
         Template("pleats", Design(numerals = Numerals.NONE, markers = Markers.NONE, hands = Hands.BATON, seconds = Seconds.NONE, surface = Surface.SHIMMER, colors = ColorSets.rose)),
         Template("afterglow", Design(numerals = Numerals.NONE, markers = Markers.HOURS, hands = Hands.BATON, seconds = Seconds.LOOP, surface = Surface.GLOW, mode = dark, colors = ColorSets.sunset)),
         Template("polar_night", Design(display = Display.DIGITAL, numerals = Numerals.NONE, font = FaceFont.FINE, markers = Markers.NONE, seconds = Seconds.NONE, surface = Surface.GLOW, extra = Extra.FORECAST, date = DateStyle.TEXT, mode = dark, colors = ColorSets.aqua)),

@@ -370,7 +370,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
             "inscription" -> if (model.ownFontFailed) R.string.font_failed else R.string.inscription_note
             "surface", "colors" -> if (model.ownPhotoFailed) R.string.photo_failed else null
             "display" -> if (design.display.ownsDial) R.string.whole_dial_note else if (design.timeAt != TimePlace.MIDDLE) R.string.time_aside_note else R.string.no_hands_note.takeIf { design.display != Display.ANALOG && design.display != Display.BOTH }
-            "digitLook" -> R.string.digits_note.takeIf { design.display !in setOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET) }
+            "digitLook" -> R.string.digits_note.takeIf { design.display !in setOf(Display.DIGITAL, Display.STACKED, Display.SIDE, Display.QUARTET, Display.STEP, Display.BANNER, Display.CARDS) }
             "around" -> if (design.ring != design.around) R.string.ring_note else when (design.around) {
                 Around.APPS, Around.APPS_COLORFUL -> R.string.apps_note
                 Around.WEATHER -> R.string.weather_note
@@ -379,7 +379,7 @@ private fun Heading(model: AppModel, part: Part?, design: Design) {
             "bezel" -> R.string.bezel_note.takeIf { design.bezel != design.bezelShown }
             "infos" -> if (model.ownFontFailed) R.string.font_failed else if (design.infoPlaces == 0) R.string.infos_ring_note else R.string.infos_note
             "rim" -> R.string.rim_note.takeIf { design.rim == Rim.STEPS || design.rim == Rim.BOTH }
-            "extra" -> if (design.extra == Extra.WEATHER) R.string.weather_note else null
+            "extra" -> if (design.extra == Extra.WEATHER || design.extra == Extra.FORECAST) R.string.weather_note else null
             "date" -> R.string.date_note
             "phoneColors" -> R.string.phone_colors_note
             "alwaysOn" -> R.string.always_on_note

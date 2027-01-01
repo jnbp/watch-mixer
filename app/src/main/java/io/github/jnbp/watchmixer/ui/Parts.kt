@@ -491,6 +491,41 @@ fun templateName(id: String?): Int = when (id) {
     "fortune" -> R.string.look_fortune
     "carousel" -> R.string.look_carousel
     "avocado" -> R.string.look_avocado
+    "capsule" -> R.string.look_capsule
+    "four_winds" -> R.string.look_four_winds
+    "base_camp" -> R.string.look_base_camp
+    "head_torch" -> R.string.look_head_torch
+    "cloister" -> R.string.look_cloister
+    "fine_line" -> R.string.look_fine_line
+    "chapter" -> R.string.look_chapter
+    "within_reach" -> R.string.look_within_reach
+    "all_around" -> R.string.look_all_around
+    "broadside" -> R.string.look_broadside
+    "good_hand" -> R.string.look_good_hand
+    "outlook" -> R.string.look_outlook
+    "trio" -> R.string.look_trio
+    "four_rooms" -> R.string.look_four_rooms
+    "lantern" -> R.string.look_lantern
+    "contour" -> R.string.look_contour
+    "louvre" -> R.string.look_louvre
+    "staircase" -> R.string.look_staircase
+    "mezzanine" -> R.string.look_mezzanine
+    "lighthouse" -> R.string.look_lighthouse
+    "wide_screen" -> R.string.look_wide_screen
+    "archway" -> R.string.look_archway
+    "ones_and_zeros" -> R.string.look_ones_and_zeros
+    "punch_card" -> R.string.look_punch_card
+    "moons" -> R.string.look_moons
+    "satellites" -> R.string.look_satellites
+    "interference" -> R.string.look_interference
+    "pleats" -> R.string.look_pleats
+    "afterglow" -> R.string.look_afterglow
+    "polar_night" -> R.string.look_polar_night
+    "scoreboard" -> R.string.look_scoreboard
+    "fairy_lights" -> R.string.look_fairy_lights
+    "bubblegum" -> R.string.look_bubblegum
+    "lollipop" -> R.string.look_lollipop
+    "double_core" -> R.string.look_double_core
     else -> R.string.own_look
 }
 

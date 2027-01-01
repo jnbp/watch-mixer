@@ -197,7 +197,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             }
             Surface.GLOW -> listOf(still(Cover("wm_glow", blend(palette.dial, palette.accent, if (darkDial) 0.62f else 0.5f))))
             // Two rounds of rays, of which one turns: where they cross, new lines come and go.
-            Surface.SHIMMER -> listOf(still(Cover("wm_rays_1", blend(palette.dial, ink, 0.34f))), Layer(smooth, listOf(Cover("wm_rays_2", blend(palette.dial, palette.accent, 0.5f)))))
+            Surface.SHIMMER -> listOf(still(Cover("wm_rays_1", blend(palette.dial, ink, 0.34f))), Layer(if (seconds == Seconds.NONE) Turn.MINUTE else smooth, listOf(Cover("wm_rays_2", blend(palette.dial, palette.accent, 0.5f)))))
             // A veil in the colour of the dial keeps the marks readable.
             Surface.PHOTO -> listOf(still(Cover(Cover.photo(design.photo), "#ffffffff")), veil())
             Surface.PHOTOS -> List(design.photos) { index ->
@@ -643,7 +643,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         return pitch / FINEST
     }
 
-    private fun time(): List<Shape> = if (display.ownsDial) (if (display == Display.QUARTET) quartet() else if (display == Display.SIDE) side().first().shapes else emptyList()) else digits()
+    private fun time(): List<Shape> = if (display.ownsDial) (if (display == Display.QUARTET) quartet() else if (display == Display.SIDE) side().first().shapes else if (display == Display.STEP) step().first().shapes else if (display == Display.BANNER) banner().first().shapes else if (display == Display.CARDS) cards().first().shapes else emptyList()) else digits()
 
     /** The size next to [size] whose dots are whole pixels apart. */
     private fun fitting(size: Float) = if (design.font == FaceFont.DOTS) max(2f, (size * DOT * PIXELS).roundToInt().toFloat()) / PIXELS / DOT else size
@@ -788,16 +788,16 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
     /** The values of a display around its time, in the style of the look. */
     private fun values(vararg places: Triple<Float, Float, Float>): List<Layer> = when {
         design.infoStyle == InfoStyle.NONE -> emptyList()
-        rims -> PLACES.zip(design.infos).flatMap { (place, info) -> rimLine(place, info) }
+        rimmed -> PLACES.zip(design.infos).flatMap { (place, info) -> if (rims) rimLine(place, info) else arc(place, info) }
         else -> places.zip(design.infos).flatMap { (place, info) ->
             val (x, y, r) = place
-            if (design.infoStyle == InfoStyle.TEXT || design.infoStyle == InfoStyle.ARC) written(info, x * room, y * room, r * 0.62f) else rounded(info, x * room, y * room, r * room)
+            if (design.infoStyle == InfoStyle.TEXT) written(info, x * room, y * room, r * 0.62f) else rounded(info, x * room, y * room, r * room)
         }
     }
 
     /** Every column is a digit, and its lights stand for 8, 4, 2 and 1 from top to bottom. */
     private fun bits(): List<Layer> {
-        val places = if (seconds == Seconds.DIGITS) 6 else 4
+        val places = if (seconds == Seconds.DIGITS && !atRest) 6 else 4
         val across = (if (places == 6) 19f else 25f) * room
         val down = 19f * room
         val r = (if (places == 6) 6.6f else 7.6f) * room
@@ -808,23 +808,23 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
         fun y(row: Int) = (row - 1.5f) * down
         return listOf(still(*lights.map { (place, row, _) -> Disc(x(place), y(row), r, blend(palette.dial, ink, 0.13f)) }.toTypedArray())) +
             lights.map { (place, row, value) -> Layer(Turn.NONE, listOf(Disc(x(place), y(row), r, blend(ink, palette.accent, 0.25f + row * 0.25f))), shown = Shown.Bit(place, value)) } +
-            if (design.infoStyle == InfoStyle.NONE || rims) values() else written(design.infos[0], 0f, -62f * room, 12f) + written(design.infos[1], -24f * room, 60f * room, 12f) + written(design.infos[2], 24f * room, 60f * room, 12f)
+            if (design.infoStyle == InfoStyle.NONE || rimmed) values() else written(design.infos[0], 0f, -62f * room, 12f) + written(design.infos[1], -24f * room, 60f * room, 12f) + written(design.infos[2], 24f * room, 60f * room, 12f)
     }
 
     /** The minutes stand one step to the right below the hours. Two corners stay free for values. */
     private fun step(): List<Layer> {
-        val size = minOf(57f / design.font.wide, 160f / design.font.run) * minOf(timeScale, 1.08f) * room
-        val x = 27f * room
-        val y = 24f * room
+        val size = fitting(minOf(57f / design.font.wide, 160f / design.font.run) * minOf(timeScale, 1.08f) * room)
+        val x = snapped(27f * room, size)
+        val y = snapped(24f * room, size)
         return listOf(still(*two(0, -x, -y, size, opaque(ink)).toTypedArray(), *two(2, x, y, size, accent).toTypedArray())) + values(Triple(42f, -42f, 20f), Triple(-42f, 42f, 20f))
     }
 
     /** Four digits that reach from edge to edge. */
     private fun banner(): List<Layer> {
-        val free = design.infoStyle == InfoStyle.NONE || rims
-        val size = minOf(80f, 176f / design.font.run) * minOf(timeScale, 1f) * room
-        val x = size * design.font.run * 0.245f
-        val y = if (free) 0f else -22f * room
+        val free = design.infoStyle == InfoStyle.NONE || rimmed
+        val size = fitting(minOf(80f, 176f / design.font.run) * minOf(timeScale, 1f) * room)
+        val x = snapped(size * design.font.run * 0.245f, size)
+        val y = if (free) 0f else snapped(-22f * room, size)
         return listOf(still(*two(0, -x, y, size, opaque(ink)).toTypedArray(), *two(2, x, y, size, accent).toTypedArray())) + values(Triple(-46f, 36f, 19f), Triple(0f, 48f, 19f), Triple(46f, 36f, 19f))
     }
 
@@ -1250,9 +1250,22 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
             is LabelValue.Digit -> 1
             else -> 0
         }
-        val time = layers.flatMap { it.shapes }.filterIsInstance<Label>().filter { digits(it.value) > 0 }
-        val lit = time.sumOf { (it.size * it.size * it.font.ink * digits(it.value) / 4).toDouble() }
-        val most = LIT * PI * Scene.RADIUS * Scene.RADIUS
+        fun letters(size: Float, font: FaceFont) = (size * size * font.ink).toDouble()
+        val (time, rest) = layers.flatMap { it.shapes }.partition { it is Label && digits(it.value) > 0 }.let { (some, others) -> some.filterIsInstance<Label>() to others }
+        val lit = time.sumOf { letters(it.size, it.font) * digits(it.value) / 4 }
+        // Lines and values take their share before the time does.
+        val other = rest.sumOf { shape ->
+            when (shape) {
+                is RimArc -> shape.sweep * PI / 180 * shape.r * shape.width
+                is Disc -> PI * shape.r * shape.r
+                is Sign -> 0.35 * shape.size * shape.size
+                is Label -> letters(shape.size, shape.font)
+                is Curved -> letters(shape.size, shape.font)
+                else -> 0.0
+            }
+        }
+        val screen = PI * Scene.RADIUS * Scene.RADIUS
+        val most = minOf(LIT * screen, WHOLE * screen - other).coerceAtLeast(0.03 * screen)
         if (lit <= most) return layers
         val part = sqrt(most / lit).toFloat()
         val x = time.map { it.x }.average().toFloat()
@@ -1278,7 +1291,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
                     is Label -> shape.color != shadow && shape.value != LabelValue.Seconds && shape.value != UNLIT && (whole || shape.value in time || shape.value is LabelValue.Digit || shape.value == COLON)
                     // The hidden seconds would stand still, as the watch only wakes once a minute.
                     is Curved -> (whole || (display == Display.ARCH && shape.value == LabelValue.Clock)) && shape.value != LabelValue.Seconds
-                    is RimArc -> whole && shape.end != Turn.FULL
+                    is RimArc -> whole && shape.end !in setOf(Turn.FULL, Turn.SECOND, Turn.SECOND_SMOOTH)
                     is Sign -> whole
                     else -> false
                 }
@@ -1361,6 +1374,7 @@ class SceneBuilder(private val design: Design, private val palette: Palette, all
 
         /** The part of the screen that the resting time may light up. Google Play allows 15 percent for everything together. */
         private const val LIT = 0.115
+        private const val WHOLE = 0.14
 
         /** The distance of two dots of a digit at the size 1, see tools/drawn_fonts.py. */
         private const val DOT = 0.116f
