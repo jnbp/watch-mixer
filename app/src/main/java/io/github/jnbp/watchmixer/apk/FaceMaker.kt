@@ -43,6 +43,8 @@ class FaceMaker(private val context: Context) {
             schedule = library.plan.takeIf { it.on }?.let { Schedule(index(it.work), index(it.weekend), index(it.otherwise), it.from, it.to) },
             occasions = Occasions(known(library.plan.weather), known(library.plan.lowBattery)),
             now = now?.let(::known),
+            change = library.change,
+            changeAlways = library.changeAlways,
         )
     }
 

@@ -590,4 +590,22 @@
     <string name="fields_no_room">This look uses the whole dial and has no room for fields.</string>
     <string name="fields_for_all">Same fields for all looks</string>
     <string name="fields_crowded">The watch holds %1$d different fields in all looks together. The looks further back go without some of theirs.</string>
+    <string name="change">Change of looks</string>
+    <string name="change_text">How one look turns into the next when the watch changes it by itself.</string>
+    <string name="change_iris">Iris</string>
+    <string name="change_sweep">Sweep</string>
+    <string name="change_curtain">Curtain</string>
+    <string name="change_blinds">Blinds</string>
+    <string name="change_rings">Rings</string>
+    <string name="change_apart">Apart</string>
+    <string name="change_turn">Turntable</string>
+    <string name="change_dive">Dive</string>
+    <string name="change_flip">Flip</string>
+    <string name="change_slide">Slide</string>
+    <string name="change_none">None</string>
+    <string name="change_again">Play “%1$s” again</string>
+    <string name="change_when">Plays at the change itself, and when you look at the watch in the first ten minutes after it.</string>
+    <string name="change_no_plan">Your looks do not change by themselves yet. Switch on the time plan, or choose a look for day and night.</string>
+    <string name="change_always">At every look at the watch</string>
+    <string name="change_always_text">The look also unfolds when nothing has changed</string>
 </resources>

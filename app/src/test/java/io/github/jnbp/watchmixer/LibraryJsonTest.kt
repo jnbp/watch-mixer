@@ -5,6 +5,7 @@ import io.github.jnbp.watchmixer.data.LibraryJson
 import io.github.jnbp.watchmixer.data.SavedLook
 import io.github.jnbp.watchmixer.data.TimePlan
 import io.github.jnbp.watchmixer.face.Around
+import io.github.jnbp.watchmixer.face.Change
 import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.DatePattern
 import io.github.jnbp.watchmixer.face.DigitLook
@@ -45,6 +46,7 @@ class LibraryJsonTest {
             fields = Fields(mapOf(Field.TOP to FieldSource.TIME, Field.LEFT to FieldSource.STEPS), size = 70, gap = 3, values = FieldValues("Hey \"you\"".take(7), countdown = 20_800, zone = "Asia/Tokyo", date = DatePattern.NUMBERS, goal = 5)),
             plan = TimePlan(on = true, work = 1, weekend = 2, otherwise = 3, from = 9, to = 17, weather = 2, lowBattery = 3),
             colors = listOf(ColorSets.own(Palette("#112233", "#ffffff", "#aa5500", "#00aa55"), dark = true).copy(id = "own_1")),
+            change = Change.BLINDS, changeAlways = true,
         )
         assertEquals(library, LibraryJson.read(LibraryJson.write(library)))
         assertEquals(Library(), LibraryJson.read(LibraryJson.write(Library())))

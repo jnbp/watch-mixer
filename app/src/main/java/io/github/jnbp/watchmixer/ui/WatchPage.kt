@@ -137,6 +137,7 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
             OtherApp(model, model.sending)
             Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
             Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
+            Card(stringResource(R.string.change), stringResource(R.string.change_text)) { ChangeSettings(model) }
             if (model.log.isNotEmpty()) Card(stringResource(R.string.log), null) { LogText(model.log) }
             // Room for the hint above the page bar.
             Spacer(Modifier.height(72.dp))

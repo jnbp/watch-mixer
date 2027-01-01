@@ -7,6 +7,8 @@ import android.util.Log
 import io.github.jnbp.watchmixer.apk.FaceMaker
 import io.github.jnbp.watchmixer.data.Library
 import io.github.jnbp.watchmixer.data.SavedLook
+import io.github.jnbp.watchmixer.data.TimePlan
+import io.github.jnbp.watchmixer.face.Change
 import io.github.jnbp.watchmixer.face.FaceSpec
 import io.github.jnbp.watchmixer.face.Field
 import io.github.jnbp.watchmixer.face.FieldSource
@@ -23,14 +25,15 @@ class FaceCheck : BroadcastReceiver() {
         val pending = goAsync()
         thread {
             try {
-                for (some in Templates.all.chunked(FaceSpec.MAX_LOOKS)) {
+                Templates.all.chunked(FaceSpec.MAX_LOOKS).forEachIndexed { turn, some ->
+                    val change = Change.entries.reversed()[turn % Change.entries.size]
                     val looks = some.mapIndexed { index, template -> 
                         // Every look with another field, so that some share the watch and some find no room.
                         val fields = mapOf(Field.LEFT to FieldSource.entries[index], Field.RIGHT to FieldSource.STEPS)
                         SavedLook(index + 1L, template.id, null, template.design.copy(ownFields = fields))
                     }
-                    val face = runBlocking { FaceMaker(context).make(Library(looks), now = 2, round = 3) }
-                    Log.i(TAG, "${looks.size} looks: ${face.file.length() / 1024} KB, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms")
+                    val face = runBlocking { FaceMaker(context).make(Library(looks, plan = TimePlan(on = true, work = 1, weekend = 2, otherwise = 3), change = change), now = if (change == Change.NONE) 2 else null, round = 3) }
+                    Log.i(TAG, "${looks.size} looks, $change: ${face.file.length() / 1024} KB, built in ${face.buildMillis} ms, checked in ${face.validateMillis} ms")
                 }
                 Log.i(TAG, "all faces fine")
             } catch (e: Throwable) {

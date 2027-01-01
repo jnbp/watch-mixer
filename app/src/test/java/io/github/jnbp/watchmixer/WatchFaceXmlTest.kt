@@ -4,6 +4,7 @@ import io.github.jnbp.watchmixer.face.AlwaysOn
 import io.github.jnbp.watchmixer.face.Around
 import io.github.jnbp.watchmixer.face.Bezel
 import io.github.jnbp.watchmixer.face.Box
+import io.github.jnbp.watchmixer.face.Change
 import io.github.jnbp.watchmixer.face.Cover
 import io.github.jnbp.watchmixer.face.Design
 import io.github.jnbp.watchmixer.face.DigitLook
@@ -25,8 +26,10 @@ import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.SceneBuilder
 import io.github.jnbp.watchmixer.face.Schedule
 import io.github.jnbp.watchmixer.face.Seconds
+import io.github.jnbp.watchmixer.face.Sheet
 import io.github.jnbp.watchmixer.face.Sign
 import io.github.jnbp.watchmixer.face.Surface
+import io.github.jnbp.watchmixer.face.Target
 import io.github.jnbp.watchmixer.face.Templates
 import io.github.jnbp.watchmixer.face.TimePlace
 import io.github.jnbp.watchmixer.face.WatchFaceXml
@@ -250,6 +253,29 @@ class WatchFaceXmlTest {
         assertEquals(Fields.MOST, slots(xml(*many.toTypedArray())))
         // The look that is on the dial never loses a field.
         assertTrue(xml(*many.toTypedArray(), now = 9).contains("slotId=\"${100 * (Field.TOP.ordinal + 1) + FieldSource.entries[9].ordinal}\""))
+    }
+
+    @Test
+    fun everyChangeEndsWithTheNewLookInItsPlace() {
+        for (change in Change.entries) for (sheet in Sheet.entries) for (move in change.new(sheet) + change.holes().flatMap { it.move }) {
+            assertTrue("$change $move", move.start >= 0f && move.end <= 1.001f && move.start < move.end)
+            assertEquals("$change $move", if (move.target in listOf(Target.X, Target.Y, Target.ANGLE)) 0f else 1f, move.at(1f), 0.001f)
+        }
+    }
+
+    @Test
+    fun thePlanKnowsWhatGaveWay() {
+        val looks = looks(Templates.all.take(3).map { it.design })
+        fun xml(change: Change, always: Boolean = false, plan: Schedule? = Schedule(work = 0, weekend = 1, otherwise = 2)) = WatchFaceXml(FaceSpec(looks, schedule = plan, change = change, changeAlways = always), "app").write()
+        val changing = xml(Change.IRIS)
+        // Work begins at eight on five days, and ends at six.
+        assertTrue("[HOUR_0_23] == 8 && ([DAY_OF_WEEK] == 2 || [DAY_OF_WEEK] == 3 || [DAY_OF_WEEK] == 4 || [DAY_OF_WEEK] == 5 || [DAY_OF_WEEK] == 6)" in changing)
+        assertTrue("[HOUR_0_23] == 18 && " in changing)
+        assertTrue("[HOUR_0_23] == 0 && ([DAY_OF_WEEK] == 7)" in changing)
+        assertFalse("leaving" in xml(Change.NONE))
+        assertFalse("leaving" in xml(Change.IRIS, plan = null))
+        assertTrue("uncovered" in xml(Change.IRIS, always = true, plan = null))
+        for (change in Change.entries) document(FaceSpec(looks, schedule = Schedule(0, 1, 2, 0, 24), change = change))
     }
 
     @Test

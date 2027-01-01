@@ -354,6 +354,9 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
         draft?.let { edit(shuffle(it.design, locked)) }
     }
 
+    /** The looks on the watch change without the wearer: by the plan, or from day to night. */
+    val changesByItself: Boolean get() = library.plan.on && library.plan.run { setOf(work, weekend, otherwise) }.size > 1 || library.looks.any { it.design.mode == Mode.DAY_NIGHT && !it.design.black }
+
     /** An own look from scratch, beginning with [design]. */
     fun openNew(design: Design) {
         open(Draft(null, null, null, design))

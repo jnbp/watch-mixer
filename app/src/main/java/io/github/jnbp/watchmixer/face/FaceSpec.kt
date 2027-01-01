@@ -78,6 +78,10 @@ data class FaceSpec(
     val now: Int? = null,
     /** With another number the watch forgets which look the wearer has set in its own menu, and goes back to "Automatic". */
     val round: Int = 0,
+    /** How one look gives way to the next. */
+    val change: Change = Change.NONE,
+    /** Plays it whenever the watch wakes up, and not only after a change. */
+    val changeAlways: Boolean = false,
 ) {
     init {
         require(looks.size in 1..MAX_LOOKS) { "1 to $MAX_LOOKS looks, not ${looks.size}" }

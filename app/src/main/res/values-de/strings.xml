@@ -590,4 +590,22 @@
     <string name="fields_no_room">Dieser Look nutzt das ganze Zifferblatt und hat keinen Platz für Felder.</string>
     <string name="fields_for_all">Gleiche Felder für alle Looks</string>
     <string name="fields_crowded">Die Uhr fasst %1$d verschiedene Felder in allen Looks zusammen. Die hinteren Looks kommen ohne einen Teil ihrer Felder aus.</string>
+    <string name="change">Wechsel der Looks</string>
+    <string name="change_text">So geht ein Look in den nächsten über, wenn die Uhr von selbst wechselt.</string>
+    <string name="change_iris">Blende</string>
+    <string name="change_sweep">Zeigerwisch</string>
+    <string name="change_curtain">Vorhang</string>
+    <string name="change_blinds">Jalousie</string>
+    <string name="change_rings">Ringe</string>
+    <string name="change_apart">Zerlegen</string>
+    <string name="change_turn">Drehscheibe</string>
+    <string name="change_dive">Eintauchen</string>
+    <string name="change_flip">Wenden</string>
+    <string name="change_slide">Schieben</string>
+    <string name="change_none">Ohne</string>
+    <string name="change_again">„%1$s“ noch einmal abspielen</string>
+    <string name="change_when">Läuft beim Wechsel selbst und wenn du in den ersten zehn Minuten danach auf die Uhr siehst.</string>
+    <string name="change_no_plan">Deine Looks wechseln noch nicht von selbst. Schalte den Zeitplan ein oder nimm einen Look für Tag und Nacht.</string>
+    <string name="change_always">Bei jedem Blick auf die Uhr</string>
+    <string name="change_always_text">Der Look entfaltet sich auch, wenn sich nichts geändert hat</string>
 </resources>

@@ -1,6 +1,7 @@
 package io.github.jnbp.watchmixer.face
 
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -21,7 +22,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private fun scaled(value: Int) = (value * size / DRAWN_FOR.toFloat()).roundToInt()
 
     /** The drawings of one look: for daytime and, if it changes at night, for the night. */
-    private class Drawn(val design: Design, val day: Scene, val night: Scene?)
+    private class Drawn(val design: Design, val day: Scene, val night: Scene?) {
+        fun at(dark: Boolean) = if (dark && night != null) night else day
+    }
 
     private val drawn = spec.looks.map { look ->
         fun scene(palette: Palette) = SceneBuilder(look.design, palette, spec.fields, look.dark.accent).build()
@@ -57,7 +60,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 }
             }
             tag("Scene", "backgroundColor" to "#ff000000") {
-                perLook("dial") { design, scene -> if (!overFields(scene)) drawnDial(design, scene) }
+                perLook("dial") { design, scene, opening -> if (!overFields(scene)) drawnDial(design, scene, opening) }
                 // The uppermost takes a tap, so the fields of the first look come last.
                 slots.reversed().forEach { (field, source) -> field(field, source) }
                 perLook("hands", ::hands)
@@ -66,19 +69,150 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         return out.toString()
     }
 
+    /** How the sheets of a look come onto the dial: right after a change at the full hour, or while the watch wakes up. */
+    private enum class Opening { NOW, AWAKE }
+
     /** The same layer for every look, of which the watch shows the chosen one. */
-    private fun perLook(layer: String, content: (Design, Scene) -> Unit) {
+    private fun perLook(layer: String, content: (Design, Scene, Opening?) -> Unit) {
         fun lookGroup(option: String, index: Int) {
             val look = drawn[index]
-            fun scene(part: String, scene: Scene) = group("${layer}_${option}_${index}_$part") { content(look.design, scene) }
-            if (look.night == null) return scene("all", look.day)
+            fun scene(part: String, scene: Scene, opening: Opening?) = group("${layer}_${option}_${index}_$part") { content(look.design, scene, opening) }
+            fun still(opening: Opening?) {
+                if (look.night == null) return scene("all", look.day, opening)
+                tag("Condition") {
+                    tag("Expressions") { expression("night", "[HOUR_0_23] >= $NIGHT_FROM || [HOUR_0_23] < $NIGHT_TO") }
+                    tag("Compare", "expression" to "night") { scene("night", look.night, opening) }
+                    tag("Default") { scene("day", look.day, opening) }
+                }
+            }
+            val usual = Opening.AWAKE.takeIf { spec.changeAlways && spec.change != Change.NONE }
+            val switches = switches(option, index)
+            if (switches.isEmpty()) return still(usual)
             tag("Condition") {
-                tag("Expressions") { expression("night", "[HOUR_0_23] >= $NIGHT_FROM || [HOUR_0_23] < $NIGHT_TO") }
-                tag("Compare", "expression" to "night") { scene("night", look.night) }
-                tag("Default") { scene("day", look.day) }
+                tag("Expressions") {
+                    switches.forEachIndexed { at, switch -> expression("now_$at", "${hour(switch)} && [MINUTE] == 0 && [SECOND] < ${ceil(spec.change.seconds).toInt()}") }
+                    if (usual == null) expression("lately", "[MINUTE] < $LATELY && (" + switches.joinToString(" || ") { "(${hour(it)})" } + ")")
+                }
+                switches.forEachIndexed { at, switch ->
+                    tag("Compare", "expression" to "now_$at") {
+                        group("change_$at") {
+                            if (layer == "dial") leaving(drawn[switch.before].design, drawn[switch.before].at(switch.beforeAtNight))
+                            scene("new", look.at(switch.night), Opening.NOW)
+                        }
+                    }
+                }
+                // Most changes happen while the watch rests, so the first looks at it get to see the new one unfold.
+                if (usual == null) tag("Compare", "expression" to "lately") { still(Opening.AWAKE) }
+                tag("Default") { still(usual) }
             }
         }
         choose(::lookGroup)
+    }
+
+    private fun hour(switch: Switch) =
+        "[HOUR_0_23] == ${switch.hour}" + if (switch.days.size == 7) "" else " && (" + switch.days.joinToString(" || ") { "[DAY_OF_WEEK] == $it" } + ")"
+
+    /** When the look at [index] comes onto the dial by way of [option], by itself and at a time that is known. */
+    private fun switches(option: String, index: Int): List<Switch> = when {
+        // A look the wearer has picked on the watch stays as it is.
+        spec.change == Change.NONE || option == "fixed" -> emptyList()
+        option in PLANNED -> planned.filter { it.first == option }.map { it.second }
+        else -> changes { _, _ -> option to index }.map { it.second }
+    }
+
+    private val planned by lazy {
+        val plan = spec.schedule ?: return@lazy emptyList()
+        changes { day, hour ->
+            if (day == 1 || day == 7) "weekend" to plan.weekend else if (hour >= plan.workFrom && hour < plan.workTo) "work" to plan.work else "otherwise" to plan.otherwise
+        }
+    }
+
+    /** Goes through a whole week hour by hour and finds where the picture on the dial becomes another one. */
+    private fun changes(look: (Int, Int) -> Pair<String, Int>): List<Pair<String, Switch>> {
+        fun dark(look: Int, hour: Int) = drawn[look].night != null && (hour >= NIGHT_FROM || hour < NIGHT_TO)
+        return (1..7).flatMap { day ->
+            (0..23).mapNotNull { hour ->
+                val (way, now) = look(day, hour)
+                val earlier = (hour + 23) % 24
+                val before = look(if (hour > 0) day else (day + 5) % 7 + 1, earlier).second
+                if (before == now && dark(before, earlier) == dark(now, hour)) null
+                else way to Switch(hour, listOf(day), before, dark(before, earlier), now, dark(now, hour))
+            }
+        }.groupBy { (way, switch) -> way to switch.copy(days = emptyList()) }.map { (key, some) -> key.first to key.second.copy(days = some.flatMap { it.second.days }) }
+    }
+
+    /** The look that gives way. All of it lies below the new one. */
+    private fun leaving(design: Design, scene: Scene) = group("leaving") {
+        ambientAlpha(0)
+        if (spec.change.backdrop) backdrop(null)
+        sheets(design, scene).forEach { (sheet, draw) ->
+            group("old_${sheet.name.lowercase()}") {
+                moves(spec.change.old(sheet), Opening.NOW)
+                draw()
+            }
+        }
+    }
+
+    private fun backdrop(opening: Opening?) = tag("PartDraw", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
+        if (opening == Opening.AWAKE) moves(listOf(Move(Target.ALPHA, 0f, 1f, 0f, 0.3f, Ease.LINEAR)), opening)
+        tag("Rectangle", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to Change.BACKDROP) }
+    }
+
+    /** What lies on the sheets of a look, with what draws it. */
+    private fun sheets(design: Design, scene: Scene): List<Pair<Sheet, () -> Unit>> = listOf(
+        Sheet.GROUND to {
+            // Every surface covers the whole dial, or the look below would show through.
+            tag("PartDraw", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
+                tag("Ellipse", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to scene.background) }
+            }
+            layers(scene.dial.take(ground(design, scene)))
+        },
+        Sheet.MARKS to { layers(scene.dial.drop(ground(design, scene))) },
+        Sheet.HANDS to { layers(scene.hands) },
+    )
+
+    /** Digits and marks float above the surface, unless they stand exactly on its dots. */
+    private fun ground(design: Design, scene: Scene) = if (design.font == FaceFont.DOTS && design.surface == Surface.MATRIX) scene.dial.size else scene.ground
+
+    /** Moves the element around it, either by the clock or along with the watch that wakes up. */
+    private fun moves(moves: List<Move>, opening: Opening) = moves.forEach { move ->
+        val unit = when (move.target) {
+            Target.X, Target.Y -> SIZE.toFloat()
+            Target.ALPHA -> 255f
+            else -> 1f
+        }
+        when (opening) {
+            Opening.NOW -> tag("Transform", "target" to move.target.key, "value" to move.term(spec.change.seconds, unit))
+            Opening.AWAKE -> tag(
+                "Variant", "mode" to "AMBIENT", "target" to move.target.key, "value" to number(move.from * unit),
+                "startOffset" to move.start, "duration" to move.end - move.start, "interpolation" to move.ease.name,
+            )
+        }
+    }
+
+    /** Draws the [content] only where the holes of the change have opened. */
+    private fun uncovered(opening: Opening?, content: () -> Unit) {
+        val holes = if (opening == null) emptyList() else spec.change.holes()
+        if (opening == null || holes.isEmpty()) return content()
+        group("uncovered") {
+            for (hole in holes) {
+                val (top, height) = if (hole is Hole.Strip) (hole.y * SIZE).roundToInt() to ceil(hole.height * SIZE).toInt() else 0 to SIZE
+                tag("PartDraw", "x" to 0, "y" to top, "width" to SIZE, "height" to height, "pivotX" to 0.5f, "pivotY" to 0.5f, "renderMode" to "MASK") {
+                    moves(hole.move, opening)
+                    when (hole) {
+                        is Hole.Round -> tag("Ellipse", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to "#ffffffff") }
+                        is Hole.Strip -> tag("Rectangle", "x" to 0, "y" to 0, "width" to SIZE, "height" to height) { tag("Fill", "color" to "#ffffffff") }
+                        is Hole.Hoop -> tag("Ellipse", "x" to CENTER - hole.r * SIZE, "y" to CENTER - hole.r * SIZE, "width" to 2 * hole.r * SIZE, "height" to 2 * hole.r * SIZE) {
+                            tag("Stroke", "color" to "#ffffffff", "thickness" to hole.width * SIZE)
+                        }
+                        is Hole.Wedge -> tag("Arc", "centerX" to CENTER, "centerY" to CENTER, "width" to CENTER, "height" to CENTER, "startAngle" to (hole.from + 360) % 360, "endAngle" to (hole.from + 360) % 360 + hole.to - hole.from) {
+                            tag("Stroke", "color" to "#ffffffff", "thickness" to CENTER)
+                        }
+                    }
+                }
+            }
+            group("below", content = content)
+        }
     }
 
     /** Calls [lookGroup] once for each way a look can come onto the dial, with a name for that way and the look. */
@@ -122,15 +256,17 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         }
     }
 
-    private fun drawnDial(design: Design, scene: Scene) = group("dial") {
-        ambientAlpha(0)
-        if (design.depth) {
+    private fun drawnDial(design: Design, scene: Scene, opening: Opening?) = group("dial") {
+        ambientAlpha(0, opening)
+        if (opening != null) {
+            if (spec.change.backdrop && opening == Opening.AWAKE) backdrop(opening)
+            uncovered(opening) { sheets(design, scene).filter { it.first != Sheet.HANDS }.forEach { (sheet, draw) -> arriving(sheet, opening, draw) } }
+        } else if (design.depth) {
             // Stays put, so the shifted dial never bares an edge.
             tag("PartDraw", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
                 tag("Rectangle", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to scene.background) }
             }
-            // Digits and marks float above the surface, unless they stand exactly on its dots.
-            val ground = if (design.font == FaceFont.DOTS && design.surface == Surface.MATRIX) scene.dial.size else scene.ground
+            val ground = ground(design, scene)
             group("ground_shifted") {
                 gyro(-4)
                 layers(scene.dial.take(ground))
@@ -147,16 +283,26 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     /** Fields of other looks are not to be seen here, but they would take the taps from the signs of the apps. */
     private fun overFields(scene: Scene) = slots.isNotEmpty() && scene.dial.any { layer -> layer.shapes.any { it is Sign && it.app != null } }
 
-    private fun hands(design: Design, scene: Scene) {
-        if (overFields(scene)) drawnDial(design, scene)
+    /** A sheet of the new look on its way to its place. */
+    private fun arriving(sheet: Sheet, opening: Opening?, draw: () -> Unit) {
+        val moves = if (opening == null) emptyList() else spec.change.new(sheet)
+        if (opening == null || moves.isEmpty()) return draw()
+        group("new_${sheet.name.lowercase()}") {
+            moves(moves, opening)
+            draw()
+        }
+    }
+
+    private fun hands(design: Design, scene: Scene, opening: Opening?) {
+        if (overFields(scene)) drawnDial(design, scene, opening)
         group("always_on", SIZE, "alpha" to 0) {
             ambientAlpha(255)
             layers(scene.alwaysOn)
         }
         group("hands") {
-            ambientAlpha(0)
+            ambientAlpha(0, opening)
             if (design.depth) gyro(5)
-            layers(scene.hands)
+            uncovered(opening) { arriving(Sheet.HANDS, opening) { layers(scene.hands) } }
         }
     }
 
@@ -500,7 +646,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     private fun gyro(shift: Int) =
         tag("Gyro", "x" to "$shift / 45 * clamp([ACCELEROMETER_ANGLE_X], -45, 45)", "y" to "$shift / 45 * clamp([ACCELEROMETER_ANGLE_Y], -45, 45)")
 
-    private fun ambientAlpha(value: Int) = tag("Variant", "mode" to "AMBIENT", "target" to "alpha", "value" to value)
+    /** What unfolds while the watch wakes up has to be there from the start. */
+    private fun ambientAlpha(value: Int, opening: Opening? = null) =
+        tag("Variant", "mode" to "AMBIENT", "target" to "alpha", "value" to value, *(if (opening == Opening.AWAKE) arrayOf<Pair<String, Any>>("duration" to 0.05f) else emptyArray()))
 
     private fun group(name: String, across: Int = SIZE, vararg attributes: Pair<String, Any>, content: () -> Unit) =
         tag("Group", "name" to name, "x" to 0, "y" to 0, "width" to across, "height" to across, *attributes, content = content)
@@ -536,6 +684,12 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
     }
 
     private companion object {
+        /** The ways of the time plan. */
+        val PLANNED = setOf("weekend", "work", "otherwise")
+
+        /** So many minutes after a change a look at the watch still shows it. */
+        const val LATELY = 10
+
         /** How bright the fields stay at rest. */
         const val RESTING = 150
         const val SIZE = 450

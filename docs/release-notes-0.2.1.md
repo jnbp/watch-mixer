@@ -16,6 +16,7 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - The look you send is the one the watch shows, whatever was set there before
 - The first page has a switch for the colours of all watches: original, black, or a colour of your choice
 - Every look has fields of its own
+- Ten animations for the moment when the watch changes from one look to the next by itself
 - Words and values can have a font of their own
 - With several watches in reach you pick the one that gets the looks
 - The fields step back while the watch rests, unless you want them there

@@ -2,6 +2,7 @@ package io.github.jnbp.watchmixer.data
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.jnbp.watchmixer.face.Change
 import io.github.jnbp.watchmixer.face.ColorSet
 import io.github.jnbp.watchmixer.face.ColorSets
 import io.github.jnbp.watchmixer.face.Design
@@ -34,6 +35,10 @@ data class Library(
     val plan: TimePlan = TimePlan(),
     /** Colours the user has mixed and kept, to use them in any look. */
     val colors: List<ColorSet> = emptyList(),
+    /** How one look gives way to the next on the watch. */
+    val change: Change = Change.IRIS,
+    /** Plays it at every look at the watch, and not only after a change. */
+    val changeAlways: Boolean = false,
 )
 
 /** Keeps the [Library] as JSON in the preferences, which Android includes in its backup. */
@@ -74,6 +79,7 @@ object LibraryJson {
             },
         )
         .put("colors", JSONArray().apply { library.colors.forEach { put(colors(it)) } })
+        .put("change", library.change.name).put("changeAlways", library.changeAlways)
         .toString()
 
     fun read(text: String): Library {
@@ -96,6 +102,8 @@ object LibraryJson {
                 plan.optLong("weather"), plan.optLong("lowBattery"),
             ),
             colors = json.optJSONArray("colors")?.let { list -> List(list.length()) { colors(list.getJSONObject(it)) } }.orEmpty(),
+            change = json.choice("change", Change.IRIS),
+            changeAlways = json.optBoolean("changeAlways"),
         )
     }
 
