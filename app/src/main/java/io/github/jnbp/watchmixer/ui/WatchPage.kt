@@ -58,8 +58,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +74,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -102,6 +106,7 @@ import io.github.jnbp.watchmixer.face.FieldValues
 import io.github.jnbp.watchmixer.face.Fields
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** What applies to the watch as a whole: the fields, the time plan and how the last transfer went. */
 @Composable
@@ -114,6 +119,14 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
         ToTop(model) { scroll.animateScrollTo(0) }
         Column(Modifier.verticalScroll(scroll).padding(pagePadding()), Arrangement.spacedBy(14.dp)) {
             PageTitle(stringResource(R.string.page_watch), onSettings)
+            // The page is long, so these lead right to what stands further down.
+            val scope = rememberCoroutineScope()
+            val places = remember { mutableStateMapOf<Int, Float>() }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (title in listOf(R.string.plan, R.string.change)) FilledTonalButton(
+                    { places[title]?.let { y -> scope.launch { scroll.animateScrollTo(y.roundToInt()) } } }, Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 10.dp),
+                ) { Text(stringResource(title), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
             WatchChoice(model)
             val look = model.shown
             if (library.looks.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -136,8 +149,12 @@ fun WatchPage(model: AppModel, onSettings: () -> Unit) {
             }
             OtherApp(model, model.sending)
             Card(stringResource(R.string.fields), stringResource(R.string.fields_text)) { FieldSettings(library.fields) { fields -> model.change { it.copy(fields = fields) } } }
-            Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
-            Card(stringResource(R.string.change), stringResource(R.string.change_text)) { ChangeSettings(model) }
+            Box(Modifier.onGloballyPositioned { places[R.string.plan] = it.positionInParent().y }) {
+                Card(stringResource(R.string.plan), stringResource(R.string.plan_text)) { PlanSettings(model) }
+            }
+            Box(Modifier.onGloballyPositioned { places[R.string.change] = it.positionInParent().y }) {
+                Card(stringResource(R.string.change), stringResource(R.string.change_text)) { ChangeSettings(model) }
+            }
             if (model.log.isNotEmpty()) Card(stringResource(R.string.log), null) { LogText(model.log) }
             // Room for the hint above the page bar.
             Spacer(Modifier.height(72.dp))
