@@ -82,7 +82,7 @@ class LookWidget : AppWidgetProvider() {
                         else -> look.surface
                     },
                 )
-                if (look.display in setOf(Display.SIDE, Display.QUARTET, Display.LINES, Display.DISCS, Display.REGULATOR, Display.INSTRUMENT)) plain.copy(display = Display.DIGITAL) else plain
+                if (look.display.ownsDial && look.display != Display.PANEL && look.display != Display.HUB) plain.copy(display = Display.DIGITAL) else plain
             }
             // The fields know their values only on the watch.
             val scene = design.scene(phonePalette(context), Fields(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY))

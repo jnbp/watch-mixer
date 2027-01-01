@@ -255,6 +255,14 @@ def main(apk, out):
             shot(look)
             tap(text["back"])
         # Depth has a ring already, and room for a few words.
+        for subject in ("digital", "values", "special"):
+            seek(text[f"mood_{subject}"])
+            shell("input swipe 540 1700 540 1000 400")
+            time.sleep(1.5)
+            shell("input swipe 540 1700 540 1000 400")
+            time.sleep(1.5)
+            shot(f"more_{subject}")
+            tap(text["back"])
         tap(text["mood_sport"])
         tap(text["adapt"])
         for part in ("display", "numerals", "markers", "surface", "colors", "seconds", "rim", "bezel"):

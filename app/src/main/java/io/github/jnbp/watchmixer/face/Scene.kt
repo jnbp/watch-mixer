@@ -43,6 +43,9 @@ sealed interface Shown {
 
     /** The photo number [index] of [count], one after the other from hour to hour. */
     data class Photo(val index: Int, val count: Int) : Shown
+
+    /** The digit number [place] of hours, minutes and seconds, from 0 to 5, holds this [value], which is a power of two. */
+    data class Bit(val place: Int, val value: Int) : Shown
 }
 
 /** Shapes that turn together around [x], [y], which is the centre of the dial for all but the small hands. With [back] they turn against the clock. */
@@ -84,8 +87,11 @@ enum class Side { START, CENTER, END }
 
 /** Its middle, or the [side] it starts from, is at [x], [y]. */
 data class Label(
-    val value: LabelValue, val x: Float, val y: Float, val size: Float, override val color: String, val font: FaceFont, val side: Side = Side.CENTER,
+    val value: LabelValue, val x: Float, val y: Float, val size: Float, override val color: String, val font: FaceFont, val side: Side = Side.CENTER, val halo: Halo? = null,
 ) : Shape
+
+/** Light or, if it is not [soft], a line around the letters, so wide on each side. */
+data class Halo(val color: String, val width: Float, val soft: Boolean)
 
 /** A text along a circle with its middle at the angle [at]. Its letters stand on the circle and point away from the centre. */
 data class Curved(val value: LabelValue, val r: Float, val at: Float, val size: Float, override val color: String, val font: FaceFont) : Shape

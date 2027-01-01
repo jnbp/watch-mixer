@@ -211,6 +211,15 @@ def main():
         along, beside = distance * np.cos(petal), distance * np.sin(petal)
         save(f"blossom_{row}", np.clip((1 - np.hypot((along - 0.235) / 0.2, beside / 0.115)) * 40, 0, 1))
 
+    # Light from behind, a little below the middle.
+    save("glow", np.rint(np.clip(1 - np.hypot(x, y - 0.08) / 0.5, 0, 1) ** 1.5 * 48 + dither * 0.8) / 48)
+
+    # Two rounds of rays with different numbers, which cross each other. The middle stays free.
+    for row, count in ((1, 90), (2, 84)):
+        beside = np.abs((angle / (2 * np.pi) * count + 0.5) % 1 - 0.5) / count * 2 * np.pi * distance
+        wide = 0.0012 + 0.004 * distance
+        save(f"rays_{row}", np.clip((wide - beside) * WIDTH + 0.5, 0, 1) * np.clip((distance - 0.2) * 14, 0, 1))
+
     # Stand in for the photos of the user. The phone knows them by their size.
     for number, height in enumerate((449, 447, 446, 445)):
         suffix = f"_{number + 1}" if number else ""

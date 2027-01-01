@@ -348,6 +348,14 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         is Shown.Forecast -> weather("WEATHER.HOURS.${shown.hours}", shown.sky)
         is Shown.ForecastKnown -> "[WEATHER.HOURS.${shown.hours}.IS_AVAILABLE]"
         is Shown.Photo -> "[HOUR_0_23] % ${shown.count} == ${shown.index}"
+        is Shown.Bit -> {
+            val number = when (shown.place / 2) {
+                0 -> "([IS_24_HOUR_MODE] ? [HOUR_0_23] : [HOUR_1_12])"
+                1 -> "[MINUTE]"
+                else -> "[SECOND]"
+            }
+            "floor((${if (shown.place % 2 == 0) "floor($number / 10)" else "($number % 10)"}) / ${shown.value}) % 2 == 1"
+        }
     }
 
     private fun weather(source: String, sky: Sky) = "[$source.IS_AVAILABLE] && (" + sky.codes.joinToString(" || ") { "[$source.CONDITION] == $it" } + ")" +
@@ -475,7 +483,9 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         fun clock(format: String) = tag("DigitalClock", *place) {
             tag("TimeText", "x" to 0, "y" to 0, "width" to width, "height" to height, "format" to format, "hourFormat" to "SYNC_TO_DEVICE", "align" to label.side.name) { tag("Font", *font) }
         }
-        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to label.side.name, *(if (label.value == LabelValue.WeatherName) arrayOf<Pair<String, Any>>("ellipsis" to "TRUE", "maxLines" to 1) else emptyArray())) { written("Font", content, *font) } }
+        fun text(content: String) = tag("PartText", *place) { tag("Text", "align" to label.side.name, *(if (label.value == LabelValue.WeatherName) arrayOf<Pair<String, Any>>("ellipsis" to "TRUE", "maxLines" to 1) else emptyArray())) { written("Font", halo(label.halo, content), *font) } }
+        // A digital clock knows no light and no contour, but any other text does.
+        if (label.halo != null) return text(words(label.value))
         when (label.value) {
             LabelValue.Hours -> clock("hh")
             LabelValue.Minutes -> clock("mm")
@@ -507,8 +517,16 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
                 fun cut(source: String) = "subText([$source], ${value.place % 2}, ${value.place % 2 + 1})"
                 template("%s", if (value.place < 2) "[IS_24_HOUR_MODE] ? ${cut("HOUR_0_23_Z")} : ${cut("HOUR_1_12_Z")}" else cut("MINUTE_Z"))
             }
-            LabelValue.Hours, LabelValue.Minutes, LabelValue.Time -> error("Written by a digital clock")
+            LabelValue.Hours -> template("%s", "[IS_24_HOUR_MODE] ? [HOUR_0_23_Z] : [HOUR_1_12_Z]")
+            LabelValue.Minutes -> template("%s", "[MINUTE_Z]")
+            LabelValue.Time -> words(LabelValue.Clock)
         }
+    }
+
+    private fun halo(halo: Halo?, text: String): String = when {
+        halo == null -> text
+        halo.soft -> "<OutGlow radius=\"${escape(halo.width * PX)}\" color=\"${halo.color}\">$text</OutGlow>"
+        else -> "<Outline width=\"${escape(halo.width * PX)}\" color=\"${halo.color}\">$text</Outline>"
     }
 
     private fun curved(text: Curved) = tag("PartText", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {

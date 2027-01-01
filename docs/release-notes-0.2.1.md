@@ -22,7 +22,10 @@ Many more kinds of watch faces, all from parts you can mix, and changes that fin
 - The fields step back while the watch rests, unless you want them there
 - Digits of dots stand exactly in the grid behind them
 - The fields are sorted by subject and look like on the watch
-- Many more templates, now 120, in ten subjects, and 22 more sets of colours
+- Many more templates, now 155, in ten subjects, and 28 more sets of colours
+- Values in open rings, on tiles or as four lines along the rim, and the weather of the next hours in a row
+- Digits that shine, stand as a contour or lie behind slats; capsule hands, two moons as hands, a beam of light for the seconds
+- Five new displays: rows of lights, stairs, edge to edge, between values, and an arch
 - A ring at the edge: for diving, with minutes, day and night, the days of the month or as a colourful wheel
 - Turning discs, hours on a dial of their own, and an instrument with a small clock and panels
 - Small dials with hands for battery, steps, seconds and the time in 24 hours

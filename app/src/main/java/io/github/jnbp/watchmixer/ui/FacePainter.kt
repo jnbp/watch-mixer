@@ -87,6 +87,7 @@ data class FaceTime(
         is Shown.ForecastKnown -> true
         is Shown.Forecast -> shown.sky == listOf(Sky.SUN, Sky.SUN, Sky.PARTLY, Sky.CLOUDS, Sky.CLOUDS, Sky.RAIN, Sky.RAIN, Sky.CLOUDS)[(shown.hours - 1) % 8]
         is Shown.Photo -> shown.index == hour % shown.count
+        is Shown.Bit -> (hourText + minuteText + second.toInt().toString().padStart(2, '0'))[shown.place].digitToInt() and shown.value != 0
     }
 
     val hourText: String get() = (if (hours24) hour else (hour + 11) % 12 + 1).toString().padStart(2, '0')
@@ -162,7 +163,24 @@ class FacePainter(private val context: Context) {
                 val start = if (shape.backwards) shape.start + shape.sweep - length else shape.start
                 canvas.drawArc(shape.x - shape.r, shape.y - shape.r, shape.x + shape.r, shape.y + shape.r, start - 90, length, false, stroke(shape.width, shape.round))
             }
-            is Label -> text(canvas, words(shape.value, time), shape.x, shape.y, shape.size, font(shape.font), shape.side)
+            is Label -> {
+                fun write() = text(canvas, words(shape.value, time), shape.x, shape.y, shape.size, font(shape.font), shape.side)
+                val halo = shape.halo
+                if (halo != null && halo.soft) {
+                    // The light itself, and below it once more, so that it is strong enough.
+                    paint.setShadowLayer(halo.width, 0f, 0f, halo.color.toColorInt())
+                    write()
+                    write()
+                    paint.clearShadowLayer()
+                } else if (halo != null) {
+                    fill(halo.color)
+                    stroke(halo.width * 2)
+                    paint.strokeJoin = Paint.Join.ROUND
+                    write()
+                    fill(shape.color)
+                }
+                write()
+            }
             is Curved -> {
                 path.rewind()
                 path.addArc(-shape.r, -shape.r, shape.r, shape.r, shape.at - 90 - 60, 120f)
@@ -394,5 +412,5 @@ internal val PICTURES: Map<String, Int> = mapOf(
     "wm_bubbles_2" to R.drawable.wm_bubbles_2, "wm_spray" to R.drawable.wm_spray, "wm_waves" to R.drawable.wm_waves,
     "wm_stripes" to R.drawable.wm_stripes, "wm_hammered" to R.drawable.wm_hammered, "wm_stars" to R.drawable.wm_stars,
     "wm_flower_1" to R.drawable.wm_flower_1, "wm_flower_2" to R.drawable.wm_flower_2, "wm_smoke" to R.drawable.wm_smoke,
-    "wm_gear" to R.drawable.wm_gear, "wm_triangle" to R.drawable.wm_triangle,
+    "wm_glow" to R.drawable.wm_glow, "wm_rays_1" to R.drawable.wm_rays_1, "wm_rays_2" to R.drawable.wm_rays_2, "wm_gear" to R.drawable.wm_gear, "wm_triangle" to R.drawable.wm_triangle,
 )
