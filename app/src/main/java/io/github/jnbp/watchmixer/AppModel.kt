@@ -355,7 +355,13 @@ class AppModel(application: Application, private val handle: SavedStateHandle) :
     }
 
     /** The looks on the watch change without the wearer: by the plan, or from day to night. */
-    val changesByItself: Boolean get() = library.plan.on && library.plan.run { setOf(work, weekend, otherwise) }.size > 1 || library.looks.any { it.design.mode == Mode.DAY_NIGHT && !it.design.black }
+    val changesByItself: Boolean get() {
+        fun known(id: Long) = library.looks.firstOrNull { it.id == id } ?: library.looks.firstOrNull()
+        val sent = library.looks.firstOrNull { it.id == pinned }
+        val planned = library.plan.run { if (on) listOf(known(work), known(weekend), known(otherwise)) else listOf(library.looks.firstOrNull()) }
+        val looks = (if (sent != null) listOf(sent) else planned).filterNotNull().distinct()
+        return looks.size > 1 || looks.any { it.design.mode == Mode.DAY_NIGHT && !it.design.black }
+    }
 
     /** An own look from scratch, beginning with [design]. */
     fun openNew(design: Design) {

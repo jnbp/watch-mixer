@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +48,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -192,18 +195,20 @@ fun ChangeSettings(model: AppModel) {
     val shown = LocalPageShown.current
     var now by remember { mutableLongStateOf(0L) }
     var since by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(shown, moving) {
-        if (shown && moving) while (true) withFrameMillis { now = it }
+    var seen by remember { mutableStateOf(false) }
+    LaunchedEffect(shown, moving, seen) {
+        if (shown && moving && seen) while (true) withFrameMillis { now = it }
     }
 
     // Starts with the change itself, so that a tap shows it at once.
     LaunchedEffect(chosen) { since = now }
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // Further down the page nobody sees it, so it rests.
+    Column(Modifier.onGloballyPositioned { seen = !it.boundsInWindow().isEmpty }, horizontalAlignment = Alignment.CenterHorizontally) {
         val name = stringResource(R.string.change_again, stringResource(chosen.title))
         Box(
             Modifier.padding(vertical = 10.dp).size(212.dp).clip(CircleShape)
                 .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = name) { since = now }.semantics { contentDescription = name },
-        ) { Playing(chosen, sheets, Modifier.fillMaxSize()) { if (moving) now - since else HOLD + 1_000_000 } }
+        ) { Playing(chosen, sheets, Modifier.fillMaxSize()) { if (moving) now - since else null } }
         Text(stringResource(chosen.title), style = MaterialTheme.typography.titleLarge)
         Text(
             stringResource(if (model.changesByItself || model.library.changeAlways) R.string.change_when else R.string.change_no_plan), Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
@@ -218,7 +223,7 @@ fun ChangeSettings(model: AppModel) {
                         some.forEachIndexed { column, change ->
                             // One after the other, like a wave.
                             val late = (row * columns + column) * 260L
-                            ChangeTile(change, change == chosen, sheets, Modifier.weight(1f), { if (moving) (now - late).coerceAtLeast(0) else HOLD }) {
+                            ChangeTile(change, change == chosen, sheets, Modifier.weight(1f), { if (moving) (now - late).coerceAtLeast(0) else null }) {
                                 touch.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 model.change { it.copy(change = change) }
                             }
@@ -233,7 +238,7 @@ fun ChangeSettings(model: AppModel) {
 }
 
 @Composable
-private fun ChangeTile(change: Change, chosen: Boolean, sheets: Pair<Sheets, Sheets>?, modifier: Modifier, time: () -> Long, onClick: () -> Unit) {
+private fun ChangeTile(change: Change, chosen: Boolean, sheets: Pair<Sheets, Sheets>?, modifier: Modifier, time: () -> Long?, onClick: () -> Unit) {
     val ring by animateDpAsState(if (chosen) 3.dp else 0.dp, label = "ring")
     val color = MaterialTheme.colorScheme.primary
     Column(
@@ -247,17 +252,17 @@ private fun ChangeTile(change: Change, chosen: Boolean, sheets: Pair<Sheets, She
     }
 }
 
-/** From one look to the other and back again, with a rest after each change. [time] counts in milliseconds. */
+/** From one look to the other and back again, with a rest after each change. [time] counts in milliseconds, and without one the watch stands still in the middle of it. */
 @Composable
-private fun Playing(change: Change, sheets: Pair<Sheets, Sheets>?, modifier: Modifier, time: () -> Long) {
+private fun Playing(change: Change, sheets: Pair<Sheets, Sheets>?, modifier: Modifier, time: () -> Long?) {
     val painter = remember { ChangePainter() }
     Canvas(modifier) {
         val (one, other) = sheets ?: return@Canvas
         val length = (change.seconds * 1000).toLong()
         val round = length + HOLD
         val at = time()
-        val t = if (change == Change.NONE) 1f else (at % round / length.toFloat()).coerceAtMost(1f)
-        val there = at / round % 2 == 0L
+        val t = if (change == Change.NONE) 1f else if (at == null) 0.36f else (at % round / length.toFloat()).coerceAtMost(1f)
+        val there = at == null || at / round % 2 == 0L
         drawIntoCanvas { painter.draw(it.nativeCanvas, size.minDimension, change, if (there) one else other, if (there) other else one, t) }
     }
 }

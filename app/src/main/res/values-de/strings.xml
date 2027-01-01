@@ -607,5 +607,5 @@
     <string name="change_when">Läuft beim Wechsel selbst und wenn du in den ersten zehn Minuten danach auf die Uhr siehst.</string>
     <string name="change_no_plan">Deine Looks wechseln noch nicht von selbst. Schalte den Zeitplan ein oder nimm einen Look für Tag und Nacht.</string>
     <string name="change_always">Bei jedem Blick auf die Uhr</string>
-    <string name="change_always_text">Der Look entfaltet sich auch, wenn sich nichts geändert hat</string>
+    <string name="change_always_text">Der Look entfaltet sich auch, wenn sich nichts geändert hat. Braucht etwas mehr Akku.</string>
 </resources>

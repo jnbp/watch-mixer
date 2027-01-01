@@ -31,7 +31,8 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
         when (look.design.mode) {
             Mode.LIGHT -> Drawn(look.design, scene(look.light), null)
             Mode.DARK -> Drawn(look.design, scene(look.dark), null)
-            Mode.DAY_NIGHT -> Drawn(look.design, scene(look.light), scene(look.dark))
+            // On a black dial day and night are the same.
+            Mode.DAY_NIGHT -> Drawn(look.design, scene(look.light), if (look.light == look.dark) null else scene(look.dark))
         }
     }
 
@@ -114,8 +115,7 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
 
     /** When the look at [index] comes onto the dial by way of [option], by itself and at a time that is known. */
     private fun switches(option: String, index: Int): List<Switch> = when {
-        // A look the wearer has picked on the watch stays as it is.
-        spec.change == Change.NONE || option == "fixed" -> emptyList()
+        spec.change == Change.NONE -> emptyList()
         option in PLANNED -> planned.filter { it.first == option }.map { it.second }
         else -> changes { _, _ -> option to index }.map { it.second }
     }
@@ -165,11 +165,17 @@ class WatchFaceXml(private val spec: FaceSpec, private val appId: String) {
             tag("PartDraw", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) {
                 tag("Ellipse", "x" to 0, "y" to 0, "width" to SIZE, "height" to SIZE) { tag("Fill", "color" to scene.background) }
             }
-            layers(scene.dial.take(ground(design, scene)))
+            floating(design, "ground_shifted", -4) { layers(scene.dial.take(ground(design, scene))) }
         },
-        Sheet.MARKS to { layers(scene.dial.drop(ground(design, scene))) },
+        Sheet.MARKS to { floating(design, "dial_shifted", 1) { layers(scene.dial.drop(ground(design, scene))) } },
         Sheet.HANDS to { layers(scene.hands) },
     )
+
+    /** With depth the sheets shift against each other, on top of the movement of the change. */
+    private fun floating(design: Design, name: String, shift: Int, content: () -> Unit) = if (!design.depth) content() else group(name) {
+        gyro(shift)
+        content()
+    }
 
     /** Digits and marks float above the surface, unless they stand exactly on its dots. */
     private fun ground(design: Design, scene: Scene) = if (design.font == FaceFont.DOTS && design.surface == Surface.MATRIX) scene.dial.size else scene.ground

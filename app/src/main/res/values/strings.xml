@@ -607,5 +607,5 @@
     <string name="change_when">Plays at the change itself, and when you look at the watch in the first ten minutes after it.</string>
     <string name="change_no_plan">Your looks do not change by themselves yet. Switch on the time plan, or choose a look for day and night.</string>
     <string name="change_always">At every look at the watch</string>
-    <string name="change_always_text">The look also unfolds when nothing has changed</string>
+    <string name="change_always_text">The look also unfolds when nothing has changed. Needs a little more battery.</string>
 </resources>

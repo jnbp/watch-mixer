@@ -20,7 +20,9 @@ import io.github.jnbp.watchmixer.face.Label
 import io.github.jnbp.watchmixer.face.LabelValue
 import io.github.jnbp.watchmixer.face.Look
 import io.github.jnbp.watchmixer.face.Markers
+import io.github.jnbp.watchmixer.face.Mode
 import io.github.jnbp.watchmixer.face.Numerals
+import io.github.jnbp.watchmixer.face.Palette
 import io.github.jnbp.watchmixer.face.Scale
 import io.github.jnbp.watchmixer.face.Scene
 import io.github.jnbp.watchmixer.face.SceneBuilder
@@ -276,6 +278,12 @@ class WatchFaceXmlTest {
         assertFalse("leaving" in xml(Change.IRIS, plan = null))
         assertTrue("uncovered" in xml(Change.IRIS, always = true, plan = null))
         for (change in Change.entries) document(FaceSpec(looks, schedule = Schedule(0, 1, 2, 0, 24), change = change))
+
+        // Day and night are a change as well, but not on a black dial, where they look the same.
+        fun night(palette: Palette?) = Design(mode = Mode.DAY_NIGHT, depth = true).let { WatchFaceXml(FaceSpec(listOf(if (palette == null) Look("look", it) else Look("look", it, palette, palette)), change = Change.DIVE), "app").write() }
+        assertTrue("[HOUR_0_23] == 20 && [MINUTE] == 0" in night(null) && "[HOUR_0_23] == 7 && [MINUTE] == 0" in night(null))
+        assertTrue("dial_shifted" in night(null).substringAfter("lately"))
+        assertFalse("leaving" in night(Design().colors.dark))
     }
 
     @Test
